@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,6 +10,9 @@ import { useTheme } from '@/hooks/use-theme';
 export type SelectOption<T extends string> = {
   value: T;
   label: string;
+  // Optional decorative element before the label (e.g. a category's icon);
+  // the label alone is what screen readers announce.
+  icon?: ReactNode;
 };
 
 export type SelectProps<T extends string> = {
@@ -52,7 +55,10 @@ export function Select<T extends string>({ label, value, options, onChange }: Se
           { borderColor: theme.border, backgroundColor: theme.backgroundElement },
         ]}
       >
-        <ThemedText>{selected?.label ?? t('common.selectPlaceholder')}</ThemedText>
+        <View style={styles.labelRow}>
+          {selected?.icon}
+          <ThemedText>{selected?.label ?? t('common.selectPlaceholder')}</ThemedText>
+        </View>
         <ThemedText themeColor="textSecondary">{isOpen ? '▴' : '▾'}</ThemedText>
       </Pressable>
 
@@ -76,9 +82,12 @@ export function Select<T extends string>({ label, value, options, onChange }: Se
               },
             ]}
           >
-            <ThemedText themeColor={option.value === value ? 'tint' : 'text'}>
-              {option.label}
-            </ThemedText>
+            <View style={styles.labelRow}>
+              {option.icon}
+              <ThemedText themeColor={option.value === value ? 'tint' : 'text'}>
+                {option.label}
+              </ThemedText>
+            </View>
           </Pressable>
         ))}
       </FloatingPanel>
@@ -95,6 +104,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    flexShrink: 1,
   },
   option: {
     minHeight: MinTouchTarget,

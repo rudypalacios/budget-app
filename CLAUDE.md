@@ -48,6 +48,15 @@ assumed here.
 - **i18n:** structured translation files, Spanish + English at launch, extensible
 - **Currency:** never hardcoded — always driven by user's default currency setting
   and per-record currency/exchange-rate fields (see SRS 6.7)
+- **Category icons:** `@tabler/icons-react-native` (Ajustes redesign fase 2b,
+  owner decision D-AJU-8) — the Tabler icon set from the ajustes-v2 prototype,
+  drawn through the existing `react-native-svg`. Always import per icon
+  (`@tabler/icons-react-native/IconHome`), never from the package root: Metro
+  doesn't tree-shake, so a root import bundles all ~5,000 icons. The package's
+  own per-icon type paths are broken, hence `src/types/tabler-icons.d.ts` and
+  an `import/no-unresolved` exception in `eslint.config.js`. The 30 allowed
+  keys live in `src/constants/category-icons.ts` (stored in `Category.icon`);
+  `src/components/category-icon.tsx` maps them to components.
 - **Date picker:** `@react-native-community/datetimepicker` (Stage 9a.1 decision) on
   iOS/Android — it does not support react-native-web, so web uses the browser's
   native `<input type="date">` instead. Both are behind a shared

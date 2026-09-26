@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { CategoryIconCircle } from '@/components/category-icon';
 import { ScreenHeader } from '@/components/screen-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -63,7 +64,7 @@ export default function CategoriesScreen() {
     return (
       <SettingsRow
         key={category.id}
-        leadingText={category.icon ?? category.name.charAt(0).toUpperCase()}
+        leading={<CategoryIconCircle icon={category.icon} name={category.name} />}
         title={category.name}
         titleBadge={
           category.isSystemDefault ? (

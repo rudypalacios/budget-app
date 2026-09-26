@@ -390,7 +390,7 @@ dashboard only ever shows the live/current state.
 
 Steps that don't happen automatically from `firestore.rules` or app code deploys — must be done manually (once per environment/project):
 
-- [ ] **Enable Firestore TTL policy on `purgeAt`** for each of: `recurringExpenses`, `recurringIncomes`, `expenses`, `incomes` (per-user subcollections — TTL policies are configured per collection group, so this covers all `users/{uid}/...` instances at once). Without this, trashed documents accumulate forever instead of auto-purging per `trashRetentionDays` (§7).
+- [ ] **Enable Firestore TTL policy on `purgeAt`** for each of: `recurringExpenses`, `recurringIncomes`, `expenses`, `incomes`, `recurringGroups` (the last only as a safety net: a group is trashed and purged in one action, so one only lingers in Trash if that purge never reached the server) (per-user subcollections — TTL policies are configured per collection group, so this covers all `users/{uid}/...` instances at once). Without this, trashed documents accumulate forever instead of auto-purging per `trashRetentionDays` (§7).
 - [ ] Deploy `firestore.rules` (`firebase deploy --only firestore:rules`).
 - [ ] Create composite indexes as query patterns are implemented and Firestore's console/CLI flags them as missing (see per-collection "Indexed on" notes in §4–§6 for the expected set: `(type, lifecycleState, order)` on `categories`; `lifecycleState` and `categoryId` on `recurringExpenses`/`recurringIncomes`; `(lifecycleState, date)`, `(categoryId, date)` on both `expenses`/`incomes`, plus `(recurringExpenseId, paid, date)` on `expenses` and `(recurringIncomeId, paid, date)` on `incomes`).
 

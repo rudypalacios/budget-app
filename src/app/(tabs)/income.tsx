@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
+import { CategoryLabel } from '@/components/category-icon';
 import { ScreenHeader } from '@/components/screen-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -15,7 +16,6 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Switch } from '@/components/ui/switch';
 import { Spacing } from '@/constants/theme';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
-import { categoryDisplayName } from '@/lib/category-display';
 import { formatShortDate } from '@/lib/format-date';
 import { formatCurrency } from '@/lib/format-currency';
 import { useCategoriesStore } from '@/store/categories';
@@ -160,7 +160,7 @@ export default function IncomeScreen() {
                         <ThemedText type="caption">
                           {formatShortDate(income.date.toDate())}
                         </ThemedText>
-                        <ThemedText type="caption">{categoryDisplayName(category)}</ThemedText>
+                        <CategoryLabel category={category} />
                       </View>
                       <View style={styles.rowEnd}>
                         <ThemedText type="smallBold" themeColor="success">

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CategoryLabel } from '@/components/category-icon';
 import { ScreenHeader } from '@/components/screen-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
@@ -15,7 +16,6 @@ import { Spacing } from '@/constants/theme';
 import { sampleMonthlyTotals } from '@/constants/sample-data';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { categoryDisplayName } from '@/lib/category-display';
 import type { WithId } from '@/lib/firebase/firestore.types';
 import { formatCurrencyWithConversion } from '@/lib/format-currency';
 import { buildPaymentRows, type PaymentRow } from '@/lib/payments-dashboard';
@@ -137,7 +137,7 @@ function HistoryMonthGroup({
                 <View style={styles.row}>
                   <View style={styles.rowMain}>
                     <ThemedText type="smallBold">{row.name}</ThemedText>
-                    <ThemedText type="caption">{categoryDisplayName(category)}</ThemedText>
+                    <CategoryLabel category={category} />
                     {row.skipped && <Chip label={t('history.skippedChip')} tone="warning" />}
                   </View>
                   <ThemedText

@@ -350,12 +350,17 @@
       "monthlyBudget": "Presupuesto mensual ({{currency}})",
       "monthlyBudgetPlaceholder": "0.00",
       "icon": "Icono (opcional)",
-      "iconNone": "Ninguno",
+      "iconNone": "Sin icono",
       "errors": {
         "nameRequired": "Escribe un nombre.",
         "duplicateName": "Ya existe una categoría con ese nombre.",
         "negativeBudget": "El presupuesto no puede ser negativo."
-      }
+      },
+      "iconPickerTitle": "Elegir icono",
+      "useIcon": "Usar icono",
+      "iconPreview": "Así se verá · {{icon}}",
+      "newCategory": "Nueva categoría",
+      "iconLegacy": "Emoji anterior"
     },
     "intro": "Las categorías agrupan tus gastos e ingresos. El presupuesto mensual se fija aquí o en la pantalla Presupuesto.",
     "activeSection": "Activas",
@@ -371,6 +376,38 @@
       "activate": "Activar",
       "activateHint": "Vuelve a ofrecerse al crear registros",
       "deleteHint": "No se puede deshacer."
+    },
+    "icons": {
+      "shopping-cart": "Compras",
+      "home": "Casa",
+      "bus": "Transporte",
+      "car": "Auto",
+      "gas-station": "Combustible",
+      "wifi": "Internet",
+      "droplet": "Agua",
+      "bulb": "Electricidad",
+      "device-mobile": "Celular",
+      "credit-card": "Tarjeta",
+      "cash": "Efectivo",
+      "coin": "Ahorros",
+      "receipt-2": "Facturas",
+      "movie": "Cine",
+      "device-tv": "Streaming",
+      "coffee": "Café",
+      "pizza": "Comida",
+      "gift": "Regalos",
+      "plane": "Viajes",
+      "book": "Estudios",
+      "school": "Escuela",
+      "first-aid-kit": "Salud",
+      "barbell": "Deporte",
+      "shirt": "Ropa",
+      "paw": "Mascotas",
+      "heart": "Familia",
+      "users": "Personas",
+      "tool": "Mantenimiento",
+      "code": "Programación",
+      "calendar": "Eventos"
     }
   },
   "budget": {

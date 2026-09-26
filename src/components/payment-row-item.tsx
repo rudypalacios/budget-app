@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { CategoryLabel } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/chip';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/ui/overflow-menu';
 import { Switch } from '@/components/ui/switch';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { categoryDisplayName } from '@/lib/category-display';
 import { formatCurrencyWithConversion } from '@/lib/format-currency';
 import { formatShortDate } from '@/lib/format-date';
 import type { WithId } from '@/lib/firebase/firestore.types';
@@ -72,7 +72,7 @@ export function PaymentRowItem({
           </ThemedText>
         </ThemedText>
         <View style={styles.rowMeta}>
-          <ThemedText type="caption">{categoryDisplayName(category)}</ThemedText>
+          <CategoryLabel category={category} />
           {/* Recurring/Skipped are grouped in their own non-wrapping row so
               they wrap as a single unit — category can drop to its own
               line under a narrow width, but the two chips never split
