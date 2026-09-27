@@ -347,17 +347,15 @@ actually resolved.)_
   currency's grouping convention isn't a property of the viewer's language.
   `i18n.language` is now only a fallback for a currency outside
   `SUPPORTED_CURRENCIES`, which has no known convention to anchor to.
-- **`reminders`/`trashRetentionDays` now persist for real but stay
-  functionally inert** (Stage 10; `theme` resolved — see
-  fix/ux-polish-round-4 below) — the `users/{uid}` settings-doc store built
-  this stage persists the entire Settings form on Save, including these
-  fields (see CLAUDE.md's Settings Save scope decision), but nothing in the
-  app actually reads them yet: no reminder-scheduling or trash-purge engine
-  exists yet to consume `reminders`/`trashRetentionDays` (Stage 14 and the
-  new Stage 17 respectively). Not a regression — before Stage 10 these were
-  `useState` placeholders that didn't persist at all — but worth flagging
-  since a user editing them in Settings now sees a value that *saves*
-  successfully with no visible effect.
+- **`reminders` persists but stays functionally inert** (Stage 10; narrowed
+  by the Ajustes redesign) — Settings writes every `reminders` field the
+  moment it changes (`enabled`, `leadDays`, and `timeOfDay`, added by the
+  redesign, D-AJU-5), but nothing in the app reads them yet: no
+  reminder-scheduling engine exists (Stage 14). A user changing them sees a
+  value that saves successfully with no visible effect. `trashRetentionDays`
+  is **not** inert: `trashX()` uses it to compute `purgeAt` — but the purge
+  itself only happens once the TTL policy is enabled (see the TTL entry
+  below).
 - **No account recovery beyond "Forgot password"** (noted during the Ajustes
   redesign) — the login screen's password-reset email
   (`requestPasswordReset`, `src/store/session.ts`) is the only recovery path.
@@ -452,17 +450,26 @@ actually resolved.)_
   **Stage 9b (Google) is built on its stage branch**, pending merge to
   `develop`. Facebook remains Stage 9c, blocked on Facebook Developer
   console setup.
-- **No TTL policy enabled yet on `purgeAt`** (Stage 12; Trash screen shipped
-  Stage 17, this gap is unchanged by it) — `trashX()` functions set a real
-  `purgeAt` on every record they trash, but the Firestore TTL policy that
-  would actually auto-delete once that timestamp passes (`docs/data-model.md`
-  §13's deployment checklist) hasn't been enabled against the live
-  `lighthouse-budget-app` project — that's a manual Google Cloud/Firebase
-  Console action (no `gcloud`/`firebase` CLI available in this dev
-  environment), held until explicitly confirmed by the user. Until enabled,
-  trashed docs accumulate indefinitely instead of auto-expiring after
-  `trashRetentionDays`; the Trash screen's manual "Delete permanently" is
-  unaffected either way, since that's a direct `deleteDoc()`.
+- **⚠ PENDING OWNER ACTION — Firestore TTL policy on `purgeAt` not enabled
+  yet** (Stage 12; still open after Stage 17 and the Ajustes redesign — the
+  owner has explicitly asked to keep this entry until they do it) —
+  `trashX()` sets a real `purgeAt` on every record it trashes, but the TTL
+  policy that actually deletes a document once that timestamp passes has
+  never been enabled on the live `lighthouse-budget-app` project. Until it
+  is, trashed records pile up forever, and the Trash screen's "deleted for
+  good after N days" copy (D-AJU-12) isn't true yet; the manual "Delete
+  permanently" works either way (it's a direct `deleteDoc()`). This is a
+  manual console action for the owner (no `gcloud`/`firebase` CLI in the dev
+  environment, and it's a production change): Google Cloud Console →
+  project `lighthouse-budget-app` → Firestore → **Time-to-live (TTL)** →
+  **Create policy**, collection group + timestamp field `purgeAt`, once for
+  each of `expenses`, `incomes`, `recurringExpenses`, `recurringIncomes` and
+  `recurringGroups` (a collection-group policy covers every `users/{uid}/…`
+  subcollection). CLI equivalent, per collection group:
+  `gcloud firestore fields ttls update purgeAt --collection-group=expenses
+  --enable-ttl --project=lighthouse-budget-app`. Also listed in
+  `docs/data-model.md` §13's deployment checklist. Remove this entry only
+  once the owner confirms all five policies show as active.
 - **Swipe-to-navigate between tabs — raised in round-4 feedback, deliberately
   not built, follow up as its own stage/spike** — native tab navigation
   (`app-tabs.tsx`) uses `expo-router/unstable-native-tabs` (`NativeTabs`),
@@ -506,6 +513,12 @@ actually resolved.)_
 ## Current stage
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
+
+**Ajustes (Settings) redesign complete (2026-09)** — phases 1, 2a, 2b,
+PRs #45–#47, plus the web-routes fix (#48) and this closeout; see its
+summary below and `.claude/design/pages/02-ajustes.md`. Only open item it
+leaves: the owner still has to enable the Firestore TTL policy (see Known
+Issues).
 
 **Presupuesto (Budget tab) redesign complete (2026-09)** — phases 1–8,
 PRs #34–#40 plus the closeout; see its summary below and
@@ -586,6 +599,49 @@ suites, 214/214 tests — down from 236 with the 22 drag-only tests in the
 deleted `drag-drop-groups.test.ts` removed, no other test changes
 needed). Done on branch `claude/rollback-drag-drop-f5bzl1`.
 
+### Ajustes (Settings) redesign summary
+
+Settings root and every sub-screen rebuilt from the spec and v2 prototype
+in `.claude/design/` (`pages/02-ajustes.md`, `prototypes/ajustes-v2.html`).
+The spec's §12 table (D-AJU-1..12) records every owner decision — look
+there for *why*.
+
+- **Write-on-change, no Save button** (fase 1, PR #45, D-AJU-1 — reverses
+  Stage 10's single Save on purpose). Each control writes through
+  `saveSettings(patch)` (`src/features/settings/save-settings.ts`):
+  fire-and-forget like every other offline-first write, error toast on a
+  real rejection. Default currency, language and trash retention open
+  bottom sheets; theme is a `SegmentedControl`; the reminders lead-days
+  stepper is debounced (`src/lib/debounce.ts`); `reminders.timeOfDay` is
+  new (D-AJU-5). Changing the default currency never rewrites existing
+  records (RN-AJU-8); its side effects (mark currencies/recommendations
+  stale) are unchanged.
+- **Sub-screens re-skinned** (fase 2a, PR #46): Currencies (add/edit/remove
+  in sheets, translated names, pending-record counts — the old
+  `currencies/new` and `currencies/[code]/edit` routes are gone), Categories
+  and the category form (duplicate-name/negative-budget validation, "Use
+  suggested", discard-changes sheet — D-AJU-9), Recurring groups, Archive
+  and Trash (confirmations in `ConfirmRecordsSheet`, D-AJU-11).
+- **Recurring groups follow the category rule** (D-AJU-6): deleted only
+  when nothing references them in any state, otherwise only archived; they
+  never go through Trash. Archive now lists groups, and a new `unarchiveX`
+  path (`unarchiveTransition` in `lifecycle-transitions.ts`) fixed a
+  pre-existing bug where Archive's Restore threw for archived records.
+- **Tabler icons for categories** (fase 2b, PR #47, D-AJU-8):
+  `@tabler/icons-react-native` with per-icon imports, 30 keys in
+  `src/constants/category-icons.ts`; existing emojis keep showing until the
+  category is edited. See the tech-stack "Category icons" entry.
+- **New shared pieces**: `SegmentedControl`, `ActionSheetItem`,
+  `SheetButtons`, `ConfirmRecordsSheet`, `DiscardChangesSheet`, and
+  `SettingsCard`/`SettingsRow`/`SettingsSectionTitle`/`OptionRow` under
+  `src/features/settings/`.
+- **Out-of-scope fix done alongside** (PR #48): refresh/direct links on any
+  web URL on Vercel, plus the mobile-web bottom bar drifting on scroll —
+  see "Web routes on Vercel" above for the standing requirement it added.
+- **No data-model or `firestore.rules` changes.** `docs/data-model.md` §13's
+  TTL checklist gained `recurringGroups`.
+- **tsc/lint/tests at closeout**: `npm test` 35/35 suites, 313/313 tests.
+
 ### Presupuesto (Budget tab) redesign summary
 
 Re-skin plus behavior changes of the Budget tab, driven by the design spec
@@ -635,9 +691,10 @@ table, which is the place to look for *why* something works the way it does.
 
 ### Stage 10 summary
 - New `users/{uid}` settings-doc store (`src/store/create-document-store.ts`
-  + `user-settings.ts`) — Settings now has one real Save button persisting
-  the whole form (see the Settings Save scope decision above), replacing
-  the old `useState` placeholders.
+  + `user-settings.ts`) — Settings got one real Save button persisting
+  the whole form, replacing the old `useState` placeholders. **Superseded
+  by the Ajustes redesign**: every control now writes the moment it
+  changes and the Save button is gone (D-AJU-1, see its summary below).
 - `i18next`/`react-i18next`/`expo-localization` added; `src/localization/`
   now holds real `en.json`/`es.json` covering every screen and shared
   component. Device locale is detected on first launch and overridden by
