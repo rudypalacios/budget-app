@@ -117,6 +117,15 @@ export const NavBreakpoint = 800;
 // controller.
 export const WebBottomNavHeight = 64;
 
+// Pins an element to the visible screen on web (CSS position: fixed), for
+// the compact-web bottom bar and what floats above it (FAB, toast). With
+// 'absolute' they were anchored to the app's own container, so on mobile
+// Chrome — where the page itself can shift as the address bar hides — they
+// drifted with it. react-native-web supports 'fixed', but React Native's
+// style types only list absolute/relative/static, hence the cast. Only use
+// it in web-only code paths; native has no 'fixed'.
+export const WebFixedPosition = 'fixed' as unknown as 'absolute';
+
 // Below this viewport width, AmountCurrencyField (Stage 11 redesign)
 // stacks its amount field and currency picker into a column instead of a
 // row — a much smaller threshold than NavBreakpoint since two form fields

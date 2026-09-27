@@ -14,7 +14,7 @@ import { SyncStatusIndicator } from './sync-status-indicator';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
-import { MaxContentWidth, Spacing, WebBottomNavHeight } from '@/constants/theme';
+import { MaxContentWidth, Spacing, WebBottomNavHeight, WebFixedPosition } from '@/constants/theme';
 import { useIsCompactWebNav } from '@/hooks/use-nav-layout';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
   },
   bottomBarContainer: {
-    position: 'absolute',
+    position: WebFixedPosition,
     left: 0,
     right: 0,
     bottom: 0,
