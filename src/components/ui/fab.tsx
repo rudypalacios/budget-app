@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, Spacing, WebBottomNavHeight } from '@/constants/theme';
+import { BottomTabInset, Spacing, WebBottomNavHeight, WebFixedPosition } from '@/constants/theme';
 import { useIsCompactWebNav } from '@/hooks/use-nav-layout';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -62,6 +62,7 @@ function useFabBottomOffset() {
 export function Fab({ label, icon, onPress, scrollOffset }: FabProps) {
   const theme = useTheme();
   const bottomOffset = useFabBottomOffset();
+  const isCompactWebNav = useIsCompactWebNav();
   // The label's own natural (unclipped) width, measured once on layout —
   // interpolated down to 0 below as the collapse progresses. Measured off
   // a separate, absolutely-positioned copy (below) rather than the visible
@@ -109,6 +110,9 @@ export function Fab({ label, icon, onPress, scrollOffset }: FabProps) {
       style={[
         styles.fab,
         { backgroundColor: theme.tint, right: Spacing.three, bottom: bottomOffset },
+        // Pinned to the screen on mobile web, like the bottom bar it sits
+        // above (see WebFixedPosition).
+        isCompactWebNav && { position: WebFixedPosition },
         pressableStyle,
       ]}
     >

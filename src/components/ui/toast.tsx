@@ -9,6 +9,7 @@ import {
   Spacing,
   TopBarInset,
   WebBottomNavHeight,
+  WebFixedPosition,
 } from '@/constants/theme';
 import { useIsCompactWebNav } from '@/hooks/use-nav-layout';
 import { useTheme } from '@/hooks/use-theme';
@@ -30,8 +31,10 @@ function usePositionStyle() {
   if (Platform.OS !== 'web') {
     return { bottom: BottomTabInset + Spacing.two };
   }
+  // Pinned to the screen on mobile web, like the bottom bar it sits above
+  // (see WebFixedPosition).
   return isCompactWebNav
-    ? { bottom: WebBottomNavHeight + Spacing.two }
+    ? { bottom: WebBottomNavHeight + Spacing.two, position: WebFixedPosition }
     : { top: TopBarInset + Spacing.two };
 }
 
