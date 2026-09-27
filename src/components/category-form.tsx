@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { EmojiPicker } from '@/components/emoji-picker';
+import { CategoryIconPicker } from '@/components/category-icon-picker';
 import { SuggestedBudgetRow } from '@/components/suggested-budget-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -34,8 +34,9 @@ export type CategoryFormValues = {
   // Plain string like the rest of this codebase's amount inputs (see
   // recurring-expense-form.tsx's `amount`) — parsed by the caller on submit.
   monthlyBudget: string;
-  // Optional — a category can go without an icon (EmojiPicker's own "None"
-  // option), same nullable convention already on Category.icon.
+  // Optional — a category can go without an icon (the picker's own "None"
+  // option). An icon-set key (src/constants/category-icons.ts), or a legacy
+  // emoji kept as-is until the user picks a new icon.
   icon: string | null;
 };
 
@@ -155,10 +156,11 @@ export function CategoryForm({
           </View>
         )}
 
-        <EmojiPicker
+        <CategoryIconPicker
           label={t('categories.form.icon')}
           value={values.icon}
           onChange={(icon) => update({ icon })}
+          categoryName={values.name}
         />
       </Card>
 

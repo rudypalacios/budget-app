@@ -350,12 +350,17 @@
       "monthlyBudget": "Monthly budget ({{currency}})",
       "monthlyBudgetPlaceholder": "0.00",
       "icon": "Icon (optional)",
-      "iconNone": "None",
+      "iconNone": "No icon",
       "errors": {
         "nameRequired": "Enter a name.",
         "duplicateName": "A category with that name already exists.",
         "negativeBudget": "The budget can't be negative."
-      }
+      },
+      "iconPickerTitle": "Choose icon",
+      "useIcon": "Use icon",
+      "iconPreview": "How it will look · {{icon}}",
+      "newCategory": "New category",
+      "iconLegacy": "Previous emoji"
     },
     "intro": "Categories group your expenses and income. The monthly budget is set here or on the Budget screen.",
     "activeSection": "Active",
@@ -371,6 +376,38 @@
       "activate": "Activate",
       "activateHint": "Offered again when adding records",
       "deleteHint": "This can't be undone."
+    },
+    "icons": {
+      "shopping-cart": "Shopping",
+      "home": "Home",
+      "bus": "Transport",
+      "car": "Car",
+      "gas-station": "Fuel",
+      "wifi": "Internet",
+      "droplet": "Water",
+      "bulb": "Electricity",
+      "device-mobile": "Phone",
+      "credit-card": "Card",
+      "cash": "Cash",
+      "coin": "Savings",
+      "receipt-2": "Bills",
+      "movie": "Movies",
+      "device-tv": "Streaming",
+      "coffee": "Coffee",
+      "pizza": "Food",
+      "gift": "Gifts",
+      "plane": "Travel",
+      "book": "Studies",
+      "school": "School",
+      "first-aid-kit": "Health",
+      "barbell": "Sports",
+      "shirt": "Clothing",
+      "paw": "Pets",
+      "heart": "Family",
+      "users": "People",
+      "tool": "Maintenance",
+      "code": "Programming",
+      "calendar": "Events"
     }
   },
   "budget": {

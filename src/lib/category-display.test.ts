@@ -1,7 +1,11 @@
 import { categoryDisplayName } from './category-display';
 
 describe('categoryDisplayName', () => {
-  it('prefixes the name with the icon when one is set', () => {
+  it('returns the plain name for an icon from the category icon set, which is drawn, not text', () => {
+    expect(categoryDisplayName({ name: 'Groceries', icon: 'shopping-cart' })).toBe('Groceries');
+  });
+
+  it('prefixes the name with a legacy emoji icon', () => {
     expect(categoryDisplayName({ name: 'Groceries', icon: '🛒' })).toBe('🛒 Groceries');
   });
 

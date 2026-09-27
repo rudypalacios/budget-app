@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/category-icon';
 import { BudgetMovementRow } from '@/components/budget-movement-row';
 import { BudgetRecommendationBadge } from '@/components/budget-recommendation-badge';
 import { SetBudgetSheet } from '@/components/set-budget-sheet';
@@ -143,9 +144,12 @@ export function CategoryBudgetCard({
       >
         <View style={styles.faceRow}>
           <View style={styles.faceMain}>
-            <ThemedText type="smallBold" style={styles.name}>
-              {name}
-            </ThemedText>
+            <View style={styles.nameRow}>
+              <CategoryIcon icon={category.icon} />
+              <ThemedText type="smallBold" style={styles.name}>
+                {name}
+              </ThemedText>
+            </View>
             {chip && (
               <Chip
                 label={t(chip.labelKey)}
@@ -365,6 +369,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing.two,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
   },
   name: {
     fontSize: 15,

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import { categorySelectOption } from '@/components/category-icon';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { RecurringGroupField } from '@/components/recurring-group-field';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
-import { categoryDisplayName } from '@/lib/category-display';
 import { parseAmountInput } from '@/lib/currency-input';
 import { useCategoriesStore } from '@/store/categories';
 import type { CurrencyCode } from '@/types/firestore';
@@ -102,10 +102,7 @@ export function RecurringExpenseForm({
       <Select
         label={t('common.category')}
         value={values.categoryId}
-        options={expenseCategories.map((category) => ({
-          value: category.id,
-          label: categoryDisplayName(category),
-        }))}
+        options={expenseCategories.map(categorySelectOption)}
         onChange={(categoryId) => setValues((current) => ({ ...current, categoryId }))}
       />
 

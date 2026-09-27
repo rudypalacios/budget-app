@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { categorySelectOption } from '@/components/category-icon';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,6 @@ import { Chip } from '@/components/ui/chip';
 import { Select } from '@/components/ui/select';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
-import { categoryDisplayName } from '@/lib/category-display';
 import { parseAmountInput } from '@/lib/currency-input';
 import { useCategoriesStore } from '@/store/categories';
 import type { CurrencyCode } from '@/types/firestore';
@@ -109,10 +109,7 @@ export function RecurringIncomeForm({
       <Select
         label={t('common.category')}
         value={values.categoryId}
-        options={incomeCategories.map((category) => ({
-          value: category.id,
-          label: categoryDisplayName(category),
-        }))}
+        options={incomeCategories.map(categorySelectOption)}
         onChange={(categoryId) => setValues((current) => ({ ...current, categoryId }))}
       />
 
