@@ -203,6 +203,25 @@ dev-only LogBox overlay surfacing the Firestore SDK's own benign offline
 log via `console.error`; it's expected, doesn't appear in production
 builds, and isn't itself a failure._
 
+## Web routes on Vercel (requirement for every new screen)
+The web build is a static export (`app.json` → `web.output: "static"`): one
+HTML file per screen, deployed to Vercel with `vercel.json`. Two settings
+there keep refresh and direct links working on **every** URL, not just `/`:
+- `"cleanUrls": true` — serves `settings.html` for `/settings`, etc.
+- a catch-all rewrite (`/(.*)` → `/`) — Vercel checks real files first, so
+  it only applies to URLs without their own file: routes with an id
+  (`/categories/<id>/edit`, …) and unknown paths. They get the app shell
+  and the client router renders the right screen (or "not found"). React
+  logs one recoverable hydration warning (#418) in the console for those,
+  since the shell's HTML is the Dashboard's; it's harmless. Per-route
+  rewrites to the `[id]` template files were tried and 404'd on Vercel.
+
+**When adding, renaming or removing any screen under `src/app`:** add it to
+`WEB_ROUTES` in `src/test/web-routes.test.ts` (the test fails until you
+do — that's the reminder), and open the new URL directly / refresh it on
+the branch's Vercel preview before calling it done. Never remove
+`cleanUrls` or the catch-all rewrite; the same test checks both.
+
 ## Git conventions
 - One branch per SRS stage (or sub-task within a large stage)
 - Commit messages reference the stage/FR number where relevant, e.g.

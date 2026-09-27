@@ -3,17 +3,5 @@
   "outputDirectory": "dist",
   "installCommand": "npm install",
   "cleanUrls": true,
-  "rewrites": [
-    { "source": "/categories/:id/edit", "destination": "/categories/[id]/edit.html" },
-    { "source": "/expenses/:id/edit", "destination": "/expenses/[id]/edit.html" },
-    { "source": "/income/:id/edit", "destination": "/income/[id]/edit.html" },
-    {
-      "source": "/recurring-expenses/:id/edit",
-      "destination": "/recurring-expenses/[id]/edit.html"
-    },
-    {
-      "source": "/recurring-incomes/:id/edit",
-      "destination": "/recurring-incomes/[id]/edit.html"
-    }
-  ]
+  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
 }
