@@ -33,10 +33,17 @@ export function withoutOutliers(values: number[]): number[] {
   return values.filter((value) => value >= low && value <= high);
 }
 
+// The values robustAverage actually averages: outliers dropped only once
+// there are enough values to tell. Exported so a screen can say which
+// values it left out (the History chart's "atypical month").
+export function valuesKeptForEstimate(values: number[]): number[] {
+  return values.length >= MIN_VALUES_FOR_OUTLIER_FILTER ? withoutOutliers(values) : values;
+}
+
 // Average of `values` with outliers excluded (only once there are enough
 // values to tell). Unrounded; null for an empty list.
 export function robustAverage(values: number[]): number | null {
   if (values.length === 0) return null;
-  const kept = values.length >= MIN_VALUES_FOR_OUTLIER_FILTER ? withoutOutliers(values) : values;
+  const kept = valuesKeptForEstimate(values);
   return kept.reduce((sum, value) => sum + value, 0) / kept.length;
 }

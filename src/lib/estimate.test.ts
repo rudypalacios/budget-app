@@ -1,4 +1,16 @@
-import { robustAverage, withoutOutliers } from './estimate';
+import { robustAverage, valuesKeptForEstimate, withoutOutliers } from './estimate';
+
+describe('valuesKeptForEstimate', () => {
+  it('keeps every value below 4 values', () => {
+    expect(valuesKeptForEstimate([100, 100, 900])).toEqual([100, 100, 900]);
+  });
+
+  it('drops outliers once there are enough values, keeping the input order', () => {
+    expect(valuesKeptForEstimate([100, 900, 110, 102, 108, 105])).toEqual([
+      100, 110, 102, 108, 105,
+    ]);
+  });
+});
 
 describe('withoutOutliers (Tukey 1.5 × IQR)', () => {
   it('drops a one-off spike', () => {

@@ -36,6 +36,13 @@ export const Colors = {
     // The "exact" budget bar: a brighter fill than `success`, which is tuned
     // for text contrast rather than for a thin bar.
     successFill: '#97C459',
+    // History chart bars (Historial redesign). In light mode they match
+    // `success`/`tint`; dark mode needs its own, deeper steps — the text
+    // tokens there are too light for a filled bar and failed the chart
+    // palette checks (lightness band / chroma), while these pass in both
+    // modes, colorblind separation included.
+    chartIncome: '#3B6D11',
+    chartExpense: '#185FA5',
   },
   dark: {
     text: '#FAF9F5',
@@ -55,6 +62,8 @@ export const Colors = {
     dangerSurface: '#501313',
     dangerBorder: '#A32D2D',
     successFill: '#97C459',
+    chartIncome: '#6FA32C',
+    chartExpense: '#4F95DA',
   },
 } as const;
 

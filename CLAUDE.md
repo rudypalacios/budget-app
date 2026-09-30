@@ -40,10 +40,13 @@ assumed here.
   implementation.
 - **State management:** Zustand
 - **Charts:** react-native-svg (Stage 5 decision) — the History chart (FR-7) is
-  drawn manually with `Svg`/`Rect`/`Line`/`Text` primitives, styled directly
-  from theme tokens. Since the Historial redesign it's a bar chart
-  (`src/features/history/expense-bar-chart.tsx`, per `historial-v2`),
-  replacing the Stage 5 `line-chart.tsx`, which only ever drew sample data.
+  drawn manually with `Svg`/`Path`/`Line`/`Text` primitives, styled directly
+  from theme tokens (`chartIncome`/`chartExpense` are chart-only tokens, see
+  `theme.ts`). Since the Historial redesign it's an income/expense bar chart
+  with a budget mark per month and a suggested-budget line
+  (`src/features/history/income-expense-chart.tsx`, per the
+  `historial-v3-grafica` mockup), replacing the Stage 5 `line-chart.tsx`,
+  which only ever drew sample data.
   Victory Native was passed over to avoid a heavier dependency with less
   direct control over styling and less certain react-native-web support.
 - **Language:** TypeScript, strict mode
@@ -503,6 +506,18 @@ actually resolved.)_
   and History still has no grouped view. A grouped expense
   created/edited from History is still fully correct (same document,
   same `recurringGroupId` field), it just isn't shown grouped there.
+- **History chart's per-month budget mark is today's budget, not that
+  month's** (Historial redesign) — `Category.monthlyBudget` is overwritten
+  on every change and keeps no history, so `buildHistoryChart`
+  (`src/lib/history-chart.ts`) gives every month the current total and the
+  chart's info sheet says so. That skews the "spent vs. budgeted" figures
+  for past months whenever a budget changed since. Agreed fix, as its own
+  branch (it's a data-model change — needs approval before building):
+  record each category's budget changes with the month they take effect
+  from, and compute each month's budget on the fly from that log. Months
+  before the log exists stay approximate. Separately, the suggested budget
+  (Tukey IQR) only flags an outlier month clearly once there are ~6 months
+  of data; with fewer, a one-off spike can still pull it up.
 - **Dashboard's paid toggle is back to `Switch`, not `Checkbox`** (Stage 18
   redo) — the abandoned parent/child design's later live-review rounds had
   swapped this to a `Checkbox` (a deliberate visual preference, unrelated
@@ -524,8 +539,15 @@ prototype is the visual source of truth; History is **read-only** — the
 detail sheet shows the record but has no edit/undo/reactivate actions
 (spec §6.1's actions and all of §6.2 dropped), so no store or
 `firestore.rules` changes. Real data replaces `sampleMonthlyTotals`
-(deleted): bars = expenses paid per month by `paidDate`, dashed line = sum
-of today's active expense-category budgets (`src/lib/history-chart.ts`).
+(deleted). **The chart was redesigned with the owner after v2** — see
+`.claude/design/prototypes/historial-v3-grafica.html`, which supersedes
+v2's chart: per month, income and expense bars (by `paidDate`) plus a mark
+at that month's budget; a dotted line and a tile at the **suggested
+budget** = `robustAverage` (Tukey IQR, D12) of total monthly spending over
+the last 6 closed months, ignoring months with no spending — "what a
+month really costs" — next to the current budget and the gap between
+them; tapping a month shows its figures vs. budget. All in
+`src/lib/history-chart.ts` (`buildHistoryChart`).
 Rows are grouped by `paidDate` (skipped rows by due date) —
 `src/lib/history-ledger.ts`; search (name + category, accent-insensitive)
 and the type filter live in `src/lib/history-filters.ts`; UI pieces in

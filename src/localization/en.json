@@ -504,20 +504,51 @@
     "chart": {
       "title": "Last 6 months",
       "infoLabel": "Chart data and notes",
-      "a11ySeries": "Expenses paid in the last 6 months: {{values}}.",
-      "a11yBudget": "Budgeted {{amount}} a month.",
-      "caption": "Bars: expenses paid · Line: budget",
-      "captionNoBudget": "Bars: expenses paid"
+      "a11ySummary": "Income, expenses and budget over the last 6 months. {{months}}.",
+      "a11yMonth": "{{month}}: income {{income}}, expenses {{expenses}}, budget {{budget}}",
+      "a11ySuggested": "Suggested budget {{amount}} a month.",
+      "suggested": "Suggested budget",
+      "suggestedHint": "what your month costs",
+      "noSuggestion": "No complete months yet",
+      "currentBudget": "Current budget",
+      "noBudget": "No budget",
+      "gapUnder": "{{amount}} below what you spend",
+      "gapOver": "{{amount}} above what you spend",
+      "gapEven": "In line with what you spend",
+      "legend": {
+        "income": "Income",
+        "expenses": "Expenses",
+        "budget": "Month's budget",
+        "suggested": "Suggested"
+      },
+      "monthButton": "{{month}}, view details",
+      "detail": {
+        "inProgress": "{{month}} (in progress)",
+        "income": "Income",
+        "expenses": "Expenses",
+        "budgeted": "Budgeted",
+        "over": "You spent {{amount}} more than budgeted ({{percent}}%)",
+        "under": "You spent {{amount}} less than budgeted ({{percent}}%)",
+        "exact": "You spent exactly what you budgeted",
+        "noBudget": "There was no budget to compare against",
+        "inProgressNote": "Month in progress: not counted in the suggestion",
+        "outlierNote": "Unusual month: not counted in the suggestion"
+      }
     },
     "chartInfo": {
-      "title": "Expenses over the last 6 months",
-      "body": "Bars show what was paid each month, by payment date. The line is the sum of your current category budgets: it keeps no history of changes. * is the current month.",
+      "title": "Expenses, income and budget",
+      "body": "Bars show what was received and paid each month, by payment date. The orange mark is the month's budget. The dotted line is the suggested budget: the average of what you spent over the last 6 complete months, leaving out unusual months. * is the current month, still in progress.",
+      "budgetNote": "For now each month's mark uses your current budget: budget changes aren't saved month by month yet.",
       "tableCaption": "Chart data",
       "month": "Month",
-      "expenses": "Expenses",
       "income": "Income",
-      "net": "Net",
-      "budgeted": "Budgeted: {{amount}} a month."
+      "expenses": "Expenses",
+      "budget": "Budget",
+      "difference": "Diff.",
+      "suggested_one": "Suggested budget: {{amount}} a month, average of {{used}} of {{count}} complete month.",
+      "suggested_other": "Suggested budget: {{amount}} a month, average of {{used}} of {{count}} complete months.",
+      "outlierNote": "† Unusual month, left out of the average.",
+      "noSuggestion": "The suggested budget appears once you have at least one complete month with expenses."
     },
     "search": {
       "placeholder": "Search",

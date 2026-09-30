@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { MinTouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatSignedCurrency } from '@/lib/format-currency';
+import { formatMonthYear } from '@/lib/format-date';
 import type { HistoryMonth } from '@/lib/history-ledger';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 
@@ -20,13 +21,6 @@ export type HistoryMonthGroupProps = {
   defaultCurrency: string;
   onOpenRow: (row: PaymentRow) => void;
 };
-
-// "septiembre de 2026" / "September 2026". Intl's long Spanish form is
-// exactly the prototype's label, unlike the Budget tab's subtitle.
-function formatMonthLabel(date: Date, language: string): string {
-  const locale = language === 'es' ? 'es' : 'en';
-  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date);
-}
 
 // One month of the ledger (historial-v2): a header button with the month's
 // net and a chevron, and — when expanded — a card opening with the month's
@@ -43,7 +37,7 @@ export function HistoryMonthGroup({
   const { t, i18n } = useTranslation();
   const theme = useTheme();
 
-  const label = formatMonthLabel(month.monthStart, i18n.language);
+  const label = formatMonthYear(month.monthStart, i18n.language);
   const net = formatSignedCurrency(month.net, defaultCurrency, { showPlus: true });
 
   return (

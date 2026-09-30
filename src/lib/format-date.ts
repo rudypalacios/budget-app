@@ -50,6 +50,15 @@ export function formatMonthAbbreviation(date: Date, language: string): string {
   return months[date.getMonth()];
 }
 
+// "septiembre de 2026" / "September 2026" — History's month headers and
+// chart detail. Intl here (unlike the fixed lists above) because its long
+// Spanish form is exactly the prototype's label and full month names don't
+// vary between ICU versions the way the short ones do.
+export function formatMonthYear(date: Date, language: string): string {
+  const locale = language === 'es' ? 'es' : 'en';
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date);
+}
+
 // "19 sep" / "Sep 19" — a History row's paid date and its detail sheet's
 // dates. No year: History rows always sit under a "month year" header.
 export function formatDayMonth(date: Date, language: string): string {

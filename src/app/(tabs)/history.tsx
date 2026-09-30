@@ -12,7 +12,7 @@ import { HistoryMonthGroup } from '@/features/history/history-month-group';
 import { HistoryToolbar } from '@/features/history/history-toolbar';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { categoryDisplayName } from '@/lib/category-display';
-import { computeBudgetLine, computeMonthlySeries } from '@/lib/history-chart';
+import { buildHistoryChart } from '@/lib/history-chart';
 import { filterHistoryRows, type HistoryTypeFilter } from '@/lib/history-filters';
 import { buildHistoryRows, groupHistoryByMonth } from '@/lib/history-ledger';
 import { buildPaymentRows } from '@/lib/payments-dashboard';
@@ -57,8 +57,10 @@ export default function HistoryScreen() {
       ),
     [categories],
   );
-  const series = useMemo(() => computeMonthlySeries(historyRows), [historyRows]);
-  const budget = useMemo(() => computeBudgetLine(categories), [categories]);
+  const chart = useMemo(
+    () => buildHistoryChart(historyRows, categories),
+    [historyRows, categories],
+  );
 
   const trimmedQuery = query.trim();
   const isFiltering = type !== 'all' || trimmedQuery !== '';
@@ -94,7 +96,7 @@ export default function HistoryScreen() {
     <ScreenScroll refreshing={refreshing} onRefresh={onRefresh}>
       <ScreenHeader title={t('history.title')} />
 
-      <HistoryChartCard series={series} budget={budget} defaultCurrency={defaultCurrency} />
+      <HistoryChartCard chart={chart} defaultCurrency={defaultCurrency} />
 
       <HistoryToolbar
         query={query}
