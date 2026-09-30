@@ -39,11 +39,13 @@ assumed here.
   `src/lib/firebase/auth.ts`'s `signInWithGoogle` for the account-joining
   implementation.
 - **State management:** Zustand
-- **Charts:** react-native-svg (Stage 5 decision) — the History line chart (FR-7) is
-  drawn manually with `Svg`/`Path`/`Line`/`Circle` primitives in
-  `src/components/ui/line-chart.tsx`, styled directly from theme tokens. Victory
-  Native was passed over to avoid a heavier dependency with less direct control
-  over styling and less certain react-native-web support.
+- **Charts:** react-native-svg (Stage 5 decision) — the History chart (FR-7) is
+  drawn manually with `Svg`/`Rect`/`Line`/`Text` primitives, styled directly
+  from theme tokens. Since the Historial redesign it's a bar chart
+  (`src/features/history/expense-bar-chart.tsx`, per `historial-v2`),
+  replacing the Stage 5 `line-chart.tsx`, which only ever drew sample data.
+  Victory Native was passed over to avoid a heavier dependency with less
+  direct control over styling and less certain react-native-web support.
 - **Language:** TypeScript, strict mode
 - **i18n:** structured translation files, Spanish + English at launch, extensible
 - **Currency:** never hardcoded — always driven by user's default currency setting
@@ -513,6 +515,21 @@ actually resolved.)_
 ## Current stage
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
+
+**Historial (History tab) redesign built in one phase (2026-09-30)** on
+branch `feat/history-redesign`, pending the owner's review and merge — see
+`.claude/design/pages/03-historial.md` + `prototypes/historial-v2.html`.
+Owner decisions this round, overriding the spec where they differ: the
+prototype is the visual source of truth; History is **read-only** — the
+detail sheet shows the record but has no edit/undo/reactivate actions
+(spec §6.1's actions and all of §6.2 dropped), so no store or
+`firestore.rules` changes. Real data replaces `sampleMonthlyTotals`
+(deleted): bars = expenses paid per month by `paidDate`, dashed line = sum
+of today's active expense-category budgets (`src/lib/history-chart.ts`).
+Rows are grouped by `paidDate` (skipped rows by due date) —
+`src/lib/history-ledger.ts`; search (name + category, accent-insensitive)
+and the type filter live in `src/lib/history-filters.ts`; UI pieces in
+`src/features/history/`.
 
 **Ajustes (Settings) redesign complete (2026-09)** — phases 1, 2a, 2b,
 PRs #45–#47, plus the web-routes fix (#48) and this closeout; see its

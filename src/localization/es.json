@@ -501,16 +501,80 @@
   },
   "history": {
     "title": "Historial",
-    "last6Months": "Últimos 6 meses",
-    "skippedChip": "Omitido",
-    "collapseMonth": "Contraer {{month}}",
-    "expandMonth": "Expandir {{month}}",
-    "legend": {
-      "actual": "Real",
-      "budgeted": "Presupuestado",
-      "sixMonthAvg": "Promedio de 6 meses"
+    "chart": {
+      "title": "Últimos 6 meses",
+      "infoLabel": "Datos y notas del gráfico",
+      "a11ySeries": "Gastos pagados en los últimos 6 meses: {{values}}.",
+      "a11yBudget": "Presupuestado {{amount}} al mes.",
+      "caption": "Barras: gastos pagados · Línea: presupuesto",
+      "captionNoBudget": "Barras: gastos pagados"
     },
-    "chartAccessibilityLabel": "Gráfico del historial de presupuesto"
+    "chartInfo": {
+      "title": "Gastos de los últimos 6 meses",
+      "body": "Las barras son lo pagado en cada mes, por fecha de pago. La línea es la suma de tus presupuestos actuales por categoría: no guarda historial de cambios. * es el mes en curso.",
+      "tableCaption": "Datos del gráfico",
+      "month": "Mes",
+      "expenses": "Gastos",
+      "income": "Ingresos",
+      "net": "Neto",
+      "budgeted": "Presupuestado: {{amount}} al mes."
+    },
+    "search": {
+      "placeholder": "Buscar",
+      "label": "Buscar en el historial por nombre o categoría"
+    },
+    "filter": {
+      "title": "Filtrar",
+      "button": "Filtrar movimientos",
+      "buttonActive": "Filtrar movimientos, filtro activo: {{filter}}",
+      "remove": "Quitar filtro: {{filter}}",
+      "options": {
+        "all": "Todo",
+        "expense": "Solo gastos",
+        "income": "Solo ingresos",
+        "skipped": "Solo omitidos"
+      }
+    },
+    "results_one": "{{count}} resultado",
+    "results_other": "{{count}} resultados",
+    "empty": {
+      "none": "Aún no hay movimientos. Lo que pagues o recibas aparecerá aquí.",
+      "noResults": "Sin resultados para «{{query}}».",
+      "noType": "No hay movimientos de este tipo."
+    },
+    "month": {
+      "expand": "Expandir {{month}}, neto {{net}}",
+      "collapse": "Contraer {{month}}, neto {{net}}",
+      "received": "Recibido",
+      "paid": "Pagado",
+      "movements_one": "{{count}} movimiento",
+      "movements_other": "{{count}} movimientos"
+    },
+    "row": {
+      "skipped": "Omitido",
+      "a11y": "{{name}}, {{status}}, {{category}}, {{amount}}. Ver detalle",
+      "statusPaid": "pagado {{date}}",
+      "statusReceived": "recibido {{date}}",
+      "statusSkipped": "omitido"
+    },
+    "detail": {
+      "type": "Tipo",
+      "expense": "Gasto",
+      "income": "Ingreso",
+      "recurring": "Recurrente",
+      "oneTime": "Único",
+      "category": "Categoría",
+      "group": "Grupo",
+      "due": "Vencía",
+      "status": "Estado",
+      "skippedThisMonth": "Omitido este mes",
+      "paidOn": "Pagado el",
+      "receivedOn": "Recibido el",
+      "amount": "Monto",
+      "paidIn": "Cobrado en {{currency}}",
+      "receivedIn": "Recibido en {{currency}}",
+      "rate": "Tipo de cambio"
+    }
   },
   "currencyRate": {
     "currency": "Moneda",

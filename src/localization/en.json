@@ -501,16 +501,80 @@
   },
   "history": {
     "title": "History",
-    "last6Months": "Last 6 months",
-    "skippedChip": "Skipped",
-    "collapseMonth": "Collapse {{month}}",
-    "expandMonth": "Expand {{month}}",
-    "legend": {
-      "actual": "Actual",
-      "budgeted": "Budgeted",
-      "sixMonthAvg": "6-month avg"
+    "chart": {
+      "title": "Last 6 months",
+      "infoLabel": "Chart data and notes",
+      "a11ySeries": "Expenses paid in the last 6 months: {{values}}.",
+      "a11yBudget": "Budgeted {{amount}} a month.",
+      "caption": "Bars: expenses paid · Line: budget",
+      "captionNoBudget": "Bars: expenses paid"
     },
-    "chartAccessibilityLabel": "Budget history chart"
+    "chartInfo": {
+      "title": "Expenses over the last 6 months",
+      "body": "Bars show what was paid each month, by payment date. The line is the sum of your current category budgets: it keeps no history of changes. * is the current month.",
+      "tableCaption": "Chart data",
+      "month": "Month",
+      "expenses": "Expenses",
+      "income": "Income",
+      "net": "Net",
+      "budgeted": "Budgeted: {{amount}} a month."
+    },
+    "search": {
+      "placeholder": "Search",
+      "label": "Search history by name or category"
+    },
+    "filter": {
+      "title": "Filter",
+      "button": "Filter entries",
+      "buttonActive": "Filter entries, active filter: {{filter}}",
+      "remove": "Remove filter: {{filter}}",
+      "options": {
+        "all": "All",
+        "expense": "Expenses only",
+        "income": "Income only",
+        "skipped": "Skipped only"
+      }
+    },
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "empty": {
+      "none": "No entries yet. What you pay or receive will show up here.",
+      "noResults": "No results for “{{query}}”.",
+      "noType": "No entries of this type."
+    },
+    "month": {
+      "expand": "Expand {{month}}, net {{net}}",
+      "collapse": "Collapse {{month}}, net {{net}}",
+      "received": "Received",
+      "paid": "Paid",
+      "movements_one": "{{count}} entry",
+      "movements_other": "{{count}} entries"
+    },
+    "row": {
+      "skipped": "Skipped",
+      "a11y": "{{name}}, {{status}}, {{category}}, {{amount}}. View details",
+      "statusPaid": "paid {{date}}",
+      "statusReceived": "received {{date}}",
+      "statusSkipped": "skipped"
+    },
+    "detail": {
+      "type": "Type",
+      "expense": "Expense",
+      "income": "Income",
+      "recurring": "Recurring",
+      "oneTime": "One-time",
+      "category": "Category",
+      "group": "Group",
+      "due": "Was due",
+      "status": "Status",
+      "skippedThisMonth": "Skipped this month",
+      "paidOn": "Paid on",
+      "receivedOn": "Received on",
+      "amount": "Amount",
+      "paidIn": "Charged in {{currency}}",
+      "receivedIn": "Received in {{currency}}",
+      "rate": "Exchange rate"
+    }
   },
   "currencyRate": {
     "currency": "Currency",
