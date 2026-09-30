@@ -501,16 +501,116 @@
   },
   "history": {
     "title": "History",
-    "last6Months": "Last 6 months",
-    "skippedChip": "Skipped",
-    "collapseMonth": "Collapse {{month}}",
-    "expandMonth": "Expand {{month}}",
-    "legend": {
-      "actual": "Actual",
-      "budgeted": "Budgeted",
-      "sixMonthAvg": "6-month avg"
+    "chart": {
+      "title": "Last 6 months",
+      "infoLabel": "Chart data and notes",
+      "a11ySummary": "Income, expenses and budget over the last 6 months. {{months}}.",
+      "a11yMonth": "{{month}}: income {{income}}, expenses {{expenses}}, budget {{budget}}",
+      "a11ySuggested": "Suggested budget {{amount}} a month.",
+      "suggested": "Suggested budget",
+      "suggestedHint": "what your month costs",
+      "noSuggestion": "No complete months yet",
+      "currentBudget": "Your budget",
+      "noBudget": "No budget",
+      "gapUnder": "{{amount}} below what you spend",
+      "gapOver": "{{amount}} above what you spend",
+      "gapEven": "In line with what you spend",
+      "legend": {
+        "income": "Income",
+        "expenses": "Expenses",
+        "budget": "Month's budget",
+        "suggested": "Suggested"
+      },
+      "monthButton": "{{month}}, view details",
+      "detail": {
+        "inProgress": "{{month}} (in progress)",
+        "income": "Income",
+        "expenses": "Expenses",
+        "budgeted": "Budgeted",
+        "over": "You spent {{amount}} more than budgeted ({{percent}}%)",
+        "under": "You spent {{amount}} less than budgeted ({{percent}}%)",
+        "exact": "You spent exactly what you budgeted",
+        "noBudget": "There was no budget to compare against",
+        "inProgressNote": "Month in progress: not counted in the suggestion",
+        "outlierNote": "Unusual month: not counted in the suggestion"
+      },
+      "budgetBreakdown": "{{fixed}} set + {{estimated}} estimated",
+      "budgetAllEstimated": "estimated from your average spending",
+      "estimatedHint_one": "{{count}} category has no budget and uses your average spending. Set one to compare against your goals, not just your average.",
+      "estimatedHint_other": "{{count}} categories have no budget and use your average spending. Set one for them to compare against your goals, not just your average.",
+      "seeCategories": "See categories"
     },
-    "chartAccessibilityLabel": "Budget history chart"
+    "chartInfo": {
+      "title": "Expenses, income and budget",
+      "body": "Bars show what was received and paid each month, by payment date. The orange mark is the month's budget. The dotted line is the suggested budget: the average of what you spent over the last 6 complete months, leaving out unusual months. * is the current month, still in progress.",
+      "budgetNote": "Categories without a budget count at what you spend on them in a normal month, so the budget covers all your spending. For now each month's mark uses today's budget: budget changes aren't saved month by month yet.",
+      "tableCaption": "Chart data",
+      "month": "Month",
+      "income": "Income",
+      "expenses": "Expenses",
+      "budget": "Budget",
+      "difference": "Diff.",
+      "suggested_one": "Suggested budget: {{amount}} a month, average of {{used}} of {{count}} complete month.",
+      "suggested_other": "Suggested budget: {{amount}} a month, average of {{used}} of {{count}} complete months.",
+      "outlierNote": "† Unusual month, left out of the average.",
+      "noSuggestion": "The suggested budget appears once you have at least one complete month with expenses."
+    },
+    "search": {
+      "placeholder": "Search",
+      "label": "Search history by name or category"
+    },
+    "filter": {
+      "title": "Filter",
+      "button": "Filter entries",
+      "buttonActive": "Filter entries, active filter: {{filter}}",
+      "remove": "Remove filter: {{filter}}",
+      "options": {
+        "all": "All",
+        "expense": "Expenses only",
+        "income": "Income only",
+        "skipped": "Skipped only"
+      }
+    },
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "empty": {
+      "none": "No entries yet. What you pay or receive will show up here.",
+      "noResults": "No results for “{{query}}”.",
+      "noType": "No entries of this type."
+    },
+    "month": {
+      "expand": "Expand {{month}}, net {{net}}",
+      "collapse": "Collapse {{month}}, net {{net}}",
+      "received": "Received",
+      "paid": "Paid",
+      "movements_one": "{{count}} entry",
+      "movements_other": "{{count}} entries"
+    },
+    "row": {
+      "skipped": "Skipped",
+      "a11y": "{{name}}, {{status}}, {{category}}, {{amount}}. View details",
+      "statusPaid": "paid {{date}}",
+      "statusReceived": "received {{date}}",
+      "statusSkipped": "skipped"
+    },
+    "detail": {
+      "type": "Type",
+      "expense": "Expense",
+      "income": "Income",
+      "recurring": "Recurring",
+      "oneTime": "One-time",
+      "category": "Category",
+      "group": "Group",
+      "due": "Was due",
+      "status": "Status",
+      "skippedThisMonth": "Skipped this month",
+      "paidOn": "Paid on",
+      "receivedOn": "Received on",
+      "amount": "Amount",
+      "paidIn": "Charged in {{currency}}",
+      "receivedIn": "Received in {{currency}}",
+      "rate": "Exchange rate"
+    }
   },
   "currencyRate": {
     "currency": "Currency",
