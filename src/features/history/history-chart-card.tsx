@@ -46,7 +46,7 @@ export function HistoryChartCard({ chart, defaultCurrency }: HistoryChartCardPro
 
       <SuggestedBudgetTiles
         suggested={chart.suggested.amount}
-        currentBudget={chart.currentBudget}
+        budget={chart.budget}
         defaultCurrency={defaultCurrency}
       />
 

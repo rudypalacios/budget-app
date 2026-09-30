@@ -1,13 +1,16 @@
+import { type Href, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { MinTouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/format-currency';
+import type { EffectiveBudget } from '@/lib/history-chart';
 
 export type SuggestedBudgetTilesProps = {
   suggested: number | null;
-  currentBudget: number;
+  budget: EffectiveBudget;
   defaultCurrency: string;
 };
 
@@ -15,87 +18,144 @@ export type SuggestedBudgetTilesProps = {
 // being a few quetzales off isn't worth a red warning.
 const IN_LINE_TOLERANCE = 0.02;
 
+type NoteColor = 'danger' | 'success' | 'textSecondary';
+
 // The chart's answer in two figures (historial-v3): what a month really
-// costs (the suggested budget) and the budget set today, with the gap
-// between them — a budget below what you spend reads as a warning.
+// costs (the suggested budget) and the budget — set plus estimated for
+// categories without one — with the gap between them. When some categories
+// are estimated, a hint below links to Categories to set them.
 export function SuggestedBudgetTiles({
   suggested,
-  currentBudget,
+  budget,
   defaultCurrency,
 }: SuggestedBudgetTilesProps) {
   const { t } = useTranslation();
 
+  const breakdown =
+    budget.estimated <= 0
+      ? undefined
+      : budget.fixed > 0
+        ? t('history.chart.budgetBreakdown', {
+            fixed: formatCurrency(budget.fixed, defaultCurrency),
+            estimated: formatCurrency(budget.estimated, defaultCurrency),
+          })
+        : t('history.chart.budgetAllEstimated');
+
   return (
-    <View style={styles.row}>
-      <Tile
-        label={t('history.chart.suggested')}
-        value={suggested === null ? '—' : formatCurrency(suggested, defaultCurrency)}
-        note={t(suggested === null ? 'history.chart.noSuggestion' : 'history.chart.suggestedHint')}
-      />
-      <Tile
-        label={t('history.chart.currentBudget')}
-        value={
-          currentBudget > 0
-            ? formatCurrency(currentBudget, defaultCurrency)
-            : t('history.chart.noBudget')
-        }
-        {...gapNote(suggested, currentBudget, defaultCurrency, t)}
-      />
+    <View style={styles.wrap}>
+      <View style={styles.row}>
+        <Tile
+          label={t('history.chart.suggested')}
+          value={suggested === null ? '—' : formatCurrency(suggested, defaultCurrency)}
+          notes={[
+            {
+              text: t(
+                suggested === null ? 'history.chart.noSuggestion' : 'history.chart.suggestedHint',
+              ),
+            },
+          ]}
+        />
+        <Tile
+          label={t('history.chart.currentBudget')}
+          value={
+            budget.total > 0
+              ? formatCurrency(budget.total, defaultCurrency)
+              : t('history.chart.noBudget')
+          }
+          notes={[
+            ...(breakdown ? [{ text: breakdown }] : []),
+            ...gapNote(suggested, budget.total, defaultCurrency, t),
+          ]}
+        />
+      </View>
+      {budget.estimatedCategoryCount > 0 && (
+        <EstimatedBudgetHint count={budget.estimatedCategoryCount} />
+      )}
     </View>
   );
 }
 
 function gapNote(
   suggested: number | null,
-  currentBudget: number,
+  budgetTotal: number,
   defaultCurrency: string,
   t: (key: string, options?: Record<string, string>) => string,
-): { note?: string; noteColor?: 'danger' | 'success' | 'textSecondary' } {
-  if (suggested === null || currentBudget <= 0) return {};
-  const gap = suggested - currentBudget;
+): { text: string; color: NoteColor }[] {
+  if (suggested === null || budgetTotal <= 0) return [];
+  const gap = suggested - budgetTotal;
   if (Math.abs(gap) <= suggested * IN_LINE_TOLERANCE) {
-    return { note: t('history.chart.gapEven'), noteColor: 'textSecondary' };
+    return [{ text: t('history.chart.gapEven'), color: 'textSecondary' }];
   }
   const amount = formatCurrency(Math.abs(gap), defaultCurrency);
   return gap > 0
-    ? { note: t('history.chart.gapUnder', { amount }), noteColor: 'danger' }
-    : { note: t('history.chart.gapOver', { amount }), noteColor: 'success' };
+    ? [{ text: t('history.chart.gapUnder', { amount }), color: 'danger' }]
+    : [{ text: t('history.chart.gapOver', { amount }), color: 'success' }];
 }
 
 function Tile({
   label,
   value,
-  note,
-  noteColor = 'textSecondary',
+  notes,
 }: {
   label: string;
   value: string;
-  note?: string;
-  noteColor?: 'danger' | 'success' | 'textSecondary';
+  notes: { text: string; color?: NoteColor }[];
 }) {
   const theme = useTheme();
   return (
     <View
       accessible
-      accessibilityLabel={[label, value, note].filter(Boolean).join(', ')}
+      accessibilityLabel={[label, value, ...notes.map((note) => note.text)].join(', ')}
       style={[styles.tile, { backgroundColor: theme.backgroundSelected }]}
     >
-      <ThemedText type="caption" style={styles.label}>
+      <ThemedText type="caption" style={styles.small}>
         {label}
       </ThemedText>
       <ThemedText type="smallBold" style={styles.value}>
         {value}
       </ThemedText>
-      {note !== undefined && (
-        <ThemedText type="caption" themeColor={noteColor} style={styles.label}>
-          {note}
+      {notes.map((note) => (
+        <ThemedText
+          key={note.text}
+          type="caption"
+          themeColor={note.color ?? 'textSecondary'}
+          style={styles.small}
+        >
+          {note.text}
         </ThemedText>
-      )}
+      ))}
+    </View>
+  );
+}
+
+// Why part of the budget is estimated, and a way to fix that: setting a
+// budget turns a category from "compared against its own average" into
+// "compared against a goal".
+function EstimatedBudgetHint({ count }: { count: number }) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.hint}>
+      <ThemedText type="caption" style={styles.small}>
+        {t('history.chart.estimatedHint', { count })}
+      </ThemedText>
+      <Pressable
+        onPress={() => router.push('/categories' as Href)}
+        accessibilityRole="link"
+        hitSlop={8}
+        style={styles.link}
+      >
+        <ThemedText type="caption" themeColor="tint" style={[styles.small, styles.linkText]}>
+          {t('history.chart.seeCategories')}
+        </ThemedText>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: {
+    gap: 6,
+  },
   row: {
     flexDirection: 'row',
     gap: 8,
@@ -106,11 +166,22 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
   },
-  label: {
+  small: {
     fontSize: 12,
   },
   value: {
     fontSize: 18,
     lineHeight: 26,
+  },
+  hint: {
+    paddingHorizontal: 2,
+  },
+  link: {
+    alignSelf: 'flex-start',
+    minHeight: MinTouchTarget,
+    justifyContent: 'center',
+  },
+  linkText: {
+    textDecorationLine: 'underline',
   },
 });

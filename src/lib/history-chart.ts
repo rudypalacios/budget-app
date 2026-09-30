@@ -1,8 +1,9 @@
 import { getCurrentCycleRange, isWithinCycle } from './cycle';
+import { normalizeMonthlyBudget, suggestCategoryBudget } from './budget-status';
 import { valuesKeptForEstimate } from './estimate';
 import type { PaymentRow } from './payments-dashboard';
 import type { WithId } from '@/lib/firebase/firestore.types';
-import type { Category } from '@/types/firestore';
+import type { Category, ExpenseRecord } from '@/types/firestore';
 
 // Months the chart draws, the current one included.
 export const CHART_MONTHS = 6;
@@ -24,9 +25,10 @@ export type MonthTotals = {
 
 // One group of bars on the History chart (historial-v3 mockup).
 export type ChartMonth = MonthTotals & {
-  // What was budgeted for the month. Category budgets keep no history yet,
-  // so today this is the current total for every month (the info sheet says
-  // so); a per-month budget history is planned as its own change.
+  // What was budgeted for the month (EffectiveBudget.total). Category
+  // budgets keep no history yet, so today this is the current total for
+  // every month (the info sheet says so); a per-month budget history is
+  // planned as its own change.
   budget: number;
   // A closed month left out of the suggestion as an outlier (Tukey IQR).
   isOutlier: boolean;
@@ -43,7 +45,7 @@ export type SuggestedBudget = {
 export type HistoryChart = {
   months: ChartMonth[];
   suggested: SuggestedBudget;
-  currentBudget: number;
+  budget: EffectiveBudget;
 };
 
 // The last `count` calendar cycles, oldest first, ending with the current
@@ -76,11 +78,47 @@ export function computeMonthTotals(
   return months;
 }
 
-// Sum of today's monthly budgets across active expense categories.
-export function computeCurrentBudget(categories: WithId<Category>[]): number {
-  return categories
-    .filter((category) => category.lifecycleState === 'active' && category.type !== 'income')
-    .reduce((sum, category) => sum + (category.monthlyBudget ?? 0), 0);
+export type EffectiveBudget = {
+  // Budgets the user set (Category.monthlyBudget).
+  fixed: number;
+  // For expense categories without a budget: what each costs in a normal
+  // month (the Budget tab's suggestion, D10), so the chart never compares
+  // spending against Q 0 just because a budget wasn't set.
+  estimated: number;
+  total: number;
+  // Categories that have spending but no budget — the ones counted in
+  // `estimated`. Drives the "set a budget for them" hint.
+  estimatedCategoryCount: number;
+};
+
+// What a month is budgeted at: each active expense category's own budget
+// when it has one, otherwise its suggested budget. Without the fallback, a
+// user who logs every expense but sets no budgets would get nothing to
+// compare against — and one who sets some would see the unbudgeted
+// categories' spending in the bars but not in the budget. A category with
+// neither a budget nor any spending history adds nothing.
+export function computeEffectiveBudget(
+  categories: WithId<Category>[],
+  expenses: ExpenseRecord[],
+  referenceDate: Date = new Date(),
+): EffectiveBudget {
+  let fixed = 0;
+  let estimated = 0;
+  let estimatedCategoryCount = 0;
+  for (const category of categories) {
+    if (category.lifecycleState !== 'active' || category.type === 'income') continue;
+    const budget = normalizeMonthlyBudget(category.monthlyBudget);
+    if (budget !== null) {
+      fixed += budget;
+      continue;
+    }
+    const suggestion = suggestCategoryBudget(expenses, category.id, referenceDate);
+    if (suggestion !== null) {
+      estimated += suggestion;
+      estimatedCategoryCount += 1;
+    }
+  }
+  return { fixed, estimated, total: fixed + estimated, estimatedCategoryCount };
 }
 
 // Everything the History chart shows. The suggestion is the app's standard
@@ -92,9 +130,10 @@ export function computeCurrentBudget(categories: WithId<Category>[]): number {
 export function buildHistoryChart(
   rows: PaymentRow[],
   categories: WithId<Category>[],
+  expenses: ExpenseRecord[],
   referenceDate: Date = new Date(),
 ): HistoryChart {
-  const currentBudget = computeCurrentBudget(categories);
+  const budget = computeEffectiveBudget(categories, expenses, referenceDate);
   const allMonths = computeMonthTotals(rows, SUGGESTION_MONTHS + 1, referenceDate);
 
   const closedWithSpending = allMonths.filter(
@@ -107,13 +146,13 @@ export function buildHistoryChart(
 
   const months = allMonths.slice(-CHART_MONTHS).map((month) => ({
     ...month,
-    budget: currentBudget,
+    budget: budget.total,
     isOutlier: !month.isCurrent && month.expenseTotal > 0 && !kept.includes(month.expenseTotal),
   }));
 
   return {
     months,
     suggested: { amount, monthsUsed: kept.length, monthsConsidered: spending.length },
-    currentBudget,
+    budget,
   };
 }

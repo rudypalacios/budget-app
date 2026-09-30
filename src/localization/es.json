@@ -510,7 +510,7 @@
       "suggested": "Presupuesto sugerido",
       "suggestedHint": "lo que cuesta tu mes",
       "noSuggestion": "Aún no hay meses completos",
-      "currentBudget": "Presupuesto actual",
+      "currentBudget": "Tu presupuesto",
       "noBudget": "Sin presupuesto",
       "gapUnder": "{{amount}} por debajo de lo que gastas",
       "gapOver": "{{amount}} por encima de lo que gastas",
@@ -533,12 +533,17 @@
         "noBudget": "No había presupuesto para comparar",
         "inProgressNote": "Mes incompleto: no cuenta para el sugerido",
         "outlierNote": "Mes atípico: no cuenta para el sugerido"
-      }
+      },
+      "budgetBreakdown": "{{fixed}} fijado + {{estimated}} estimado",
+      "budgetAllEstimated": "estimado de tu gasto promedio",
+      "estimatedHint_one": "{{count}} categoría no tiene presupuesto y usa tu gasto promedio. Fíjale uno para comparar contra tus metas, no solo contra tu promedio.",
+      "estimatedHint_other": "{{count}} categorías no tienen presupuesto y usan tu gasto promedio. Fíjales uno para comparar contra tus metas, no solo contra tu promedio.",
+      "seeCategories": "Ver categorías"
     },
     "chartInfo": {
       "title": "Gastos, ingresos y presupuesto",
       "body": "Las barras son lo recibido y lo pagado cada mes, por fecha de pago. La marca naranja es el presupuesto del mes. La línea punteada es el presupuesto sugerido: el promedio de lo que gastaste en los últimos 6 meses cerrados, sin contar meses atípicos. * es el mes en curso, todavía incompleto.",
-      "budgetNote": "Por ahora la marca de cada mes usa tu presupuesto actual: los cambios de presupuesto todavía no se guardan mes a mes.",
+      "budgetNote": "Las categorías sin presupuesto cuentan con lo que gastas en ellas en un mes normal, para que el presupuesto incluya todos tus gastos. Por ahora la marca de cada mes usa tu presupuesto de hoy: los cambios de presupuesto todavía no se guardan mes a mes.",
       "tableCaption": "Datos del gráfico",
       "month": "Mes",
       "income": "Ingresos",

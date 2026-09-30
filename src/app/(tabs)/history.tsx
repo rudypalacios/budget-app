@@ -58,8 +58,8 @@ export default function HistoryScreen() {
     [categories],
   );
   const chart = useMemo(
-    () => buildHistoryChart(historyRows, categories),
-    [historyRows, categories],
+    () => buildHistoryChart(historyRows, categories, expenses),
+    [historyRows, categories, expenses],
   );
 
   const trimmedQuery = query.trim();

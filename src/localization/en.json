@@ -510,7 +510,7 @@
       "suggested": "Suggested budget",
       "suggestedHint": "what your month costs",
       "noSuggestion": "No complete months yet",
-      "currentBudget": "Current budget",
+      "currentBudget": "Your budget",
       "noBudget": "No budget",
       "gapUnder": "{{amount}} below what you spend",
       "gapOver": "{{amount}} above what you spend",
@@ -533,12 +533,17 @@
         "noBudget": "There was no budget to compare against",
         "inProgressNote": "Month in progress: not counted in the suggestion",
         "outlierNote": "Unusual month: not counted in the suggestion"
-      }
+      },
+      "budgetBreakdown": "{{fixed}} set + {{estimated}} estimated",
+      "budgetAllEstimated": "estimated from your average spending",
+      "estimatedHint_one": "{{count}} category has no budget and uses your average spending. Set one to compare against your goals, not just your average.",
+      "estimatedHint_other": "{{count}} categories have no budget and use your average spending. Set one for them to compare against your goals, not just your average.",
+      "seeCategories": "See categories"
     },
     "chartInfo": {
       "title": "Expenses, income and budget",
       "body": "Bars show what was received and paid each month, by payment date. The orange mark is the month's budget. The dotted line is the suggested budget: the average of what you spent over the last 6 complete months, leaving out unusual months. * is the current month, still in progress.",
-      "budgetNote": "For now each month's mark uses your current budget: budget changes aren't saved month by month yet.",
+      "budgetNote": "Categories without a budget count at what you spend on them in a normal month, so the budget covers all your spending. For now each month's mark uses today's budget: budget changes aren't saved month by month yet.",
       "tableCaption": "Chart data",
       "month": "Month",
       "income": "Income",

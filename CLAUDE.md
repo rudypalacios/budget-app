@@ -515,7 +515,10 @@ actually resolved.)_
   branch (it's a data-model change — needs approval before building):
   record each category's budget changes with the month they take effect
   from, and compute each month's budget on the fly from that log. Months
-  before the log exists stay approximate. Separately, the suggested budget
+  before the log exists stay approximate. The estimated part (categories
+  without a budget, see `computeEffectiveBudget`) is recomputed from
+  today's history too, so it shares the same limitation. Separately, the
+  suggested budget
   (Tukey IQR) only flags an outlier month clearly once there are ~6 months
   of data; with fewer, a one-off spike can still pull it up.
 - **Dashboard's paid toggle is back to `Switch`, not `Checkbox`** (Stage 18
@@ -546,7 +549,12 @@ at that month's budget; a dotted line and a tile at the **suggested
 budget** = `robustAverage` (Tukey IQR, D12) of total monthly spending over
 the last 6 closed months, ignoring months with no spending — "what a
 month really costs" — next to the current budget and the gap between
-them; tapping a month shows its figures vs. budget. All in
+them; tapping a month shows its figures vs. budget. The budget is an
+**effective budget** (`computeEffectiveBudget`): each expense category's
+own `monthlyBudget`, or — when it has none — its suggested budget
+(`suggestCategoryBudget`, D10), so logging expenses without setting any
+budget still gives a full comparison; the tile shows "set + estimated"
+and a hint links to Categories while any category is estimated. All in
 `src/lib/history-chart.ts` (`buildHistoryChart`).
 Rows are grouped by `paidDate` (skipped rows by due date) —
 `src/lib/history-ledger.ts`; search (name + category, accent-insensitive)
