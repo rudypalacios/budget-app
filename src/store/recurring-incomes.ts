@@ -5,6 +5,7 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import { newDocumentId } from '@/lib/document-id';
 import type { RecurrenceEndDates } from '@/lib/recurrence-end';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
@@ -46,7 +47,14 @@ function toStoredRecurrenceEnd(end: RecurrenceEndDates | null | undefined): Recu
     : { type: 'count', count: end.count, from: toTimestamp(end.from) };
 }
 
-export function addRecurringIncome(input: NewRecurringIncomeInput) {
+// Local-first: returns the new definition's id at once and lets the write
+// confirm in the background, so saving works offline instead of waiting for
+// the server (FR-10). A write that is really rejected is reported through
+// `onError`, since by then the caller has moved on.
+export function addRecurringIncome(
+  input: NewRecurringIncomeInput,
+  onError: (error: unknown) => void,
+): string {
   const doc: Omit<RecurringIncome, 'createdAt' | 'updatedAt'> = {
     name: trimName(input.name),
     categoryId: input.categoryId,
@@ -65,7 +73,9 @@ export function addRecurringIncome(input: NewRecurringIncomeInput) {
     trashedAt: null,
     purgeAt: null,
   };
-  return store.add(doc);
+  const id = newDocumentId();
+  store.setAt(id, doc).catch(onError);
+  return id;
 }
 
 type EditableRecurringIncomeFields = Pick<

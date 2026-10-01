@@ -53,7 +53,10 @@ export default function NewIncomeScreen() {
       ),
     };
 
-    const id = await addRecurringIncome(definition);
+    const id = addRecurringIncome(definition, (error) => {
+      showToast(t('income.stop.failed'));
+      console.warn('[income] creating the recurring income failed:', error);
+    });
     // Generate this period's payment immediately rather than waiting for the
     // next catch-up scan (src/app/_layout.tsx runs one on launch,
     // foreground-resume, and reconnect) — but only while online: this call

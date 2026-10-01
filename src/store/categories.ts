@@ -4,6 +4,7 @@ import { useIncomesStore } from './incomes';
 import { useRecurringExpensesStore } from './recurring-expenses';
 import { useRecurringIncomesStore } from './recurring-incomes';
 import { canDeleteCategory } from '@/lib/lifecycle-records';
+import { newDocumentId } from '@/lib/document-id';
 import { trimName } from '@/lib/text-input';
 import type { Category } from '@/types/firestore';
 
@@ -95,7 +96,7 @@ export function addCategory(input: NewCategoryInput) {
 // and written with setAt; a write that is really rejected is reported
 // through `onError`, since by then the caller has moved on.
 export function createCategory(input: NewCategoryInput, onError: (error: unknown) => void): string {
-  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  const id = newDocumentId();
   store.setAt(id, buildNewCategory(input)).catch(onError);
   return id;
 }

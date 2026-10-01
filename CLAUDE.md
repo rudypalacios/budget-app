@@ -550,11 +550,18 @@ optional `fixedAmount` and `recurrenceEnd` (a last month, or N payments whose
 generation stops at the end and archives the definition; the recurring form
 (`recurring-income-form.tsx`) has frequency, fixed amount, end, "starts" and
 "apply to this month too". No `firestore.rules` change; `docs/data-model.md`
-§5 documents the fields. Not yet manually verified in a browser/device.
+§5 documents the fields. Verified by hand on the web build (local Metro +
+Playwright against the live project, `test@me.com` test account; every
+record created was deleted afterwards): create/edit/stop flows, stacked
+toasts + Undo, close-on-navigation, category create-from-picker, and
+offline create. Not verified on iOS/Android.
 Open follow-ups: the Dashboard doesn't read `fixedAmount` yet (owner will
 redo the Panel); a currency or frequency change always starts with the next
-payment; creating a recurring income still awaits the server ack for the
-definition write (existing behavior).
+payment. `addRecurringIncome` is now local-first (client-side id via
+`newDocumentId`, written with `setAt`): found while testing that it awaited
+the server ack, so Save hung offline — fixed alongside `createCategory`.
+`RecurringGroupField`'s `addRecurringGroup` still awaits the ack and should
+hang offline the same way (not touched, not verified).
 
 **Historial (History tab) redesign built in one phase (2026-09-30)** on
 branch `feat/history-redesign`, pending the owner's review and merge — see
