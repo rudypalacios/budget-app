@@ -6,6 +6,7 @@
     "signOut": "Sign Out",
     "edit": "Edit",
     "name": "Name",
+    "search": "Search",
     "category": "Category",
     "amountWithCurrency": "Amount ({{currency}})",
     "selectPlaceholder": "Select…",
@@ -327,6 +328,13 @@
     "title": "Categories",
     "addAction": "+ Add",
     "addTitle": "Add category",
+    "combobox": {
+      "searchPlaceholder": "Search or type a new name",
+      "noResults": "No categories match.",
+      "create": "Create “{{name}}”",
+      "placeholder": "Choose a category",
+      "createFailed": "Category could not be saved."
+    },
     "editTitle": "Edit category",
     "notFoundTitle": "Category not found",
     "notFoundBody": "This category no longer exists.",

@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { categorySelectOption } from '@/components/category-icon';
+import { CategoryCombobox } from '@/components/category-combobox';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -144,10 +143,12 @@ export function IncomeForm({
         />
       )}
 
-      <Select
+      <CategoryCombobox
         label={t('common.category')}
         value={values.categoryId}
-        options={incomeCategories.map(categorySelectOption)}
+        options={incomeCategories}
+        allCategories={categories}
+        createTypes={['income', 'both']}
         onChange={(categoryId) => setValues((current) => ({ ...current, categoryId }))}
       />
 

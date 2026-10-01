@@ -61,25 +61,43 @@ export async function seedDefaultCategories() {
   }
 }
 
-export function addCategory(input: {
+type NewCategoryInput = {
   name: string;
   type: Category['type'];
   monthlyBudget?: number | null;
   icon?: string | null;
-}) {
-  return store.add({
+};
+
+function buildNewCategory(input: NewCategoryInput) {
+  return {
     name: trimName(input.name),
     type: input.type,
     color: null,
     icon: input.icon ?? null,
     order: Date.now(),
     isSystemDefault: false,
-    lifecycleState: 'active',
+    lifecycleState: 'active' as const,
     // No suggestion is possible yet at creation time — the category doesn't
     // exist, so it can't already be a recurring expense's categoryId (Stage
     // 13). Left unset unless the user typed one in on the create form.
     monthlyBudget: input.monthlyBudget ?? null,
-  });
+  };
+}
+
+export function addCategory(input: NewCategoryInput) {
+  return store.add(buildNewCategory(input));
+}
+
+// Like addCategory, but hands back the new id immediately instead of after
+// the server confirms the write — so a picker can select the category it
+// just created even offline, where addCategory's promise would stay pending
+// until reconnect (the offline-first rule, FR-10). The id is generated here
+// and written with setAt; a write that is really rejected is reported
+// through `onError`, since by then the caller has moved on.
+export function createCategory(input: NewCategoryInput, onError: (error: unknown) => void): string {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  store.setAt(id, buildNewCategory(input)).catch(onError);
+  return id;
 }
 
 export function updateCategory(
