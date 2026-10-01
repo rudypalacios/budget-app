@@ -91,3 +91,34 @@ export function openInstanceThisMonth(
 ): WithId<IncomeRecord> | undefined {
   return openInstancesThisMonth(definitionId, incomes, reference)[0];
 }
+
+export type CurrentMonthState = 'open' | 'received' | 'skipped' | 'none';
+
+// What this month holds for a recurring income, deciding what the edit form
+// offers: pending payments can take the change ("apply to this month too"),
+// a received one never changes, and a skipped one makes the change start next
+// month. A weekly income with some payments received and some pending counts
+// as open — the pending ones can still take the change.
+export function currentMonthState(
+  definitionId: string,
+  incomes: readonly WithId<IncomeRecord>[],
+  reference: Date,
+): CurrentMonthState {
+  if (openInstancesThisMonth(definitionId, incomes, reference).length > 0) return 'open';
+
+  const thisMonth = incomes.filter((income) => {
+    if (income.kind !== 'recurringInstance' || income.recurringIncomeId !== definitionId) {
+      return false;
+    }
+    if (income.lifecycleState !== 'active') return false;
+    const date = toDate(income.date);
+    return (
+      date.getFullYear() === reference.getFullYear() && date.getMonth() === reference.getMonth()
+    );
+  });
+  if (thisMonth.some((income) => income.paid)) return 'received';
+  if (thisMonth.some((income) => income.kind === 'recurringInstance' && income.skipped)) {
+    return 'skipped';
+  }
+  return 'none';
+}

@@ -1,4 +1,5 @@
 import {
+  currentMonthState,
   expectedRecurringIncome,
   occurrencesInMonth,
   openInstanceThisMonth,
@@ -139,5 +140,51 @@ describe('openInstanceThisMonth', () => {
     expect(
       openInstanceThisMonth('d1', [oneTime as unknown as WithId<IncomeRecord>], reference),
     ).toBeUndefined();
+  });
+});
+
+describe('currentMonthState', () => {
+  const reference = new Date(2026, 8, 20);
+
+  function instance(overrides: Record<string, unknown> = {}): WithId<IncomeRecord> {
+    return {
+      id: 'i1',
+      kind: 'recurringInstance',
+      recurringIncomeId: 'd1',
+      paid: false,
+      skipped: false,
+      lifecycleState: 'active',
+      date: ts(new Date(2026, 8, 30)),
+      ...overrides,
+    } as unknown as WithId<IncomeRecord>;
+  }
+
+  it('is open while a payment is pending', () => {
+    expect(currentMonthState('d1', [instance()], reference)).toBe('open');
+  });
+
+  it('is open when some weekly payments are received and others pending', () => {
+    expect(
+      currentMonthState(
+        'd1',
+        [instance({ id: 'a', paid: true }), instance({ id: 'b' })],
+        reference,
+      ),
+    ).toBe('open');
+  });
+
+  it('is received when every payment of the month is received', () => {
+    expect(currentMonthState('d1', [instance({ paid: true })], reference)).toBe('received');
+  });
+
+  it('is skipped when the month’s payment was skipped', () => {
+    expect(currentMonthState('d1', [instance({ skipped: true })], reference)).toBe('skipped');
+  });
+
+  it('is none without a payment this month', () => {
+    expect(currentMonthState('d1', [], reference)).toBe('none');
+    expect(currentMonthState('d1', [instance({ date: ts(new Date(2026, 9, 1)) })], reference)).toBe(
+      'none',
+    );
   });
 });

@@ -8,8 +8,9 @@ import { Switch } from '@/components/ui/switch';
 import { MinTouchTarget, Spacing } from '@/constants/theme';
 import type { WithId } from '@/lib/firebase/firestore.types';
 import { formatCurrency, formatSignedCurrency } from '@/lib/format-currency';
-import { formatShortDate } from '@/lib/format-date';
+import { formatMonthYear, formatShortDate } from '@/lib/format-date';
 import { paymentWeekday } from '@/lib/income-list';
+import { paymentsLeft, recurrenceEndFromStored } from '@/lib/recurrence-end';
 import type { Category, OneTimeIncome, RecurringIncome } from '@/types/firestore';
 
 type IncomeAmountProps = {
@@ -17,6 +18,8 @@ type IncomeAmountProps = {
   currency: string;
   amountInDefaultCurrency: number;
   defaultCurrency: string;
+  // "≈" before an amount that is only expected, e.g. a variable one.
+  approximate?: boolean;
 };
 
 // Income in green with a "+"; in a foreign currency, its own amount on top
@@ -26,11 +29,12 @@ function IncomeAmount({
   currency,
   amountInDefaultCurrency,
   defaultCurrency,
+  approximate = false,
 }: IncomeAmountProps) {
   return (
     <View style={styles.amount}>
       <ThemedText type="smallBold" themeColor="success">
-        {formatSignedCurrency(amount, currency, { showPlus: true })}
+        {`${approximate ? '≈ ' : ''}${formatSignedCurrency(amount, currency, { showPlus: true })}`}
       </ThemedText>
       {currency !== defaultCurrency && (
         <ThemedText type="caption" themeColor="textSecondary">
@@ -39,6 +43,31 @@ function IncomeAmount({
       )}
     </View>
   );
+}
+
+// "3 payments left" / "Last payment" / "Ends in November 2026", or nothing
+// when the income never ends.
+function describeEnd(
+  definition: WithId<RecurringIncome>,
+  t: (key: string, options?: Record<string, unknown>) => string,
+  language: string,
+): string | null {
+  const end = recurrenceEndFromStored(definition.recurrenceEnd);
+  if (!end) return null;
+  if (end.type === 'lastMonth') {
+    return t('income.row.endsIn', { month: formatMonthYear(end.lastMonth, language) });
+  }
+  const left = paymentsLeft(
+    {
+      frequency: definition.frequency,
+      startDate: definition.startDate.toDate(),
+      dayOfMonth: definition.dayOfMonth,
+      anchorDate: definition.anchorDate ? definition.anchorDate.toDate() : null,
+    },
+    end,
+    new Date(),
+  );
+  return left <= 1 ? t('income.row.lastPayment') : t('income.row.paymentsLeft', { count: left });
 }
 
 export type RecurringIncomeRowProps = {
@@ -56,8 +85,11 @@ export function RecurringIncomeRow({
   onEdit,
   menuItems,
 }: RecurringIncomeRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const weekday = t(`income.weekdays.${paymentWeekday(definition)}`);
+  // Definitions from before the redesign have no fixedAmount: not fixed.
+  const isFixed = definition.fixedAmount ?? false;
+  const endText = describeEnd(definition, t, i18n.language);
   const frequencyText =
     definition.frequency === 'monthly'
       ? t('income.frequency.monthlyOn', { day: definition.dayOfMonth })
@@ -76,15 +108,23 @@ export function RecurringIncomeRow({
         <View style={styles.main}>
           <ThemedText type="smallBold">{definition.name}</ThemedText>
           <ThemedText type="caption" themeColor="textSecondary">
-            {frequencyText}
+            {`${frequencyText} · ${t(isFixed ? 'income.row.fixed' : 'income.row.variable')}`}
           </ThemedText>
-          <CategoryLabel category={category} />
+          <View style={styles.categoryLine}>
+            <CategoryLabel category={category} />
+            {endText && (
+              <ThemedText type="caption" themeColor="textSecondary">
+                {`· ${endText}`}
+              </ThemedText>
+            )}
+          </View>
         </View>
         <IncomeAmount
           amount={definition.amount}
           currency={definition.currency}
           amountInDefaultCurrency={definition.amount * definition.exchangeRateToDefault}
           defaultCurrency={defaultCurrency}
+          approximate={!isFixed}
         />
       </Pressable>
       <OverflowMenu
@@ -173,6 +213,12 @@ const styles = StyleSheet.create({
   main: {
     flex: 1,
     gap: Spacing.half,
+  },
+  categoryLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.one,
   },
   aside: {
     alignItems: 'flex-end',

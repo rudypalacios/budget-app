@@ -288,6 +288,45 @@
       "accessibility": {
         "recurring": "Recurring income",
         "received": "Received"
+      },
+      "frequencyOption": {
+        "monthly": "Monthly",
+        "biweekly": "Every 2 weeks",
+        "weekly": "Weekly"
+      },
+      "dayOfMonthHint": "If the month doesn’t have that day, the last one is used.",
+      "anchorDate": "Date of one payment",
+      "anchorDateHint": "Used as a reference: it sets which day of the week each payment falls on.",
+      "fixedAmount": "Fixed amount",
+      "fixedAmountHint": "Received with one tap, without confirming the amount. Turn it off if it changes each time (commissions, hours…).",
+      "fixedAmountHintForeign": "Received with one tap; the amount received in your default currency is still confirmed.",
+      "end": {
+        "label": "Ends",
+        "never": "Never",
+        "count": "After N payments",
+        "lastMonth": "On a date",
+        "countLabel": "Payments left",
+        "monthLabel": "Last month",
+        "hint": "When it ends it archives itself and keeps its history."
+      },
+      "start": {
+        "label": "Starts",
+        "thisMonth": "This month",
+        "nextMonth": "Next month"
+      },
+      "applyToCurrent": "Also apply to this month",
+      "applyToCurrentHint": "Amount and day. Unchecked, the change starts next month.",
+      "currentReceivedNote": "This month’s payment was already received and won’t change.",
+      "currentSkippedNote": "This month is skipped; changes start next month.",
+      "errors": {
+        "nameRequired": "Enter a name.",
+        "categoryRequired": "Choose a category.",
+        "amountInvalid": "Enter an amount greater than 0.",
+        "dayInvalid": "The day of the month must be between 1 and 31.",
+        "anchorInvalid": "Choose the date of one payment.",
+        "countInvalid": "Enter how many payments are left (2 or more).",
+        "endMonthInvalid": "Choose the last month.",
+        "endBeforeStart": "The last month can’t be before the first payment."
       }
     },
     "recurringTotal": "{{count}} · {{amount}} this month",
@@ -311,6 +350,27 @@
       "keptCurrent": "This month’s is kept.",
       "removedCurrent": "This month’s was removed too.",
       "failed": "The change could not be saved."
+    },
+    "kind": {
+      "label": "Type of income",
+      "recurring": "Recurring",
+      "oneTime": "One-time"
+    },
+    "saved": {
+      "created": "“{{name}}” created.",
+      "createdThisMonth": "“{{name}}” created; it already shows this month.",
+      "createdNextMonth": "“{{name}}” created; it will show next month.",
+      "updated": "“{{name}}” updated.",
+      "updatedThisMonth": "“{{name}}” updated; this month too.",
+      "updatedNextMonth": "“{{name}}” updated; the change starts next month."
+    },
+    "row": {
+      "fixed": "Fixed amount",
+      "variable": "Variable amount",
+      "lastPayment": "Last payment",
+      "paymentsLeft_one": "{{count}} payment left",
+      "paymentsLeft_other": "{{count}} payments left",
+      "endsIn": "Ends in {{month}}"
     }
   },
   "recurringExpense": {

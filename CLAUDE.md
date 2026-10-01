@@ -534,6 +534,28 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Ingresos (Income tab) redesign built in four phases (2026-10)** on branch
+`claude/tender-meitner-02li70` (PR #54), pending the owner's review and merge —
+see `.claude/design/pages/07-ingresos.md` (its §10 records the owner's
+decisions) + `prototypes/ingresos-v1.html`. Fase 1: searchable category
+picker with inline create (`CategoryCombobox`, `CategoryCreateSheet`, reusing
+`CategoryForm`; `createCategory` returns the id at once so it works offline).
+Fase 2: stacked toasts with actions, 15 s each, closed on page change
+(`src/store/toast.ts`). Fase 3: list rows and archive/delete with the "what
+about this month's payment?" sheet and Undo (`src/features/income/`,
+`src/store/stop-income.ts`); the recurring total uses the real occurrences
+of the month (`src/lib/income-list.ts`). Fase 4: `RecurringIncome` gained
+optional `fixedAmount` and `recurrenceEnd` (a last month, or N payments whose
+"left" is derived from the schedule, `src/lib/recurrence-end.ts`);
+generation stops at the end and archives the definition; the recurring form
+(`recurring-income-form.tsx`) has frequency, fixed amount, end, "starts" and
+"apply to this month too". No `firestore.rules` change; `docs/data-model.md`
+§5 documents the fields. Not yet manually verified in a browser/device.
+Open follow-ups: the Dashboard doesn't read `fixedAmount` yet (owner will
+redo the Panel); a currency or frequency change always starts with the next
+payment; creating a recurring income still awaits the server ack for the
+definition write (existing behavior).
+
 **Historial (History tab) redesign built in one phase (2026-09-30)** on
 branch `feat/history-redesign`, pending the owner's review and merge — see
 `.claude/design/pages/03-historial.md` + `prototypes/historial-v2.html`.

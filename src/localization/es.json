@@ -288,6 +288,45 @@
       "accessibility": {
         "recurring": "Ingreso recurrente",
         "received": "Recibido"
+      },
+      "frequencyOption": {
+        "monthly": "Mensual",
+        "biweekly": "Cada 2 semanas",
+        "weekly": "Semanal"
+      },
+      "dayOfMonthHint": "Si el mes no tiene ese día, se usa el último.",
+      "anchorDate": "Fecha de un cobro",
+      "anchorDateHint": "Sirve de referencia: de ahí sale qué día de la semana cae cada cobro.",
+      "fixedAmount": "Monto fijo",
+      "fixedAmountHint": "Se recibe con un toque, sin confirmar el monto. Apágalo si cambia cada vez (comisiones, horas…).",
+      "fixedAmountHintForeign": "Se recibe con un toque; aun así se confirma lo recibido en tu moneda por defecto.",
+      "end": {
+        "label": "Termina",
+        "never": "Nunca",
+        "count": "Después de N cobros",
+        "lastMonth": "En una fecha",
+        "countLabel": "Cobros que faltan",
+        "monthLabel": "Último mes",
+        "hint": "Al terminar se archiva solo y conserva el historial."
+      },
+      "start": {
+        "label": "Empieza",
+        "thisMonth": "Este mes",
+        "nextMonth": "El próximo mes"
+      },
+      "applyToCurrent": "Aplicar también al mes actual",
+      "applyToCurrentHint": "Monto y día. Sin marcar, el cambio empieza el próximo mes.",
+      "currentReceivedNote": "Lo de este mes ya se recibió y no cambia.",
+      "currentSkippedNote": "Este mes está omitido; los cambios empiezan el próximo mes.",
+      "errors": {
+        "nameRequired": "Escribe un nombre.",
+        "categoryRequired": "Elige una categoría.",
+        "amountInvalid": "Escribe un monto mayor que 0.",
+        "dayInvalid": "El día del mes debe estar entre 1 y 31.",
+        "anchorInvalid": "Elige la fecha de un cobro.",
+        "countInvalid": "Escribe cuántos cobros faltan (2 o más).",
+        "endMonthInvalid": "Elige el último mes.",
+        "endBeforeStart": "El último mes no puede ser anterior al primer cobro."
       }
     },
     "recurringTotal": "{{count}} · {{amount}} este mes",
@@ -311,6 +350,27 @@
       "keptCurrent": "El de este mes se conserva.",
       "removedCurrent": "También se quitó el de este mes.",
       "failed": "No se pudo guardar el cambio."
+    },
+    "kind": {
+      "label": "Tipo de ingreso",
+      "recurring": "Recurrente",
+      "oneTime": "Único"
+    },
+    "saved": {
+      "created": "«{{name}}» creado.",
+      "createdThisMonth": "«{{name}}» creado; ya aparece este mes.",
+      "createdNextMonth": "«{{name}}» creado; aparecerá el próximo mes.",
+      "updated": "«{{name}}» actualizado.",
+      "updatedThisMonth": "«{{name}}» actualizado; también este mes.",
+      "updatedNextMonth": "«{{name}}» actualizado; el cambio empieza el próximo mes."
+    },
+    "row": {
+      "fixed": "Monto fijo",
+      "variable": "Monto variable",
+      "lastPayment": "Último cobro",
+      "paymentsLeft_one": "Queda {{count}} cobro",
+      "paymentsLeft_other": "Quedan {{count}} cobros",
+      "endsIn": "Termina en {{month}}"
     }
   },
   "recurringExpense": {

@@ -69,6 +69,8 @@ export default function IncomeScreen() {
   ].sort((a, b) => b.date.toMillis() - a.date.toMillis());
 
   const expectedThisMonth = expectedRecurringIncome(activeRecurring, new Date());
+  // Any income whose amount isn't fixed makes the total an estimate.
+  const hasVariable = activeRecurring.some((definition) => !(definition.fixedAmount ?? false));
 
   function reportFailure(error: unknown) {
     showToast(t('income.stop.failed'));
@@ -137,7 +139,7 @@ export default function IncomeScreen() {
             title={t('income.recurringSection')}
             trailingText={t('income.recurringTotal', {
               count: activeRecurring.length,
-              amount: formatCurrency(expectedThisMonth, defaultCurrency),
+              amount: `${hasVariable ? '≈ ' : ''}${formatCurrency(expectedThisMonth, defaultCurrency)}`,
             })}
           />
           {activeRecurring.length === 0 ? (

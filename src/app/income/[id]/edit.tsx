@@ -42,9 +42,6 @@ export default function EditIncomeScreen() {
     name: income.name,
     amount: String(income.amount),
     categoryId: income.categoryId,
-    isRecurring: income.kind === 'recurringInstance',
-    frequency: 'monthly',
-    dayOfMonth: '1',
     paid: income.paid,
     date: income.date.toDate(),
     currency: income.currency,
@@ -59,8 +56,8 @@ export default function EditIncomeScreen() {
         submitLabel={t('common.saveChanges')}
         onSubmit={handleSubmit}
         onCancel={() => router.back()}
-        disableRecurringToggle
         disableCurrencyEdit
+        isRecurringInstance={income.kind === 'recurringInstance'}
       />
     </ScreenScroll>
   );
