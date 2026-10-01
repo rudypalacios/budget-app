@@ -113,6 +113,14 @@ export async function generateIncomeInstancesForDefinition(
 
 let generationInFlight = false;
 
+async function generateIsolated(definitionId: string, generate: () => Promise<void>) {
+  try {
+    await generate();
+  } catch (error) {
+    console.warn(`[recurring-generation] definition ${definitionId} failed:`, error);
+  }
+}
+
 // Launch-time catch-up scan across every active definition. Guarded against
 // overlapping calls (e.g. React effect double-invoke in dev) — a redundant
 // scan is harmless (see the setAt idempotency note in expenses.ts/
@@ -129,39 +137,49 @@ export async function runRecurringGeneration(uid: string): Promise<void> {
       .getState()
       .items.filter((definition) => definition.lifecycleState === 'active');
 
+    // Each definition is caught on its own: a single bad definition used to
+    // throw out of the whole scan, so every definition after it (in store
+    // order, i.e. effectively random) silently got no instance that month.
     for (const definition of activeExpenseDefs) {
-      await generateExpenseInstancesForDefinition(
-        uid,
-        {
-          id: definition.id,
-          categoryId: definition.categoryId,
-          name: definition.name,
-          currency: definition.currency,
-          exchangeRateToDefault: definition.exchangeRateToDefault,
-          amount: definition.amount,
-          dueDay: definition.dueDay,
-          startDate: definition.startDate.toDate(),
-          recurringGroupId: definition.recurringGroupId,
-        },
-        now,
+      await generateIsolated(definition.id, () =>
+        generateExpenseInstancesForDefinition(
+          uid,
+          {
+            id: definition.id,
+            categoryId: definition.categoryId,
+            name: definition.name,
+            currency: definition.currency,
+            exchangeRateToDefault: definition.exchangeRateToDefault,
+            amount: definition.amount,
+            dueDay: definition.dueDay,
+            startDate: definition.startDate.toDate(),
+            // Definitions created before Stage 18 have no recurringGroupId field
+            // at all (undefined, not null), and setDoc() rejects undefined
+            // values — this is what stopped October 2026's generation.
+            recurringGroupId: definition.recurringGroupId ?? null,
+          },
+          now,
+        ),
       );
     }
     for (const definition of activeIncomeDefs) {
-      await generateIncomeInstancesForDefinition(
-        uid,
-        {
-          id: definition.id,
-          categoryId: definition.categoryId,
-          name: definition.name,
-          currency: definition.currency,
-          exchangeRateToDefault: definition.exchangeRateToDefault,
-          amount: definition.amount,
-          frequency: definition.frequency,
-          dayOfMonth: definition.dayOfMonth,
-          anchorDate: definition.anchorDate ? definition.anchorDate.toDate() : null,
-          startDate: definition.startDate.toDate(),
-        },
-        now,
+      await generateIsolated(definition.id, () =>
+        generateIncomeInstancesForDefinition(
+          uid,
+          {
+            id: definition.id,
+            categoryId: definition.categoryId,
+            name: definition.name,
+            currency: definition.currency,
+            exchangeRateToDefault: definition.exchangeRateToDefault,
+            amount: definition.amount,
+            frequency: definition.frequency,
+            dayOfMonth: definition.dayOfMonth,
+            anchorDate: definition.anchorDate ? definition.anchorDate.toDate() : null,
+            startDate: definition.startDate.toDate(),
+          },
+          now,
+        ),
       );
     }
   } catch (error) {
