@@ -210,6 +210,7 @@ Mandan sobre lo anterior donde difieran.
 |---|---|
 | Validación | Recurrente: nombre, categoría, monto esperado y frecuencia obligatorios (más día del mes si es mensual, o fecha de un cobro si no). Único: nombre, categoría, monto y fecha |
 | Categoría | Campo desplegable con búsqueda, filtrado por tipo (ingreso o ambos). Si lo escrito no existe: "Crear '…'" abre el formulario de categorías de Ajustes (mismo `CategoryForm`) en una hoja y deja la nueva seleccionada |
+| Selector de categoría | Un solo campo editable con la lista pegada debajo (maqueta aprobada: `prototypes/ingresos-selector-categoria-v1.html`). Filtra al escribir y resalta la coincidencia; "Crear" + etiqueta verde con lo escrito si no existe; salir sin elegir vuelve a la anterior; Enter elige la única coincidencia o abre Crear. En web la lista flota sobre lo de abajo; en iOS/Android va en el flujo (Android no entrega toques a una vista fuera de los límites de su padre) |
 | Monedas | Solo las configuradas en la base de datos, más la moneda por defecto (las `stale` siguen fuera) |
 | Avisos con Deshacer | Se apilan, con X; cada uno se cierra a los 15 s por su cuenta y al cambiar de página. Los informativos no cambian (uno a la vez, 2.5 s) |
 | Total de la lista | Con las **ocurrencias reales del mes** (un semanal cuenta 4 o 5), no con 26/12 ni 52/12. Dice "este mes", no "al mes". Lleva `≈` si algún recurrente es de monto variable |

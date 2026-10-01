@@ -1,4 +1,8 @@
-import { filterCategoriesByQuery, shouldOfferCreate } from '@/lib/category-combobox';
+import {
+  filterCategoriesByQuery,
+  shouldOfferCreate,
+  splitAroundMatch,
+} from '@/lib/category-combobox';
 
 const categories = [{ name: 'Salario' }, { name: 'Freelance' }, { name: 'Café y clases' }];
 
@@ -41,5 +45,38 @@ describe('shouldOfferCreate', () => {
 
   it('still offers create for a partial match of an existing name', () => {
     expect(shouldOfferCreate(categories, 'Sal')).toBe(true);
+  });
+});
+
+describe('splitAroundMatch', () => {
+  it('splits a name around the matching part', () => {
+    expect(splitAroundMatch('Freelance', 'lan')).toEqual({
+      before: 'Free',
+      match: 'lan',
+      after: 'ce',
+    });
+  });
+
+  it('matches ignoring case and keeps the name’s own letters', () => {
+    expect(splitAroundMatch('Bonos', 'BO')).toEqual({ before: '', match: 'Bo', after: 'nos' });
+  });
+
+  it('matches ignoring accents, in either direction', () => {
+    expect(splitAroundMatch('Café y clases', 'cafe')).toEqual({
+      before: '',
+      match: 'Café',
+      after: ' y clases',
+    });
+    expect(splitAroundMatch('Cafe', 'café')).toEqual({ before: '', match: 'Cafe', after: '' });
+  });
+
+  it('only marks the first match', () => {
+    expect(splitAroundMatch('Ahorro de ahorro', 'ahorro')?.after).toBe(' de ahorro');
+  });
+
+  it('is null with nothing typed or no match', () => {
+    expect(splitAroundMatch('Salarios', '')).toBeNull();
+    expect(splitAroundMatch('Salarios', '   ')).toBeNull();
+    expect(splitAroundMatch('Salarios', 'xyz')).toBeNull();
   });
 });

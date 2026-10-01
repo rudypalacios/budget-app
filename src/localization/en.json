@@ -415,11 +415,13 @@
     "addAction": "+ Add",
     "addTitle": "Add category",
     "combobox": {
-      "searchPlaceholder": "Search or type a new name",
       "noResults": "No categories match.",
       "create": "Create “{{name}}”",
-      "placeholder": "Choose a category",
-      "createFailed": "Category could not be saved."
+      "placeholder": "Pick or type a category",
+      "createFailed": "Category could not be saved.",
+      "createLabel": "Create",
+      "clear": "Clear",
+      "toggle": "Open the list"
     },
     "editTitle": "Edit category",
     "notFoundTitle": "Category not found",

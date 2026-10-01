@@ -155,7 +155,7 @@ export function RecurringIncomeForm({
 
   return (
     <View style={styles.form}>
-      <Card style={styles.card}>
+      <Card style={[styles.card, styles.cardWithPicker]}>
         <TextField
           label={t('common.name')}
           value={values.name}
@@ -342,6 +342,10 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: Spacing.three,
+  },
+  // Holds the category picker, whose list floats over the cards below.
+  cardWithPicker: {
+    zIndex: 1,
   },
   field: {
     gap: Spacing.one,

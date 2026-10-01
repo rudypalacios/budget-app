@@ -25,3 +25,35 @@ export function shouldOfferCreate(allCategories: readonly NamedCategory[], query
   if (!name) return false;
   return !allCategories.some((category) => normalizeSearchText(category.name) === name);
 }
+
+export type MatchParts = { before: string; match: string; after: string };
+
+// Splits a name around the first place the typed text matches it, ignoring
+// case and accents, so the match can be shown in bold ("cafe" in "Café y
+// clases" → "Café" bold). Null when there is nothing typed or no match.
+// Works character by character because normalizing a whole string can change
+// its length (an accent is a letter plus a combining mark), which would shift
+// the positions found in the normalized text off the original.
+export function splitAroundMatch(name: string, query: string): MatchParts | null {
+  const needle = normalizeSearchText(query);
+  if (!needle) return null;
+
+  const chars = Array.from(name);
+  let normalized = '';
+  const starts: number[] = []; // for each normalized char, its index in `chars`
+  chars.forEach((char, index) => {
+    const folded = normalizeSearchText(char);
+    for (let i = 0; i < folded.length; i += 1) starts.push(index);
+    normalized += folded;
+  });
+
+  const at = normalized.indexOf(needle);
+  if (at < 0) return null;
+  const first = starts[at];
+  const last = starts[at + needle.length - 1];
+  return {
+    before: chars.slice(0, first).join(''),
+    match: chars.slice(first, last + 1).join(''),
+    after: chars.slice(last + 1).join(''),
+  };
+}
