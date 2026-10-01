@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +11,7 @@ import { ScreenScroll } from '@/components/screen-scroll';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { parseAmountInput } from '@/lib/currency-input';
+import { goBack } from '@/lib/navigation';
 import { buildRecurrenceEnd, newDefinitionCountStart, startDateFor } from '@/lib/income-form';
 import { getConfiguredRate } from '@/store/currencies';
 import { addIncome } from '@/store/incomes';
@@ -80,7 +80,7 @@ export default function NewIncomeScreen() {
         },
       ),
     );
-    router.back();
+    goBack('/income');
   }
 
   function handleSubmitOneTime(values: IncomeFormValues) {
@@ -101,7 +101,7 @@ export default function NewIncomeScreen() {
       paid: values.paid,
     });
     showToast(t('income.saved.created', { name: values.name.trim() }));
-    router.back();
+    goBack('/income');
   }
 
   return (
@@ -121,14 +121,14 @@ export default function NewIncomeScreen() {
           defaultCurrency={defaultCurrency}
           submitLabel={t('common.create')}
           onSubmit={handleSubmitRecurring}
-          onCancel={() => router.back()}
+          onCancel={() => goBack('/income')}
         />
       ) : (
         <IncomeForm
           defaultCurrency={defaultCurrency}
           submitLabel={t('common.create')}
           onSubmit={handleSubmitOneTime}
-          onCancel={() => router.back()}
+          onCancel={() => goBack('/income')}
         />
       )}
     </ScreenScroll>

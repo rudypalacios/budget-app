@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ModalHeader } from '@/components/modal-header';
@@ -22,6 +22,7 @@ import {
   type RecurrenceEndDates,
 } from '@/lib/recurrence-end';
 import { toTimestamp } from '@/lib/timestamp';
+import { goBack } from '@/lib/navigation';
 import { getConfiguredRate } from '@/store/currencies';
 import { applyDefinitionChangeToOpenInstances, useIncomesStore } from '@/store/incomes';
 import { updateRecurringIncome, useRecurringIncomesStore } from '@/store/recurring-incomes';
@@ -161,7 +162,7 @@ export default function EditRecurringIncomeScreen() {
         ? t(applyNow ? 'income.saved.updatedThisMonth' : 'income.saved.updatedNextMonth', { name })
         : t('income.saved.updated', { name }),
     );
-    router.back();
+    goBack('/income');
   }
 
   return (
@@ -174,7 +175,7 @@ export default function EditRecurringIncomeScreen() {
         currentMonth={currentMonth}
         submitLabel={t('common.saveChanges')}
         onSubmit={handleSubmit}
-        onCancel={() => router.back()}
+        onCancel={() => goBack('/income')}
       />
     </ScreenScroll>
   );
