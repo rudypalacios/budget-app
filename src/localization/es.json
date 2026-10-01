@@ -28,7 +28,8 @@
     "discardMessage": "Tienes cambios sin guardar.",
     "keepEditing": "Seguir editando",
     "discard": "Descartar",
-    "create": "Crear"
+    "create": "Crear",
+    "undo": "Deshacer"
   },
   "archive": {
     "movedToArchive": "\"{{name}}\" se movió al archivo",
@@ -269,7 +270,10 @@
       "monthly": "Mensual",
       "monthlyDay": "Mensual, día {{day}}",
       "biweekly": "Quincenal",
-      "weekly": "Semanal"
+      "weekly": "Semanal",
+      "monthlyOn": "Cada mes, el día {{day}}",
+      "weeklyOn": "Cada semana, los {{weekday}}",
+      "biweeklyOn": "Cada 2 semanas, los {{weekday}}"
     },
     "oneTimeSection": "Únicos",
     "noOneTime": "No hay ingresos únicos planificados.",
@@ -285,6 +289,28 @@
         "recurring": "Ingreso recurrente",
         "received": "Recibido"
       }
+    },
+    "recurringTotal": "{{count}} · {{amount}} este mes",
+    "weekdays": {
+      "0": "domingos",
+      "1": "lunes",
+      "2": "martes",
+      "3": "miércoles",
+      "4": "jueves",
+      "5": "viernes",
+      "6": "sábados"
+    },
+    "stop": {
+      "message": "{{name}} ya tiene su cobro de este mes sin recibir. ¿Qué hacemos con él?",
+      "keepCurrent": "Mantener el de este mes",
+      "keepCurrentHint": "Lo sigues viendo y recibiendo en el Panel.",
+      "removeCurrent": "Quitar también el de este mes",
+      "removeCurrentHint": "Desaparece del Panel.",
+      "archived": "«{{name}}» archivado; ya no se generará más.",
+      "trashed": "«{{name}}» en la papelera; ya no se generará más.",
+      "keptCurrent": "El de este mes se conserva.",
+      "removedCurrent": "También se quitó el de este mes.",
+      "failed": "No se pudo guardar el cambio."
     }
   },
   "recurringExpense": {

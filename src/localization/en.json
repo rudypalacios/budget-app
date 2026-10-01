@@ -28,7 +28,8 @@
     "discardMessage": "You have unsaved changes.",
     "keepEditing": "Keep editing",
     "discard": "Discard",
-    "create": "Create"
+    "create": "Create",
+    "undo": "Undo"
   },
   "archive": {
     "movedToArchive": "\"{{name}}\" moved to Archive",
@@ -269,7 +270,10 @@
       "monthly": "Monthly",
       "monthlyDay": "Monthly, day {{day}}",
       "biweekly": "Biweekly",
-      "weekly": "Weekly"
+      "weekly": "Weekly",
+      "monthlyOn": "Every month, on day {{day}}",
+      "weeklyOn": "Every week, on {{weekday}}",
+      "biweeklyOn": "Every 2 weeks, on {{weekday}}"
     },
     "oneTimeSection": "One-time",
     "noOneTime": "No planned one-time income.",
@@ -285,6 +289,28 @@
         "recurring": "Recurring income",
         "received": "Received"
       }
+    },
+    "recurringTotal": "{{count}} · {{amount}} this month",
+    "weekdays": {
+      "0": "Sundays",
+      "1": "Mondays",
+      "2": "Tuesdays",
+      "3": "Wednesdays",
+      "4": "Thursdays",
+      "5": "Fridays",
+      "6": "Saturdays"
+    },
+    "stop": {
+      "message": "{{name}} already has this month’s payment pending. What should we do with it?",
+      "keepCurrent": "Keep this month’s",
+      "keepCurrentHint": "You’ll still see and receive it on the Dashboard.",
+      "removeCurrent": "Also remove this month’s",
+      "removeCurrentHint": "It disappears from the Dashboard.",
+      "archived": "“{{name}}” archived; it won’t be generated anymore.",
+      "trashed": "“{{name}}” moved to Trash; it won’t be generated anymore.",
+      "keptCurrent": "This month’s is kept.",
+      "removedCurrent": "This month’s was removed too.",
+      "failed": "The change could not be saved."
     }
   },
   "recurringExpense": {
