@@ -8,6 +8,7 @@ import {
 } from '@/lib/lifecycle-transitions';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
+import { clampDueDay } from './recurring-schedule';
 import { useUserSettingsStore } from './user-settings';
 import type {
   ArchivableState,
@@ -175,6 +176,40 @@ export function setIncomeInstanceAt(id: string, input: IncomeInstanceInput) {
     purgeAt: null,
   };
   return store.setAt(id, doc);
+}
+
+// "Aplicar también al mes actual" (Ingresos redesign): copies a definition
+// edit onto this month's instances that are still open. Never touches a
+// received or skipped one (FR-4d), and never currency or rate — those are
+// locked on a record once written (FR-16, firestore.rules), so a currency
+// change always starts with the next payment.
+//
+// - amount: only when the currency is unchanged, otherwise the new number
+//   would be in the wrong currency.
+// - day of month: monthly definitions only. A weekly/biweekly payment's date
+//   comes from its schedule, not from a field the user edits per payment.
+export function applyDefinitionChangeToOpenInstances(
+  openInstances: readonly { id: string; date: Date }[],
+  change: {
+    amount: number | null;
+    dayOfMonth: number | null;
+  },
+) {
+  const writes = openInstances.map(({ id, date }) => {
+    const patch: Record<string, unknown> = {};
+    if (change.amount !== null) {
+      const income = store.useStore.getState().items.find((item) => item.id === id);
+      const rate = income?.exchangeRateToDefault ?? 1;
+      patch.amount = change.amount;
+      patch.amountInDefaultCurrency = change.amount * rate;
+    }
+    if (change.dayOfMonth !== null) {
+      const day = clampDueDay(date.getFullYear(), date.getMonth(), change.dayOfMonth);
+      patch.date = toTimestamp(new Date(date.getFullYear(), date.getMonth(), day));
+    }
+    return store.update(id, patch as Partial<Omit<IncomeRecord, 'createdAt' | 'updatedAt'>>);
+  });
+  return Promise.all(writes);
 }
 
 // FR-4a/4b (data-model.md §7) — see src/lib/lifecycle-transitions.ts for the

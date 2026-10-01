@@ -1,13 +1,19 @@
 import { getLastExpenseInstanceDate, setExpenseInstanceAt } from './expenses';
 import { getLastIncomeInstanceDate, setIncomeInstanceAt } from './incomes';
 import { useRecurringExpensesStore } from './recurring-expenses';
-import { useRecurringIncomesStore } from './recurring-incomes';
+import { archiveRecurringIncome, useRecurringIncomesStore } from './recurring-incomes';
 import {
   computeExpenseOccurrenceDates,
   computeIncomeOccurrenceDates,
   formatYearMonth,
   formatYearMonthDay,
 } from './recurring-schedule';
+import {
+  applyRecurrenceEnd,
+  hasRecurrenceEnded,
+  recurrenceEndFromStored,
+  type RecurrenceEndDates,
+} from '@/lib/recurrence-end';
 import type { CurrencyCode, RecurringIncomeFrequency } from '@/types/firestore';
 
 // Instance generation per docs/data-model.md §9 — runs client-side (no Cloud
@@ -49,6 +55,8 @@ export type IncomeDefinitionForGeneration = {
   dayOfMonth: number | null;
   anchorDate: Date | null;
   startDate: Date;
+  // Ingresos redesign — null/omitted = never ends.
+  recurrenceEnd?: RecurrenceEndDates | null;
 };
 
 export async function generateExpenseInstancesForDefinition(
@@ -86,15 +94,19 @@ export async function generateIncomeInstancesForDefinition(
   now: Date,
 ): Promise<void> {
   const lastGeneratedDate = await getLastIncomeInstanceDate(uid, definition.id);
-  const occurrenceDates = computeIncomeOccurrenceDates(
-    {
-      frequency: definition.frequency,
-      startDate: definition.startDate,
-      dayOfMonth: definition.dayOfMonth,
-      anchorDate: definition.anchorDate,
-    },
-    lastGeneratedDate,
-    now,
+  const schedule = {
+    frequency: definition.frequency,
+    startDate: definition.startDate,
+    dayOfMonth: definition.dayOfMonth,
+    anchorDate: definition.anchorDate,
+  };
+  const recurrenceEnd = definition.recurrenceEnd ?? null;
+  // Never write a payment past the definition's end (last month or Nth
+  // payment).
+  const occurrenceDates = applyRecurrenceEnd(
+    computeIncomeOccurrenceDates(schedule, lastGeneratedDate, now),
+    schedule,
+    recurrenceEnd,
   );
 
   for (const date of occurrenceDates) {
@@ -108,6 +120,13 @@ export async function generateIncomeInstancesForDefinition(
       exchangeRateToDefault: definition.exchangeRateToDefault,
       amount: definition.amount,
     });
+  }
+
+  // A finished definition archives itself, keeping every payment it already
+  // generated (FR-4d). Checked after generating so the last payment is
+  // written first.
+  if (hasRecurrenceEnded(schedule, recurrenceEnd, now)) {
+    await archiveRecurringIncome(definition.id);
   }
 }
 
@@ -177,6 +196,8 @@ export async function runRecurringGeneration(uid: string): Promise<void> {
             dayOfMonth: definition.dayOfMonth,
             anchorDate: definition.anchorDate ? definition.anchorDate.toDate() : null,
             startDate: definition.startDate.toDate(),
+            // Absent on definitions from before the Ingresos redesign.
+            recurrenceEnd: recurrenceEndFromStored(definition.recurrenceEnd),
           },
           now,
         ),

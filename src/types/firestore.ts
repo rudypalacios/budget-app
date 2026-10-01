@@ -128,6 +128,18 @@ export interface RecurringGroup extends TrashableLifecycle {
 
 export type RecurringIncomeFrequency = 'monthly' | 'biweekly' | 'weekly';
 
+// When a recurring definition stops generating on its own (Ingresos redesign,
+// docs/data-model.md §5). The definition is archived by the first generation
+// pass that finds it finished, keeping all its history (FR-4d/4e).
+export type RecurrenceEnd =
+  // Last month with a payment — only its month matters, stored as that
+  // month's first day.
+  | { type: 'lastMonth'; lastMonth: Timestamp }
+  // `count` payments in total, counted from `from` onward along the
+  // definition's own schedule — so "payments left" is derived from the
+  // schedule, never a counter that every device would have to decrement.
+  | { type: 'count'; count: number; from: Timestamp };
+
 export interface RecurringIncome extends TrashableLifecycle {
   name: string;
   categoryId: string;
@@ -138,6 +150,11 @@ export interface RecurringIncome extends TrashableLifecycle {
   frequency: RecurringIncomeFrequency;
   dayOfMonth: number | null; // used when frequency === 'monthly'
   anchorDate: Timestamp | null; // used when frequency is 'weekly' | 'biweekly'
+  // Both optional: definitions created before the Ingresos redesign have
+  // neither field (undefined, which Firestore refuses to write — always read
+  // them as `?? false` / `?? null`).
+  fixedAmount?: boolean; // true = received with one tap, no amount confirmation
+  recurrenceEnd?: RecurrenceEnd | null; // null/absent = never ends
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

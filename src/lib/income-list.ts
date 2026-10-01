@@ -63,16 +63,17 @@ export function paymentWeekday(definition: Pick<RecurringIncome, 'anchorDate' | 
   return toDate(definition.anchorDate ?? definition.startDate).getDay();
 }
 
-// The generated instance of a recurring income that is still open this month
-// (neither received nor skipped), if any — what archiving/deleting the
-// definition has to ask about, since stopping the definition doesn't touch
-// an instance that already exists.
-export function openInstanceThisMonth(
+// The generated instances of a recurring income that are still open this
+// month (neither received nor skipped; weekly/biweekly incomes can have
+// several). What archiving/deleting the definition has to ask about, and what
+// "apply to this month too" edits — stopping or editing the definition
+// doesn't touch an instance that already exists.
+export function openInstancesThisMonth(
   definitionId: string,
   incomes: readonly WithId<IncomeRecord>[],
   reference: Date,
-): WithId<IncomeRecord> | undefined {
-  return incomes.find((income) => {
+): WithId<IncomeRecord>[] {
+  return incomes.filter((income) => {
     if (income.kind !== 'recurringInstance') return false;
     if (income.recurringIncomeId !== definitionId) return false;
     if (income.paid || income.skipped || income.lifecycleState !== 'active') return false;
@@ -81,4 +82,12 @@ export function openInstanceThisMonth(
       date.getFullYear() === reference.getFullYear() && date.getMonth() === reference.getMonth()
     );
   });
+}
+
+export function openInstanceThisMonth(
+  definitionId: string,
+  incomes: readonly WithId<IncomeRecord>[],
+  reference: Date,
+): WithId<IncomeRecord> | undefined {
+  return openInstancesThisMonth(definitionId, incomes, reference)[0];
 }
