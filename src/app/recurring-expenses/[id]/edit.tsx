@@ -52,7 +52,9 @@ export default function EditRecurringExpenseScreen() {
     categoryId: definition.categoryId,
     dueDay: String(definition.dueDay),
     currency: definition.currency,
-    recurringGroupId: definition.recurringGroupId,
+    // Pre-Stage-18 definitions have no recurringGroupId field at all; passing
+    // undefined through to updateDoc() would make the save fail.
+    recurringGroupId: definition.recurringGroupId ?? null,
   };
 
   return (
