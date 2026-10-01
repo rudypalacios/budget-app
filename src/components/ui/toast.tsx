@@ -1,4 +1,6 @@
+import { usePathname } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -13,7 +15,13 @@ import {
 } from '@/constants/theme';
 import { useIsCompactWebNav } from '@/hooks/use-nav-layout';
 import { useTheme } from '@/hooks/use-theme';
-import { hideToast, runToastAction, useToastStore } from '@/store/toast';
+import {
+  hideActionToasts,
+  hideToast,
+  runToastAction,
+  useToastStore,
+  type ToastItem,
+} from '@/store/toast';
 
 // Mounted once at the app root (src/app/_layout.tsx) so any screen can call
 // showToast() without rendering anything itself. Renders nothing when there's
@@ -39,34 +47,51 @@ function usePositionStyle() {
 }
 
 export function Toast() {
+  const toasts = useToastStore((state) => state.toasts);
+  const positionStyle = usePositionStyle();
+  const pathname = usePathname();
+
+  // Toasts with actions belong to the page they were raised on (an Undo for
+  // a row the user can no longer see), so changing page closes them.
+  useEffect(() => {
+    hideActionToasts();
+  }, [pathname]);
+
+  if (toasts.length === 0) return null;
+
+  // box-none: the empty space around the toasts must not swallow touches.
+  return (
+    <View pointerEvents="box-none" style={[styles.stack, positionStyle]}>
+      {toasts.map((toast) => (
+        <ToastCard key={toast.id} toast={toast} />
+      ))}
+    </View>
+  );
+}
+
+function ToastCard({ toast }: { toast: ToastItem }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const message = useToastStore((state) => state.message);
-  const actions = useToastStore((state) => state.actions);
-  const positionStyle = usePositionStyle();
+  const surface = [styles.card, { backgroundColor: theme.text }];
 
-  if (!message) return null;
-
-  const surface = [styles.container, positionStyle, { backgroundColor: theme.text }];
-
-  // Informational toast: unchanged — tap anywhere to dismiss early.
-  if (actions.length === 0) {
+  // Informational toast: tap anywhere to dismiss early.
+  if (toast.actions.length === 0) {
     return (
       <Pressable
-        onPress={hideToast}
+        onPress={() => hideToast(toast.id)}
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
         style={surface}
       >
         <ThemedText type="smallBold" style={{ color: theme.background }}>
-          {message}
+          {toast.message}
         </ThemedText>
       </Pressable>
     );
   }
 
-  // Toast with actions (fase 7): stays until an action or ✕ is pressed, so
-  // the message itself is no longer a dismiss target — only those are.
+  // Toast with actions: only an action or ✕ closes it (or its 15 s timer),
+  // so the message itself is not a dismiss target.
   return (
     <View
       accessibilityRole="alert"
@@ -75,10 +100,10 @@ export function Toast() {
     >
       <View style={styles.messageRow}>
         <ThemedText type="smallBold" style={[styles.message, { color: theme.background }]}>
-          {message}
+          {toast.message}
         </ThemedText>
         <Pressable
-          onPress={hideToast}
+          onPress={() => hideToast(toast.id)}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
@@ -92,10 +117,10 @@ export function Toast() {
         </Pressable>
       </View>
       <View style={styles.actions}>
-        {actions.map((action) => (
+        {toast.actions.map((action) => (
           <Pressable
             key={action.label}
-            onPress={() => runToastAction(action)}
+            onPress={() => runToastAction(toast.id, action)}
             accessibilityRole="button"
             style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
           >
@@ -110,10 +135,16 @@ export function Toast() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  // Positions the whole stack; each card sizes itself.
+  stack: {
     position: 'absolute',
     alignSelf: 'center',
+    alignItems: 'center',
     maxWidth: '90%',
+    gap: Spacing.two,
+  },
+  card: {
+    maxWidth: '100%',
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.two,

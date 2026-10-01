@@ -714,7 +714,10 @@ table, which is the place to look for *why* something works the way it does.
   inline ⓘ (D13); v9 visual alignment (D14).
 - **Shared components built here**: `ActionSheet` (bottom sheet,
   `src/components/ui/action-sheet.tsx`), toast actions (`showToast(message,
-  { actions })` — a toast with actions stays until acted on or closed, D15),
+  { actions })` — D15 made a toast with actions stay until acted on or closed;
+  the Ingresos redesign, fase 2, changed that: action toasts now stack, each
+  expires after 15 s on its own timer, and they close on page change.
+  Informational toasts are unchanged — single, 2.5 s),
   `Chip size="small"`, `SectionHeader trailingText`, `BudgetMovementRow`,
   `SuggestedBudgetRow`. `BudgetRecommendationBadge` got the v9 look and
   Undo/Edit toasts (guarded by `canRevertRecommendation`) — this also
