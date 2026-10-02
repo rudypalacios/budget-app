@@ -120,6 +120,17 @@ Same shape as above minus `budgetRecommendation`/reminder fields, plus:
 | `frequency` | `'monthly' \| 'biweekly' \| 'weekly'` | FR-5 |
 | `dayOfMonth` | `number \| null` | used when `frequency === 'monthly'` |
 | `anchorDate` | `Timestamp \| null` | used for `'weekly'`/`'biweekly'` to compute occurrence dates (+7/+14 days from anchor) |
+| `fixedAmount` | `boolean` (optional) | Ingresos redesign. `true` = received with one tap, no amount confirmation. Absent = `false`. Only stored for now — the Dashboard doesn't read it yet |
+| `recurrenceEnd` | `RecurrenceEnd \| null` (optional) | Ingresos redesign. Absent/`null` = never ends. See below |
+
+**Both optional fields are absent on definitions created earlier.** Firestore refuses to write `undefined`, so code must read them as `?? false` / `?? null` and write explicit values, never `undefined`. `firestore.rules` needed no change: `recurringIncomes` only validates the lifecycle state machine, with no per-field locks.
+
+**`recurrenceEnd`** is one of:
+
+- `{ type: 'lastMonth', lastMonth }` — the last month with a payment (stored as that month's first day). Generation writes nothing after it.
+- `{ type: 'count', count, from }` — `count` payments in total, counted from `from` along the definition's own schedule. Deliberately *not* a counter that gets decremented: "payments left" is `count` minus the schedule's payments already generated as of today (`paymentsLeft`, `src/lib/recurrence-end.ts`), so two devices generating the same period can't double-count. `from` is the first day of the starting month for a monthly definition (the generator creates the current month's payment even when its day has passed), or the starting day for weekly/biweekly.
+
+Either way, the first generation pass that finds the definition finished (`hasRecurrenceEnded`) **archives it** — keeping every payment already generated (FR-4d), like any archived definition (FR-4e).
 
 ---
 
@@ -417,3 +428,4 @@ Steps that don't happen automatically from `firestore.rules` or app code deploys
   cascade), and archive/trash independence (renumbering old §11–§14 to
   §12–§15). Reuses the FR-21 numbering from the abandoned design rather
   than incrementing past it, since nothing shipped under the old numbering.
+- **1.8 (2026-10-01):** Ingresos redesign (`.claude/design/pages/07-ingresos.md`). Added optional `fixedAmount` and `recurrenceEnd` to `recurringIncomes` (§5) and documented that they're absent on older definitions. No `firestore.rules` change and no migration.

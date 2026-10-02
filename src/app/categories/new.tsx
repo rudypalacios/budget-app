@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { CategoryForm, type CategoryFormValues } from '@/components/category-form';
@@ -6,6 +5,7 @@ import { ModalHeader } from '@/components/modal-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { normalizeMonthlyBudget } from '@/lib/budget-status';
 import { parseAmountInput } from '@/lib/currency-input';
+import { goBack } from '@/lib/navigation';
 import { addCategory, useCategoriesStore } from '@/store/categories';
 import { useUserSettingsStore } from '@/store/user-settings';
 
@@ -24,7 +24,7 @@ export default function NewCategoryScreen() {
       ),
       icon: values.icon,
     });
-    router.back();
+    goBack('/categories');
   }
 
   return (
@@ -33,7 +33,7 @@ export default function NewCategoryScreen() {
       <CategoryForm
         submitLabel={t('common.create')}
         onSubmit={handleSubmit}
-        onCancel={() => router.back()}
+        onCancel={() => goBack('/categories')}
         defaultCurrency={defaultCurrency}
         otherNames={categories.map((category) => category.name)}
       />

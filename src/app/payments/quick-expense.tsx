@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -14,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { parseAmountInput, sanitizeAmountInput } from '@/lib/currency-input';
+import { goBack } from '@/lib/navigation';
 import { addExpense } from '@/store/expenses';
 import { useCategoriesStore } from '@/store/categories';
 import { useUserSettingsStore } from '@/store/user-settings';
@@ -60,7 +60,7 @@ export default function QuickExpenseScreen() {
       date: date ?? new Date(),
       paid,
     });
-    router.back();
+    goBack('/');
   }
 
   return (
@@ -106,7 +106,7 @@ export default function QuickExpenseScreen() {
           <Button
             label={t('common.cancel')}
             variant="secondary"
-            onPress={() => router.back()}
+            onPress={() => goBack('/')}
             style={styles.actionButton}
           />
         </View>

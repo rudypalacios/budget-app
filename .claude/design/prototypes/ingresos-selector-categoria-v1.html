@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Selector de categoría (v1)</title>
+<style>
+:root{
+  --bg:#FAF9F5;--card:#FFFFFF;--sel:#F0EEE6;--text:#141413;--text2:#5E5D59;--border:rgba(20,20,19,.12);
+  --tint:#185FA5;--tint-surface:#E6F1FB;--success:#3B6D11;--success-surface:#EAF3DE;--on-tint:#fff;
+  --shadow:0 6px 18px rgba(0,0,0,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1A1A19;--card:#30302E;--sel:#262624;--text:#FAF9F5;--text2:#B0AEA5;--border:rgba(250,249,245,.14);
+    --tint:#85B7EB;--tint-surface:#0C447C;--success:#97C459;--success-surface:#27500A;--on-tint:#042C53;
+    --shadow:0 6px 18px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1A1A19;--card:#30302E;--sel:#262624;--text:#FAF9F5;--text2:#B0AEA5;--border:rgba(250,249,245,.14);
+  --tint:#85B7EB;--tint-surface:#0C447C;--success:#97C459;--success-surface:#27500A;--on-tint:#042C53;
+  --shadow:0 6px 18px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:16px 16px 64px}
+h1{font-size:22px;font-weight:500;margin:8px 0 4px}
+h2{font-size:15px;font-weight:500;margin:28px 0 4px}
+p.note{font-size:13px;color:var(--text2);margin:0 0 10px}
+.card{background:var(--card);border:.5px solid var(--border);border-radius:12px;padding:14px;margin:0 0 10px}
+.lbl{display:block;font-size:13px;font-weight:500;color:var(--text2);margin:0 0 4px}
+.fake{height:44px;border:1px solid var(--border);border-radius:8px;background:var(--card);padding:0 12px;display:flex;align-items:center;color:var(--text2);font-size:16px;margin:0 0 12px}
+
+/* --- the combobox --- */
+.cb{position:relative}
+.field{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid var(--border);border-radius:8px;background:var(--card);padding:0 8px 0 12px}
+.cb.open .field{border-color:var(--tint);border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:inset 0 0 0 1px var(--tint)}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:10px 0}
+.field input::placeholder{color:var(--text2)}
+.ic{flex:none;width:28px;height:28px;border-radius:50%;background:var(--tint-surface);color:var(--tint);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:500}
+.btn{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--text2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.btn:hover{background:var(--sel)}
+.panel{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--card);border:1px solid var(--tint);border-top:.5px solid var(--border);border-radius:0 0 8px 8px;box-shadow:var(--shadow);overflow:hidden}
+.list{max-height:232px;overflow-y:auto}
+.opt{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;cursor:pointer}
+.opt:hover,.opt.hl{background:var(--sel)}
+.opt .name{flex:1}
+.opt .name b{font-weight:600}
+.opt.on .name{color:var(--tint)}
+.opt .chk{color:var(--tint);font-size:16px}
+.create{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;cursor:pointer;border-top:.5px solid var(--border)}
+.create:first-child{border-top:0}
+.create:hover{background:var(--sel)}
+.create .plus{flex:none;width:28px;height:28px;border-radius:50%;border:1px dashed var(--tint);color:var(--tint);display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+.chip{display:inline-block;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;background:var(--success-surface);color:var(--success);border-radius:6px;padding:2px 10px;font-size:14px;font-weight:500}
+.hint{padding:8px 12px;font-size:13px;color:var(--text2);border-top:.5px solid var(--border)}
+
+/* static snapshots */
+.snap{pointer-events:none}
+.snap-wrap{margin:0 0 6px;padding-bottom:0}
+.snap-wrap.tall{min-height:340px}
+.tag{font-size:12px;color:var(--text2);margin:14px 0 6px;font-weight:500}
+
+/* sheet that simulates the existing "Agregar categoría" form */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+#scrim[hidden]{display:none}
+.sheet{width:100%;max-width:480px;background:var(--card);border-radius:16px 16px 0 0;padding:8px 16px 20px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 10px}
+.sheet h3{margin:0 0 10px;font-size:16px;font-weight:500}
+.sheet input[type=text]{width:100%;height:44px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit;padding:0 12px;margin:0 0 12px}
+.seg{display:flex;gap:6px;margin:0 0 14px}
+.seg button{flex:1;min-height:44px;border:.5px solid var(--border);border-radius:8px;background:transparent;color:var(--text);font:inherit}
+.seg button[aria-pressed="true"]{background:var(--tint);color:var(--on-tint);border-color:transparent}
+.row{display:flex;gap:8px}
+.row button{flex:1;min-height:44px;border:.5px solid var(--border);border-radius:8px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.row .pri{background:var(--tint);color:var(--on-tint);border-color:transparent}
+ul.rules{margin:6px 0 0;padding-left:18px;font-size:14px}
+ul.rules li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Selector de categoría</h1>
+  <p class="note">Maqueta para alinear el diseño antes de implementarlo. Prueba el campo de abajo: escribe, elige o crea.</p>
+
+  <h2>Pruébalo</h2>
+  <div class="card">
+    <span class="lbl">Nombre</span>
+    <div class="fake">ZZ_Ingreso de ejemplo</div>
+    <span class="lbl" id="demo-lbl">Categoría</span>
+    <div id="demo"></div>
+    <div style="height:150px"></div>
+    <span class="lbl">Monto</span>
+    <div class="fake" style="margin:0">0.00</div>
+  </div>
+  <p class="note" id="status">Elegida: —</p>
+
+  <h2>Estados</h2>
+  <p class="note">Mismos componentes, congelados.</p>
+  <div id="snaps"></div>
+
+  <h2>Cómo se comporta</h2>
+  <ul class="rules">
+    <li><b>Un solo campo</b>: se escribe directamente en él (se acaba la caja de búsqueda aparte).</li>
+    <li>La lista cuelga <b>pegada al campo</b>, como un menú; sin mover lo que hay debajo.</li>
+    <li>Al tocar el campo con una categoría ya elegida, el texto queda seleccionado y la lista muestra todas con ✓ en la actual.</li>
+    <li>Al escribir se filtra (sin importar mayúsculas ni acentos) y se resalta lo que coincide.</li>
+    <li><b>Crear «texto»</b> aparece al final siempre que lo escrito no sea exactamente una categoría existente; el texto va en una etiqueta verde.</li>
+    <li>Tocarlo abre la hoja de categoría ya conocida (nombre prellenado, solo Ingreso / Ambos). Al crearla queda elegida.</li>
+    <li>Salir del campo sin elegir <b>no guarda texto suelto</b>: vuelve a la categoría anterior.</li>
+    <li>Enter: si queda una sola coincidencia la elige; si no hay ninguna, abre Crear.</li>
+  </ul>
+</main>
+
+<div id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+    <div class="grab"></div>
+    <h3 id="sh-t">Agregar categoría</h3>
+    <span class="lbl">Nombre</span>
+    <input type="text" id="sh-name">
+    <span class="lbl">Aparece en</span>
+    <div class="seg" id="sh-seg"><button aria-pressed="true">Ingreso</button><button aria-pressed="false">Ambos</button></div>
+    <div class="row"><button id="sh-cancel">Cancelar</button><button class="pri" id="sh-ok">Crear</button></div>
+  </div>
+</div>
+
+<script>
+var CATS=[{id:'fr',n:'Freelance'},{id:'sa',n:'Salarios'},{id:'bo',n:'Bonos'},{id:'ve',n:'Ventas'},{id:'cl',n:'Clases'},{id:'in',n:'Intereses'},{id:'al',n:'Alquiler'}];
+function norm(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function ini(n){return esc(n.trim().charAt(0).toUpperCase()||'?')}
+function hl(name,q){
+  var nq=norm(q);if(!nq)return esc(name);
+  var i=norm(name).indexOf(nq);if(i<0)return esc(name);
+  return esc(name.slice(0,i))+'<b>'+esc(name.slice(i,i+q.trim().length))+'</b>'+esc(name.slice(i+q.trim().length));
+}
+
+/* One component; `snap` freezes it in a given state for the gallery. */
+function Combobox(host,opts){
+  opts=opts||{};
+  var st={sel:opts.sel||null,q:opts.q||'',open:!!opts.open,touched:!!opts.q,hi:-1};
+  var el=document.createElement('div');el.className='cb'+(opts.snap?' snap':'');host.appendChild(el);
+
+  function matches(){
+    var q=st.touched?st.q:'';
+    return CATS.filter(function(c){return !norm(q)||norm(c.n).indexOf(norm(q))>=0});
+  }
+  function canCreate(){
+    var q=norm(st.q);
+    return st.touched&&q&&!CATS.some(function(c){return norm(c.n)===q});
+  }
+  function selected(){return CATS.filter(function(c){return c.id===st.sel})[0]}
+
+  function render(){
+    var s=selected(),m=matches(),cc=canCreate();
+    el.classList.toggle('open',st.open);
+    var value=st.open?(st.touched?st.q:(s?s.n:'')):(s?s.n:'');
+    var html='<div class="field">'+
+      (s&&!(st.open&&st.touched)?'<span class="ic">'+ini(s.n)+'</span>':'')+
+      '<input type="text" aria-label="Categoría" placeholder="Elige o escribe una categoría" autocomplete="off" value="'+esc(value)+'">'+
+      (st.open&&st.touched&&st.q?'<button class="btn" data-a="clear" aria-label="Borrar">✕</button>':'')+
+      '<button class="btn" data-a="toggle" aria-label="Abrir lista">'+(st.open?'▴':'▾')+'</button></div>';
+    if(st.open){
+      html+='<div class="panel"><div class="list">'+
+        m.map(function(c,i){
+          return '<div class="opt'+(c.id===st.sel?' on':'')+(i===st.hi?' hl':'')+'" data-id="'+c.id+'"><span class="ic">'+ini(c.n)+'</span><span class="name">'+hl(c.n,st.touched?st.q:'')+'</span>'+(c.id===st.sel?'<span class="chk">✓</span>':'')+'</div>';
+        }).join('')+'</div>'+
+        (cc?'<div class="create" data-a="create"><span class="plus">+</span><span>Crear</span><span class="chip">'+esc(st.q.trim())+'</span></div>':'')+
+        (!m.length&&!cc?'<div class="hint">Ninguna categoría coincide.</div>':'')+
+        '</div>';
+    }
+    el.innerHTML=html;
+  }
+
+  function choose(id){st.sel=id;st.q='';st.touched=false;st.open=false;st.hi=-1;render();if(opts.onChange)opts.onChange(selected());}
+  function close(){st.q='';st.touched=false;st.open=false;st.hi=-1;render();}
+
+  if(!opts.snap){
+    el.addEventListener('focusin',function(e){
+      if(e.target.tagName==='INPUT'&&!st.open){st.open=true;render();var i=el.querySelector('input');i.focus();i.select();}
+    });
+    el.addEventListener('input',function(e){
+      if(e.target.tagName!=='INPUT')return;
+      st.q=e.target.value;st.touched=true;st.open=true;st.hi=-1;
+      var pos=e.target.selectionStart;render();var i=el.querySelector('input');i.focus();i.setSelectionRange(pos,pos);
+    });
+    el.addEventListener('keydown',function(e){
+      if(e.target.tagName!=='INPUT')return;
+      var m=matches();
+      if(e.key==='ArrowDown'){st.hi=Math.min(m.length-1,st.hi+1);render();el.querySelector('input').focus();e.preventDefault();}
+      else if(e.key==='ArrowUp'){st.hi=Math.max(-1,st.hi-1);render();el.querySelector('input').focus();e.preventDefault();}
+      else if(e.key==='Enter'){
+        e.preventDefault();
+        if(st.hi>=0&&m[st.hi])choose(m[st.hi].id);
+        else if(m.length===1&&st.touched)choose(m[0].id);
+        else if(canCreate())openSheet(st.q.trim());
+      }else if(e.key==='Escape'){close();}
+    });
+    /* mousedown (not click) so it runs before the input loses focus */
+    el.addEventListener('mousedown',function(e){
+      var o=e.target.closest('.opt'),a=e.target.closest('[data-a]');
+      if(o){e.preventDefault();choose(o.dataset.id);}
+      else if(a&&a.dataset.a==='create'){e.preventDefault();openSheet(st.q.trim());}
+      else if(a&&a.dataset.a==='clear'){e.preventDefault();st.q='';st.touched=true;render();el.querySelector('input').focus();}
+      else if(a&&a.dataset.a==='toggle'){e.preventDefault();if(st.open){close();document.activeElement.blur();}else{st.open=true;render();var i=el.querySelector('input');i.focus();i.select();}}
+    });
+    el.addEventListener('focusout',function(){
+      setTimeout(function(){if(!el.contains(document.activeElement)&&!sheetOpen){close();}},0);
+    });
+  }
+  render();
+  return {created:function(c){CATS.push(c);choose(c.id);}};
+}
+
+/* demo + simulated "Agregar categoría" sheet */
+var sheetOpen=false,demo;
+function openSheet(name){
+  sheetOpen=true;
+  document.getElementById('sh-name').value=name;
+  document.getElementById('scrim').hidden=false;
+  document.getElementById('sh-ok').focus();
+}
+function closeSheet(){sheetOpen=false;document.getElementById('scrim').hidden=true;}
+document.getElementById('sh-cancel').onclick=function(){closeSheet();};
+document.getElementById('scrim').addEventListener('click',function(e){if(e.target.id==='scrim')closeSheet();});
+document.getElementById('sh-ok').onclick=function(){
+  var n=document.getElementById('sh-name').value.trim();if(!n)return;
+  var c={id:'n'+Date.now(),n:n};closeSheet();demo.created(c);
+};
+Array.prototype.forEach.call(document.querySelectorAll('#sh-seg button'),function(b){
+  b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('#sh-seg button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});};
+});
+demo=Combobox(document.getElementById('demo'),{onChange:function(c){document.getElementById('status').textContent='Elegida: '+(c?c.n:'—');}});
+
+/* gallery */
+var SNAPS=[
+  ['1 · Sin elegir',{}],
+  ['2 · Abierto, sin escribir (la actual lleva ✓)',{sel:'sa',open:true}],
+  ['3 · Escribiendo «bo»: coincidencias + Crear',{sel:'sa',open:true,q:'bo'}],
+  ['4 · Texto nuevo, sin coincidencias',{sel:'sa',open:true,q:'Comisiones'}],
+  ['5 · Ya elegida',{sel:'bo'}]
+];
+var host=document.getElementById('snaps');
+SNAPS.forEach(function(s){
+  var t=document.createElement('div');t.className='tag';t.textContent=s[0];host.appendChild(t);
+  var w=document.createElement('div');w.className='card snap-wrap'+(s[1].open?' tall':'');host.appendChild(w);
+  var l=document.createElement('span');l.className='lbl';l.textContent='Categoría';w.appendChild(l);
+  var h=document.createElement('div');w.appendChild(h);
+  s[1].snap=true;Combobox(h,s[1]);
+});
+</script>
+</body>
+</html>

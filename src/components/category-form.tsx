@@ -16,6 +16,7 @@ import { validateCategoryForm, type CategoryFormError } from '@/lib/category-val
 import type { CurrencyCode } from '@/types/firestore';
 
 const TYPES = ['expense', 'income', 'both'] as const;
+export type CategoryType = (typeof TYPES)[number];
 const TYPE_LABEL_KEY: Record<(typeof TYPES)[number], string> = {
   expense: 'categories.form.type.expense',
   income: 'categories.form.type.income',
@@ -30,7 +31,7 @@ const ERROR_KEY: Record<CategoryFormError, string> = {
 
 export type CategoryFormValues = {
   name: string;
-  type: (typeof TYPES)[number];
+  type: CategoryType;
   // Plain string like the rest of this codebase's amount inputs (see
   // recurring-expense-form.tsx's `amount`) — parsed by the caller on submit.
   monthlyBudget: string;
@@ -53,6 +54,10 @@ export type CategoryFormProps = {
   // so an empty budget field always means the user left it empty. null
   // when there's nothing to suggest (e.g. a brand-new category).
   suggestedMonthlyBudget?: number | null;
+  // Limits the "Appears in" choices — a category created from an income
+  // picker must stay usable there, so it can only be income or both.
+  // Defaults to all three.
+  allowedTypes?: readonly CategoryType[];
 };
 
 const DEFAULT_VALUES: CategoryFormValues = {
@@ -70,6 +75,7 @@ export function CategoryForm({
   defaultCurrency,
   otherNames,
   suggestedMonthlyBudget,
+  allowedTypes = TYPES,
 }: CategoryFormProps) {
   const { t } = useTranslation();
   const startingValues = initialValues ?? DEFAULT_VALUES;
@@ -124,7 +130,10 @@ export function CategoryForm({
             {t('categories.form.appearsIn')}
           </ThemedText>
           <SegmentedControl
-            options={TYPES.map((option) => ({ value: option, label: t(TYPE_LABEL_KEY[option]) }))}
+            options={allowedTypes.map((option) => ({
+              value: option,
+              label: t(TYPE_LABEL_KEY[option]),
+            }))}
             value={values.type}
             onChange={(type) => update({ type })}
           />

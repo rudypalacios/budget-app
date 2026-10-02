@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ExpenseForm, type ExpenseFormValues } from '@/components/expense-form';
@@ -6,6 +5,7 @@ import { ModalHeader } from '@/components/modal-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { parseAmountInput } from '@/lib/currency-input';
+import { goBack } from '@/lib/navigation';
 import { getConfiguredRate } from '@/store/currencies';
 import { addExpense } from '@/store/expenses';
 import { addRecurringExpense } from '@/store/recurring-expenses';
@@ -80,7 +80,7 @@ export default function NewExpenseScreen() {
         paid: values.paid,
       });
     }
-    router.back();
+    goBack('/expenses');
   }
 
   return (
@@ -90,7 +90,7 @@ export default function NewExpenseScreen() {
         defaultCurrency={defaultCurrency}
         submitLabel={t('common.save')}
         onSubmit={handleSubmit}
-        onCancel={() => router.back()}
+        onCancel={() => goBack('/expenses')}
       />
     </ScreenScroll>
   );

@@ -5,12 +5,15 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import { newDocumentId } from '@/lib/document-id';
+import type { RecurrenceEndDates } from '@/lib/recurrence-end';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
 import { useUserSettingsStore } from './user-settings';
 import type {
   ArchivableState,
   CurrencyCode,
+  RecurrenceEnd,
   RecurringIncome,
   RecurringIncomeFrequency,
 } from '@/types/firestore';
@@ -30,9 +33,28 @@ export type NewRecurringIncomeInput = {
   frequency: RecurringIncomeFrequency;
   dayOfMonth: number | null;
   anchorDate: Date | null;
+  // Omitted = not fixed / never ends.
+  fixedAmount?: boolean;
+  recurrenceEnd?: RecurrenceEndDates | null;
 };
 
-export function addRecurringIncome(input: NewRecurringIncomeInput) {
+// Dates in the form's own shape → the stored Timestamps (and null, never
+// undefined — Firestore refuses to write undefined).
+function toStoredRecurrenceEnd(end: RecurrenceEndDates | null | undefined): RecurrenceEnd | null {
+  if (!end) return null;
+  return end.type === 'lastMonth'
+    ? { type: 'lastMonth', lastMonth: toTimestamp(end.lastMonth) }
+    : { type: 'count', count: end.count, from: toTimestamp(end.from) };
+}
+
+// Local-first: returns the new definition's id at once and lets the write
+// confirm in the background, so saving works offline instead of waiting for
+// the server (FR-10). A write that is really rejected is reported through
+// `onError`, since by then the caller has moved on.
+export function addRecurringIncome(
+  input: NewRecurringIncomeInput,
+  onError: (error: unknown) => void,
+): string {
   const doc: Omit<RecurringIncome, 'createdAt' | 'updatedAt'> = {
     name: trimName(input.name),
     categoryId: input.categoryId,
@@ -43,13 +65,17 @@ export function addRecurringIncome(input: NewRecurringIncomeInput) {
     frequency: input.frequency,
     dayOfMonth: input.dayOfMonth,
     anchorDate: input.anchorDate ? toTimestamp(input.anchorDate) : null,
+    fixedAmount: input.fixedAmount ?? false,
+    recurrenceEnd: toStoredRecurrenceEnd(input.recurrenceEnd),
     lifecycleState: 'active',
     trashedFromState: null,
     archivedAt: null,
     trashedAt: null,
     purgeAt: null,
   };
-  return store.add(doc);
+  const id = newDocumentId();
+  store.setAt(id, doc).catch(onError);
+  return id;
 }
 
 type EditableRecurringIncomeFields = Pick<
@@ -63,13 +89,22 @@ type EditableRecurringIncomeFields = Pick<
   | 'frequency'
   | 'dayOfMonth'
   | 'anchorDate'
+  | 'fixedAmount'
 >;
 
-export function updateRecurringIncome(id: string, patch: Partial<EditableRecurringIncomeFields>) {
-  return store.update(
-    id,
-    patch.name !== undefined ? { ...patch, name: trimName(patch.name) } : patch,
-  );
+// `recurrenceEnd` is taken as plain dates and stored as Timestamps; `null`
+// clears the end.
+export function updateRecurringIncome(
+  id: string,
+  patch: Partial<EditableRecurringIncomeFields> & { recurrenceEnd?: RecurrenceEndDates | null },
+) {
+  const { recurrenceEnd, ...rest } = patch;
+  const stored = {
+    ...rest,
+    ...(patch.name !== undefined ? { name: trimName(patch.name) } : {}),
+    ...(recurrenceEnd !== undefined ? { recurrenceEnd: toStoredRecurrenceEnd(recurrenceEnd) } : {}),
+  };
+  return store.update(id, stored);
 }
 
 // FR-4a/4b/4e (data-model.md §7) — see the matching comment on

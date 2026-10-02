@@ -236,6 +236,26 @@ do — that's the reminder), and open the new URL directly / refresh it on
 the branch's Vercel preview before calling it done. Never remove
 `cleanUrls` or the catch-all rewrite; the same test checks both.
 
+## Navigation (requirement for every screen)
+**No screen may rely on "go back" alone.** This is a React Native app that also
+runs on web, and on web anyone can reload a screen or open its URL directly —
+which empties the navigation history, so a bare `router.back()` silently does
+nothing and strands the user (found when "Discard" on the income form looked
+dead).
+
+- Every screen has a **named route it belongs to** (the new-income form →
+  `/income`, a Settings sub-screen → `/settings`, quick expense → `/`).
+- Leave a screen only through `goBack(fallbackHref)` in `src/lib/navigation.ts`:
+  it goes back when there is history and otherwise replaces to `fallbackHref`.
+  The fallback is **required** (no default), so each call site must pick one.
+- This covers every way out: Cancel, Discard, Back, and the return after Save.
+- `router.back()`, `router.dismiss()` and `router.dismissAll()` are banned by
+  ESLint everywhere except `navigation.ts`; `npm run lint` fails on them.
+- When adding a screen, decide its fallback route up front, same as its entry
+  in `WEB_ROUTES` (see above).
+- Not covered: the OS/browser's own back gesture or button, and the native
+  swipe-down on modals — those are the platform's and still dismiss normally.
+
 ## Git conventions
 - One branch per SRS stage (or sub-task within a large stage)
 - Commit messages reference the stage/FR number where relevant, e.g.
@@ -534,6 +554,35 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Ingresos (Income tab) redesign built in four phases (2026-10)** on branch
+`claude/tender-meitner-02li70` (PR #54), pending the owner's review and merge —
+see `.claude/design/pages/07-ingresos.md` (its §10 records the owner's
+decisions) + `prototypes/ingresos-v1.html`. Fase 1: searchable category
+picker with inline create (`CategoryCombobox`, `CategoryCreateSheet`, reusing
+`CategoryForm`; `createCategory` returns the id at once so it works offline).
+Fase 2: stacked toasts with actions, 15 s each, closed on page change
+(`src/store/toast.ts`). Fase 3: list rows and archive/delete with the "what
+about this month's payment?" sheet and Undo (`src/features/income/`,
+`src/store/stop-income.ts`); the recurring total uses the real occurrences
+of the month (`src/lib/income-list.ts`). Fase 4: `RecurringIncome` gained
+optional `fixedAmount` and `recurrenceEnd` (a last month, or N payments whose
+"left" is derived from the schedule, `src/lib/recurrence-end.ts`);
+generation stops at the end and archives the definition; the recurring form
+(`recurring-income-form.tsx`) has frequency, fixed amount, end, "starts" and
+"apply to this month too". No `firestore.rules` change; `docs/data-model.md`
+§5 documents the fields. Verified by hand on the web build (local Metro +
+Playwright against the live project, `test@me.com` test account; every
+record created was deleted afterwards): create/edit/stop flows, stacked
+toasts + Undo, close-on-navigation, category create-from-picker, and
+offline create. Not verified on iOS/Android.
+Open follow-ups: the Dashboard doesn't read `fixedAmount` yet (owner will
+redo the Panel); a currency or frequency change always starts with the next
+payment. `addRecurringIncome` is now local-first (client-side id via
+`newDocumentId`, written with `setAt`): found while testing that it awaited
+the server ack, so Save hung offline — fixed alongside `createCategory`.
+`RecurringGroupField`'s `addRecurringGroup` still awaits the ack and should
+hang offline the same way (not touched, not verified).
+
 **Historial (History tab) redesign built in one phase (2026-09-30)** on
 branch `feat/history-redesign`, pending the owner's review and merge — see
 `.claude/design/pages/03-historial.md` + `prototypes/historial-v2.html`.
@@ -714,7 +763,10 @@ table, which is the place to look for *why* something works the way it does.
   inline ⓘ (D13); v9 visual alignment (D14).
 - **Shared components built here**: `ActionSheet` (bottom sheet,
   `src/components/ui/action-sheet.tsx`), toast actions (`showToast(message,
-  { actions })` — a toast with actions stays until acted on or closed, D15),
+  { actions })` — D15 made a toast with actions stay until acted on or closed;
+  the Ingresos redesign, fase 2, changed that: action toasts now stack, each
+  expires after 15 s on its own timer, and they close on page change.
+  Informational toasts are unchanged — single, 2.5 s),
   `Chip size="small"`, `SectionHeader trailingText`, `BudgetMovementRow`,
   `SuggestedBudgetRow`. `BudgetRecommendationBadge` got the v9 look and
   Undo/Edit toasts (guarded by `canRevertRecommendation`) — this also

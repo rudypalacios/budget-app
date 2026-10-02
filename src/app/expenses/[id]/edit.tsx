@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ExpenseForm, type ExpenseFormValues } from '@/components/expense-form';
@@ -7,6 +7,7 @@ import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { parseAmountInput } from '@/lib/currency-input';
 import { getExpenseAmount } from '@/lib/payments-dashboard';
+import { goBack } from '@/lib/navigation';
 import { setExpensePaid, toTimestamp, updateExpense, useExpensesStore } from '@/store/expenses';
 
 export default function EditExpenseScreen() {
@@ -36,7 +37,7 @@ export default function EditExpenseScreen() {
     if (values.paid !== expense.paid) {
       setExpensePaid(id, values.paid);
     }
-    router.back();
+    goBack('/expenses');
   };
 
   const initialValues: ExpenseFormValues = {
@@ -63,7 +64,7 @@ export default function EditExpenseScreen() {
         defaultCurrency={expense.currency}
         submitLabel={t('common.saveChanges')}
         onSubmit={handleSubmit}
-        onCancel={() => router.back()}
+        onCancel={() => goBack('/expenses')}
         disableRecurringToggle
         disableCurrencyEdit
       />

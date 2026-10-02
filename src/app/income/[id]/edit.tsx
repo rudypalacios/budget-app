@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { IncomeForm, type IncomeFormValues } from '@/components/income-form';
@@ -6,6 +6,7 @@ import { ModalHeader } from '@/components/modal-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { parseAmountInput } from '@/lib/currency-input';
+import { goBack } from '@/lib/navigation';
 import { setIncomeReceived, toTimestamp, updateIncome, useIncomesStore } from '@/store/incomes';
 
 export default function EditIncomeScreen() {
@@ -35,16 +36,13 @@ export default function EditIncomeScreen() {
     if (values.paid !== income.paid) {
       setIncomeReceived(id, values.paid);
     }
-    router.back();
+    goBack('/income');
   };
 
   const initialValues: IncomeFormValues = {
     name: income.name,
     amount: String(income.amount),
     categoryId: income.categoryId,
-    isRecurring: income.kind === 'recurringInstance',
-    frequency: 'monthly',
-    dayOfMonth: '1',
     paid: income.paid,
     date: income.date.toDate(),
     currency: income.currency,
@@ -58,9 +56,9 @@ export default function EditIncomeScreen() {
         defaultCurrency={income.currency}
         submitLabel={t('common.saveChanges')}
         onSubmit={handleSubmit}
-        onCancel={() => router.back()}
-        disableRecurringToggle
+        onCancel={() => goBack('/income')}
         disableCurrencyEdit
+        isRecurringInstance={income.kind === 'recurringInstance'}
       />
     </ScreenScroll>
   );

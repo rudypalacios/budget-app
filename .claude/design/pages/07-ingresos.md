@@ -199,3 +199,34 @@ Fecha ancla y de fin acotadas a sep–oct 2026 en el HTML; en la app, cualquier 
 futura válida. El total mensual del prototipo usa factores fijos 52/12 y 26/12 — en la
 app, prefiere el cálculo real de ocurrencias del ciclo si `recurring-schedule.ts` ya lo
 expone, en vez de aproximar con el factor.
+
+---
+
+## 10. Decisiones del dueño durante la implementación (fases 1–4)
+
+Mandan sobre lo anterior donde difieran.
+
+| Tema | Decisión |
+|---|---|
+| Validación | Recurrente: nombre, categoría, monto esperado y frecuencia obligatorios (más día del mes si es mensual, o fecha de un cobro si no). Único: nombre, categoría, monto y fecha |
+| Categoría | Campo desplegable con búsqueda, filtrado por tipo (ingreso o ambos). Si lo escrito no existe: "Crear '…'" abre el formulario de categorías de Ajustes (mismo `CategoryForm`) en una hoja y deja la nueva seleccionada |
+| Selector de categoría | Un solo campo editable con la lista pegada debajo (maqueta aprobada: `prototypes/ingresos-selector-categoria-v1.html`). Filtra al escribir y resalta la coincidencia; "Crear" + etiqueta verde con lo escrito si no existe; salir sin elegir vuelve a la anterior; Enter elige la única coincidencia o abre Crear. En web la lista flota sobre lo de abajo; en iOS/Android va en el flujo (Android no entrega toques a una vista fuera de los límites de su padre) |
+| Ingreso único | Mismo diseño que el recurrente: tarjetas (nombre, categoría y monto; fecha; "Recibido"), mensajes de validación al guardar y los botones compartidos con la hoja de descarte. La categoría ya no se preselecciona (es obligatoria). Se conserva el interruptor "Recibido" aunque el prototipo no lo muestra, para poder registrar un ingreso que ya llegó |
+| Monedas | Solo las configuradas en la base de datos, más la moneda por defecto (las `stale` siguen fuera) |
+| Avisos con Deshacer | Se apilan, con X; cada uno se cierra a los 15 s por su cuenta y al cambiar de página. Los informativos no cambian (uno a la vez, 2.5 s) |
+| Total de la lista | Con las **ocurrencias reales del mes** (un semanal cuenta 4 o 5), no con 26/12 ni 52/12. Dice "este mes", no "al mes". Lleva `≈` si algún recurrente es de monto variable |
+| Fin por "N cobros" | N es un entero ≥ 2 (con 1 sería un ingreso único). No se convierte a fecha: se guarda `count` + `from` y los cobros que quedan se **calculan del calendario de pagos** (`paymentsLeft`), no con un contador que cada dispositivo tendría que bajar. Con "Aplicar también al mes actual", el cobro abierto de este mes cuenta dentro de N; sin marcar, la cuenta empieza el mes siguiente |
+| Monto fijo | Solo se guarda y se muestra. El Panel no lo usa todavía (el dueño sigue con el Panel) |
+| Empieza | "Este mes" / "El próximo mes". "Este mes" genera el cobro del mes aunque su día ya haya pasado (como el resto de la app) |
+
+### Límites de "Aplicar también al mes actual"
+
+Una instancia ya escrita no puede cambiar de moneda ni de tasa (FR-16, `firestore.rules`), así que:
+
+- El **monto** se copia solo si la moneda no cambió.
+- El **día** se copia solo en mensuales y solo si la frecuencia no cambió.
+- Un cambio de **moneda o de frecuencia** siempre empieza con el siguiente cobro generado. Esto difiere de RN-PAN-A7, que pedía que la frecuencia afectara a todas las instancias pendientes del mes.
+
+### Fuera de esta página
+
+El botón "Marcar como recibido" de la fila de único (§3.3) sigue siendo el `Switch` actual: ese patrón es del rediseño del Panel.
