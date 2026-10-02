@@ -64,14 +64,14 @@ export default function LoginScreen() {
       setGoogleLinkPrompt(null);
     }
 
-    goBack();
+    goBack('/settings');
   }
 
   async function handleGoogleSignIn() {
     clearGoogleState();
     const result = await signInWithGoogle();
     if (result.ok) {
-      goBack();
+      goBack('/settings');
       return;
     }
     if (result.reason === 'cancelled') return;
@@ -97,7 +97,7 @@ export default function LoginScreen() {
         // separate route (see useAuthForm) — back should return to Log In,
         // not dismiss the whole auth modal, mirroring the existing "Back to
         // Log In" link below.
-        onBack={form.mode === 'reset' ? () => form.setMode('signIn') : () => goBack()}
+        onBack={form.mode === 'reset' ? () => form.setMode('signIn') : () => goBack('/settings')}
       />
 
       {form.mode !== 'reset' && (

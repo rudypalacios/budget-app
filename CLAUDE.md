@@ -236,6 +236,26 @@ do — that's the reminder), and open the new URL directly / refresh it on
 the branch's Vercel preview before calling it done. Never remove
 `cleanUrls` or the catch-all rewrite; the same test checks both.
 
+## Navigation (requirement for every screen)
+**No screen may rely on "go back" alone.** This is a React Native app that also
+runs on web, and on web anyone can reload a screen or open its URL directly —
+which empties the navigation history, so a bare `router.back()` silently does
+nothing and strands the user (found when "Discard" on the income form looked
+dead).
+
+- Every screen has a **named route it belongs to** (the new-income form →
+  `/income`, a Settings sub-screen → `/settings`, quick expense → `/`).
+- Leave a screen only through `goBack(fallbackHref)` in `src/lib/navigation.ts`:
+  it goes back when there is history and otherwise replaces to `fallbackHref`.
+  The fallback is **required** (no default), so each call site must pick one.
+- This covers every way out: Cancel, Discard, Back, and the return after Save.
+- `router.back()`, `router.dismiss()` and `router.dismissAll()` are banned by
+  ESLint everywhere except `navigation.ts`; `npm run lint` fails on them.
+- When adding a screen, decide its fallback route up front, same as its entry
+  in `WEB_ROUTES` (see above).
+- Not covered: the OS/browser's own back gesture or button, and the native
+  swipe-down on modals — those are the platform's and still dismiss normally.
+
 ## Git conventions
 - One branch per SRS stage (or sub-task within a large stage)
 - Commit messages reference the stage/FR number where relevant, e.g.

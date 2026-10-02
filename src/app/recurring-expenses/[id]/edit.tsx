@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ModalHeader } from '@/components/modal-header';
@@ -9,6 +9,7 @@ import {
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { parseAmountInput } from '@/lib/currency-input';
+import { goBack } from '@/lib/navigation';
 import { getConfiguredRate } from '@/store/currencies';
 import { updateRecurringExpense, useRecurringExpensesStore } from '@/store/recurring-expenses';
 import { useUserSettingsStore } from '@/store/user-settings';
@@ -43,7 +44,7 @@ export default function EditRecurringExpenseScreen() {
       exchangeRateToDefault,
       recurringGroupId: values.recurringGroupId,
     });
-    router.back();
+    goBack('/expenses');
   }
 
   const initialValues: RecurringExpenseFormValues = {
@@ -65,7 +66,7 @@ export default function EditRecurringExpenseScreen() {
         defaultCurrency={defaultCurrency}
         submitLabel={t('common.saveChanges')}
         onSubmit={handleSubmit}
-        onCancel={() => router.back()}
+        onCancel={() => goBack('/expenses')}
       />
     </ScreenScroll>
   );

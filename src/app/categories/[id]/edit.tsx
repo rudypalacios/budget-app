@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { CategoryForm, type CategoryFormValues } from '@/components/category-form';
@@ -7,6 +7,7 @@ import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { normalizeMonthlyBudget, suggestCategoryBudget } from '@/lib/budget-status';
 import { parseAmountInput } from '@/lib/currency-input';
+import { goBack } from '@/lib/navigation';
 import { updateCategory, useCategoriesStore } from '@/store/categories';
 import { useExpensesStore } from '@/store/expenses';
 import { useUserSettingsStore } from '@/store/user-settings';
@@ -38,7 +39,7 @@ export default function EditCategoryScreen() {
       ),
       icon: values.icon,
     });
-    router.back();
+    goBack('/categories');
   }
 
   const initialValues: CategoryFormValues = {
@@ -67,7 +68,7 @@ export default function EditCategoryScreen() {
         initialValues={initialValues}
         submitLabel={t('common.saveChanges')}
         onSubmit={handleSubmit}
-        onCancel={() => router.back()}
+        onCancel={() => goBack('/categories')}
         defaultCurrency={defaultCurrency}
         otherNames={items.filter((item) => item.id !== id).map((item) => item.name)}
         suggestedMonthlyBudget={suggestedMonthlyBudget}
