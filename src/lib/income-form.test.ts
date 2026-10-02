@@ -3,6 +3,7 @@ import {
   changesPayments,
   newDefinitionCountStart,
   startDateFor,
+  validateOneTimeIncomeForm,
   validateRecurringIncomeForm,
   type RecurringIncomeFormInput,
 } from '@/lib/income-form';
@@ -155,5 +156,35 @@ describe('changesPayments', () => {
     { anchorTime: 5 },
   ])('is true when %p changed', (patch) => {
     expect(changesPayments(base, { ...base, ...patch })).toBe(true);
+  });
+});
+
+describe('validateOneTimeIncomeForm', () => {
+  const valid = { name: 'Bono', categoryId: 'cat', amount: '800', date: new Date(2026, 9, 10) };
+
+  it('accepts a complete one-time income', () => {
+    expect(validateOneTimeIncomeForm(valid, { requireDate: true })).toBeNull();
+  });
+
+  it('requires, in order, a name, a category, an amount above 0 and a date', () => {
+    expect(validateOneTimeIncomeForm({ ...valid, name: ' ' }, { requireDate: true })).toBe(
+      'nameRequired',
+    );
+    expect(validateOneTimeIncomeForm({ ...valid, categoryId: '' }, { requireDate: true })).toBe(
+      'categoryRequired',
+    );
+    expect(validateOneTimeIncomeForm({ ...valid, amount: '0' }, { requireDate: true })).toBe(
+      'amountInvalid',
+    );
+    expect(validateOneTimeIncomeForm({ ...valid, amount: '' }, { requireDate: true })).toBe(
+      'amountInvalid',
+    );
+    expect(validateOneTimeIncomeForm({ ...valid, date: null }, { requireDate: true })).toBe(
+      'dateRequired',
+    );
+  });
+
+  it('does not ask for a date when the payment’s date comes from a schedule', () => {
+    expect(validateOneTimeIncomeForm({ ...valid, date: null }, { requireDate: false })).toBeNull();
   });
 });

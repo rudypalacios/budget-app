@@ -326,8 +326,10 @@
         "anchorInvalid": "Choose the date of one payment.",
         "countInvalid": "Enter how many payments are left (2 or more).",
         "endMonthInvalid": "Choose the last month.",
-        "endBeforeStart": "The last month can’t be before the first payment."
-      }
+        "endBeforeStart": "The last month can’t be before the first payment.",
+        "dateRequired": "Choose a date."
+      },
+      "receivedHint": "Turn it on if the money has already arrived."
     },
     "recurringTotal": "{{count}} · {{amount}} this month",
     "weekdays": {

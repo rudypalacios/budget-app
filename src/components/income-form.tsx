@@ -5,15 +5,24 @@ import { StyleSheet, View } from 'react-native';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { CategoryCombobox } from '@/components/category-combobox';
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
 import { DiscardChangesSheet } from '@/components/ui/discard-changes-sheet';
+import { SheetButtons } from '@/components/ui/sheet-buttons';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
-import { parseAmountInput, sanitizeAmountInput } from '@/lib/currency-input';
+import { sanitizeAmountInput } from '@/lib/currency-input';
+import { validateOneTimeIncomeForm, type OneTimeIncomeFormError } from '@/lib/income-form';
 import { useCategoriesStore } from '@/store/categories';
 import type { CurrencyCode } from '@/types/firestore';
+
+const ERROR_KEY: Record<OneTimeIncomeFormError, string> = {
+  nameRequired: 'income.form.errors.nameRequired',
+  categoryRequired: 'income.form.errors.categoryRequired',
+  amountInvalid: 'income.form.errors.amountInvalid',
+  dateRequired: 'income.form.errors.dateRequired',
+};
 
 export type IncomeFormValues = {
   name: string;
@@ -47,8 +56,11 @@ export type IncomeFormProps = {
   defaultCurrency: CurrencyCode;
 };
 
-// One-time income only. Recurring income has its own form
-// (recurring-income-form.tsx): the two kinds share almost nothing beyond the
+// One-time income only, laid out like the recurring form
+// (recurring-income-form.tsx, ingresos-v1 prototype): cards for what the
+// income is and when it arrives, validation messages on Save, and the shared
+// Cancel/Save buttons with the discard-changes sheet. Recurring income has its
+// own form because the two kinds share almost nothing beyond the
 // name/category/amount fields, and a record's kind can never change after it
 // is created (firestore.rules locks `kind`).
 export function IncomeForm({
@@ -71,25 +83,31 @@ export function IncomeForm({
   const startingValues: IncomeFormValues = initialValues ?? {
     name: '',
     amount: '',
-    categoryId: incomeCategories[0]?.id ?? '',
+    categoryId: '',
     paid: false,
     date: null,
     currency: defaultCurrency,
   };
   const [values, setValues] = useState<IncomeFormValues>(startingValues);
+  const [error, setError] = useState<OneTimeIncomeFormError | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDiscardOpen, setIsDiscardOpen] = useState(false);
 
-  const parsedAmount = parseAmountInput(values.amount);
-  const isValid =
-    !!values.name.trim() &&
-    !!values.categoryId &&
-    Number.isFinite(parsedAmount) &&
-    parsedAmount > 0 &&
-    (isRecurringInstance || values.date !== null);
   const isDirty = JSON.stringify(values) !== JSON.stringify(startingValues);
 
+  function update(patch: Partial<IncomeFormValues>) {
+    setValues((current) => ({ ...current, ...patch }));
+    setError(null);
+  }
+
   async function handleSave() {
+    const validationError = validateOneTimeIncomeForm(values, {
+      requireDate: !isRecurringInstance,
+    });
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setIsSaving(true);
     try {
       await onSubmit(values);
@@ -108,77 +126,84 @@ export function IncomeForm({
 
   return (
     <View style={styles.form}>
-      <TextField
-        label={t('common.name')}
-        value={values.name}
-        onChangeText={(name) => setValues((current) => ({ ...current, name }))}
-        placeholder={t('income.form.namePlaceholder')}
-      />
-      {disableCurrencyEdit ? (
+      {/* Raised above the cards after it: the category list floats over them
+          on web (see CategoryCombobox). */}
+      <Card style={[styles.card, styles.cardWithPicker]}>
         <TextField
-          label={t('common.amountWithCurrency', { currency: values.currency })}
-          value={values.amount}
-          onChangeText={(amount) =>
-            setValues((current) => ({ ...current, amount: sanitizeAmountInput(amount) }))
-          }
-          keyboardType="decimal-pad"
-          inputMode="decimal"
-          placeholder={t('income.form.amountPlaceholder')}
+          label={t('common.name')}
+          value={values.name}
+          onChangeText={(name) => update({ name })}
+          placeholder={t('income.form.namePlaceholder')}
         />
-      ) : (
-        <AmountCurrencyField
-          amount={values.amount}
-          onAmountChange={(amount) => setValues((current) => ({ ...current, amount }))}
-          amountPlaceholder={t('income.form.amountPlaceholder')}
-          currency={values.currency}
-          onCurrencyChange={(currency) => setValues((current) => ({ ...current, currency }))}
-          defaultCurrency={defaultCurrency}
+        <CategoryCombobox
+          label={t('common.category')}
+          value={values.categoryId}
+          options={incomeCategories}
+          allCategories={categories}
+          createTypes={['income', 'both']}
+          onChange={(categoryId) => update({ categoryId })}
         />
-      )}
-
-      <CategoryCombobox
-        label={t('common.category')}
-        value={values.categoryId}
-        options={incomeCategories}
-        allCategories={categories}
-        createTypes={['income', 'both']}
-        onChange={(categoryId) => setValues((current) => ({ ...current, categoryId }))}
-      />
+        {disableCurrencyEdit ? (
+          <TextField
+            label={t('common.amountWithCurrency', { currency: values.currency })}
+            value={values.amount}
+            onChangeText={(amount) => update({ amount: sanitizeAmountInput(amount) })}
+            keyboardType="decimal-pad"
+            inputMode="decimal"
+            placeholder={t('income.form.amountPlaceholder')}
+          />
+        ) : (
+          <AmountCurrencyField
+            amount={values.amount}
+            onAmountChange={(amount) => update({ amount })}
+            amountPlaceholder={t('income.form.amountPlaceholder')}
+            currency={values.currency}
+            onCurrencyChange={(currency) => update({ currency })}
+            defaultCurrency={defaultCurrency}
+          />
+        )}
+      </Card>
 
       {!isRecurringInstance && (
         <>
-          <DatePicker
-            label={t('income.form.date')}
-            value={values.date}
-            onChange={(date) => setValues((current) => ({ ...current, date }))}
-          />
-
-          <View style={styles.switchRow}>
-            <Switch
-              value={values.paid}
-              onValueChange={(paid) => setValues((current) => ({ ...current, paid }))}
-              accessibilityLabel={t('income.form.accessibility.received')}
+          <Card style={styles.card}>
+            <DatePicker
+              label={t('income.form.date')}
+              value={values.date}
+              onChange={(date) => update({ date })}
             />
-            <ThemedText>{t('income.form.received')}</ThemedText>
-          </View>
+          </Card>
+
+          <Card style={styles.card}>
+            <View style={styles.switchRow}>
+              <View style={styles.switchText}>
+                <ThemedText type="smallBold">{t('income.form.received')}</ThemedText>
+                <ThemedText type="caption" themeColor="textSecondary">
+                  {t('income.form.receivedHint')}
+                </ThemedText>
+              </View>
+              <Switch
+                value={values.paid}
+                onValueChange={(paid) => update({ paid })}
+                accessibilityLabel={t('income.form.accessibility.received')}
+              />
+            </View>
+          </Card>
         </>
       )}
 
-      <View style={styles.actionRow}>
-        <Button
-          label={submitLabel}
-          onPress={handleSave}
-          disabled={!isValid || isSaving}
-          style={styles.actionButton}
-        />
-        <Button
-          label={t('common.cancel')}
-          variant="secondary"
-          onPress={handleCancel}
-          disabled={isSaving}
-          style={styles.actionButton}
-        />
-      </View>
+      {error && (
+        <ThemedText type="small" themeColor="danger" accessibilityRole="alert">
+          {t(ERROR_KEY[error])}
+        </ThemedText>
+      )}
+
+      <SheetButtons
+        onCancel={handleCancel}
+        confirmLabel={submitLabel}
+        onConfirm={handleSave}
+        confirmDisabled={isSaving}
+      />
 
       <DiscardChangesSheet
         isOpen={isDiscardOpen}
@@ -194,18 +219,23 @@ export function IncomeForm({
 
 const styles = StyleSheet.create({
   form: {
-    gap: Spacing.two,
+    gap: Spacing.three,
+  },
+  card: {
+    gap: Spacing.three,
+  },
+  // Holds the category picker, whose list floats over the cards below.
+  cardWithPicker: {
+    zIndex: 1,
   },
   switchRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
   },
-  actionRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  actionButton: {
+  switchText: {
     flex: 1,
+    gap: Spacing.half,
   },
 });

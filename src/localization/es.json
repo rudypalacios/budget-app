@@ -326,8 +326,10 @@
         "anchorInvalid": "Elige la fecha de un cobro.",
         "countInvalid": "Escribe cuántos cobros faltan (2 o más).",
         "endMonthInvalid": "Elige el último mes.",
-        "endBeforeStart": "El último mes no puede ser anterior al primer cobro."
-      }
+        "endBeforeStart": "El último mes no puede ser anterior al primer cobro.",
+        "dateRequired": "Elige una fecha."
+      },
+      "receivedHint": "Actívalo si el dinero ya lo recibiste."
     },
     "recurringTotal": "{{count}} · {{amount}} este mes",
     "weekdays": {
