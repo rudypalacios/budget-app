@@ -424,6 +424,16 @@ actually resolved.)_
   due *this month* (it answers "am I within this month's budget"), while the
   Dashboard counts everything unpaid, including overdue bills from earlier
   months. The Budget tab's ⓘ sheet explains it. Don't unify them.
+- **Statement remainder: paying a group is still missing** (Gastos redesign) —
+  the remainder's amount is derived from its group's other members, shown on
+  the Expenses tab (`≈`, group total marked as an estimate) and written to
+  each month's instance. Still open: (a) **paying a group** (statement total
+  entered, remainder = total − the others, blocked when the total is below
+  the others) belongs to the Panel and doesn't exist yet; (b) the Panel doesn't
+  read `fixedAmount` for expenses yet; (c) `syncOpenRemainderInstances` works
+  from the members' *templates*, not from this month's instances, so a member
+  edited without "also apply to this month" can leave the remainder's
+  instance computed against its new template amount.
 - **Dashboard not yet aligned with the Budget redesign** — it still marks
   recurring rows with a "Recurrente" chip (Budget uses a ↻ icon) and uses a
   `Switch` for paid (see the Switch/Checkbox entry below). Owner plans a
@@ -460,9 +470,11 @@ actually resolved.)_
   scratch. **Partially resolved (Ajustes redesign, fase 2a):** the category
   form now asks via `DiscardChangesSheet`
   (`src/components/ui/discard-changes-sheet.tsx`, built on `ActionSheet`)
-  when Cancel is tapped with unsaved changes. Still open: the Expense/Income/
-  recurring forms don't use it yet, and on every form the native swipe-down
-  or hardware back (and browser back on web) still dismiss without asking.
+  when Cancel is tapped with unsaved changes; the Income forms (Ingresos
+  redesign) and the Expense/recurring-expense forms (Gastos redesign, fase 5,
+  `useDiscardGuard`) do the same. Still open: on every form the native
+  swipe-down or hardware back (and browser back on web) still dismiss
+  without asking.
 - **Anonymous auth is per-device/per-browser-profile, no cross-device sync
   yet** (Stage 6) — `bootstrapSession` signs in anonymously with no linked
   credential, so each device/browser profile gets its own separate uid and
@@ -554,12 +566,58 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Gastos (Expenses tab) redesign, fases 1–6 built (2026-10-03)** on branch
+`claude/budget-app-business-rules-b0al4b`, pending the owner's review — spec in
+`.claude/design/pages/06-gastos.md` (§3 holds the business rules, §8 the six
+phases) + `prototypes/gastos-v1.html`. No "Etapa A": each
+field lands in the phase that needs it. Fase 1: `src/lib/money.ts`
+(`roundMoney`, decimals per currency via `CurrencyDefinition.decimals`, rates
+never rounded), applied where the expense stores save amounts. Fase 2:
+`RecurringExpense` gained optional `fixedAmount`, `isStatementRemainder`,
+`statementTotal`, `recurrenceEnd`; the statement remainder's amount is derived
+(`src/lib/statement-remainder.ts`), generation honors the end and archives the
+definition, and both recurring forms share `RecurringRulesFields`. Fase 3:
+"also apply to this month" on the recurring edit form and the "Grupo…" picker
+(`applyChangeToOpenInstance`, `src/lib/expense-instances.ts`; the instance's
+locked `budgetedAmount` is untouched, the new amount goes in `amount`), the
+remainder's instance follows its group (`syncOpenRemainderInstances`), and
+archiving/deleting a recurring expense with an open instance asks what to do
+with it (`StopExpenseSheet`, `src/store/stop-expense.ts`) with an Undo toast,
+also for one-time expenses. Fase 4: the recurring row follows the prototype
+(due day · fixed/variable/remainder, category · end, `≈`, default-currency
+equivalent; tapping opens the edit form), section headers show count and
+monthly total, and each group header has a ⋮ menu — rename / archive (Undo) /
+delete only when the group has no members, in any state — shared with the
+Recurring groups screen (`GroupManagementSheets`). No `firestore.rules`
+change; `docs/data-model.md` §5–§6 document it. Not verified in a browser (no
+Firebase credentials in the dev environment) — only `tsc`/lint/jest and a
+clean web export. One-time rows still use the Dashboard's `PaymentRowItem`
+(spec §4.4's anatomy is left for the owner's Panel redesign, which shares it).
+Fase 5: the expense forms (`ExpenseForm`, `RecurringExpenseForm`) ask via
+`DiscardChangesSheet` before dropping unsaved edits (`useDiscardGuard`), and
+group moves (recurring and one-time) and "mark paid" on the Expenses tab now
+show an Undo toast. Fase 6: every expense and income form (and quick expense)
+picks its category through `CategoryPicker` — a field that opens a bottom sheet
+with the search box on top and the list under it, "Create '…'" included —
+replacing both `CategoryCombobox` (Ingresos, now deleted) and the plain
+`Select` the expense forms used. Verified by hand on the web build with
+Playwright against the live project (`test@me.com`, records prefixed `ZZ_TEST`,
+deleted afterwards): fases 2–6 (remainder derivation and its sync, apply to
+this month, stop sheet + Undo, group menu, group-move Undo incl. losing the
+remainder role, discard sheet, category sheet incl. inline create). Only
+unit-tested, not exercised live: the end-of-recurrence row text ("Quedan N
+pagos"), foreign-currency rows, and rounding of a typed amount. Not
+verified on a phone: whether the sheet rises above the soft keyboard
+(`ActionSheet`'s `KeyboardAvoidingView`, see the ActionSheet Known Issue) —
+the search field autofocuses only on web for that reason.
+
 **Ingresos (Income tab) redesign built in four phases (2026-10)** on branch
 `claude/tender-meitner-02li70` (PR #54), pending the owner's review and merge —
 see `.claude/design/pages/07-ingresos.md` (its §10 records the owner's
 decisions) + `prototypes/ingresos-v1.html`. Fase 1: searchable category
-picker with inline create (`CategoryCombobox`, `CategoryCreateSheet`, reusing
-`CategoryForm`; `createCategory` returns the id at once so it works offline).
+picker with inline create (`CategoryCombobox` — since replaced by the sheet-based
+`CategoryPicker`, Gastos redesign fase 6 — and `CategoryCreateSheet`, reusing
+`CategoryForm`; the picker itself became `CategoryPicker`, a sheet, in the Gastos redesign; `createCategory` returns the id at once so it works offline).
 Fase 2: stacked toasts with actions, 15 s each, closed on page change
 (`src/store/toast.ts`). Fase 3: list rows and archive/delete with the "what
 about this month's payment?" sheet and Undo (`src/features/income/`,

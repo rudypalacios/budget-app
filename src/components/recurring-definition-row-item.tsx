@@ -1,63 +1,115 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BudgetRecommendationBadge } from '@/components/budget-recommendation-badge';
+import { CategoryLabel } from '@/components/category-icon';
 import { ThemedText } from '@/components/themed-text';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/ui/overflow-menu';
 import { Spacing } from '@/constants/theme';
-import { formatCurrency } from '@/lib/format-currency';
 import type { WithId } from '@/lib/firebase/firestore.types';
-import type { RecurringExpense } from '@/types/firestore';
+import { formatCurrency } from '@/lib/format-currency';
+import { formatMonthYear } from '@/lib/format-date';
+import { summarizeRecurrenceEnd } from '@/lib/recurring-expense-rules';
+import { isStatementRemainder, resolveDefinitionAmount } from '@/lib/statement-remainder';
+import type { Category, RecurringExpense } from '@/types/firestore';
 
 // A recurring expense *definition* has no amountInDefaultCurrency field of
 // its own (unlike a generated instance/PaymentRow) — it's computed here so
 // the definition structurally satisfies GroupableItem for the shared group
-// core (src/lib/recurring-groups.ts). This is a group *subtotal* concern
-// only ("this group's combined monthly amount"), not a currency-conversion
-// display fix — the row's own amount is still shown via plain
-// formatCurrency below, unconverted, same as before this file existed.
+// core (src/lib/recurring-groups.ts).
+//
+// `amount` is the amount the definition stands for: its own, or — for a
+// group's statement remainder — the one derived from the group's other
+// members (src/lib/statement-remainder.ts). Hence the other definitions.
 export type GroupableRecurringExpense = WithId<RecurringExpense> & {
   amountInDefaultCurrency: number;
 };
 
 export function toGroupableRecurringExpense(
   definition: WithId<RecurringExpense>,
+  allDefinitions: readonly WithId<RecurringExpense>[],
+  defaultCurrency: string,
 ): GroupableRecurringExpense {
-  return {
-    ...definition,
-    amountInDefaultCurrency: definition.amount * definition.exchangeRateToDefault,
-  };
+  const resolved = resolveDefinitionAmount(definition, allDefinitions, defaultCurrency);
+  return { ...definition, ...resolved };
 }
 
 type RecurringDefinitionRowItemProps = {
   definition: GroupableRecurringExpense;
+  category: WithId<Category> | undefined;
+  defaultCurrency: string;
+  onEdit: () => void;
   overflowItems: OverflowMenuItem[];
 };
 
-// The "Recurrentes" section's row content — name, due day, amount, and its
-// own Edit/Archive/Delete/Grupo… actions.
+// The "Recurrentes" section's row (gastos-v1 prototype): name, "Vence el día
+// D · fixed/variable/statement remainder", category and how it ends, and the
+// amount with its default-currency equivalent below when it's in another
+// currency. Tapping the row opens the edit form; the ⋮ menu has the rest.
 export function RecurringDefinitionRowItem({
   definition,
+  category,
+  defaultCurrency,
+  onEdit,
   overflowItems,
 }: RecurringDefinitionRowItemProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  const isRemainder = isStatementRemainder(definition);
+  const isFixed = !isRemainder && (definition.fixedAmount ?? false);
+  // A fixed amount is exact; a variable one is a budget, and the remainder is
+  // worked out from its group — both are estimates.
+  const isEstimate = !isFixed;
+  const kindLabel = isRemainder
+    ? t('expenses.row.remainder')
+    : t(isFixed ? 'expenses.row.fixed' : 'expenses.row.variable');
+  const end = summarizeRecurrenceEnd(definition, new Date());
+  const endText = !end
+    ? null
+    : end.type === 'lastMonth'
+      ? t('expenses.row.endsIn', { month: formatMonthYear(end.month, i18n.language) })
+      : end.count <= 1
+        ? t('expenses.row.lastPayment')
+        : t('expenses.row.paymentsLeft', { count: end.count });
 
   return (
     <View>
       <View style={styles.row}>
-        <View style={styles.rowMain}>
-          <ThemedText type="smallBold">{definition.name}</ThemedText>
-          <ThemedText type="caption">{t('expenses.dueDay', { day: definition.dueDay })}</ThemedText>
-        </View>
-        <View style={styles.rowEnd}>
-          <ThemedText type="smallBold" themeColor="danger">
-            {formatCurrency(definition.amount, definition.currency)}
-          </ThemedText>
-          <OverflowMenu
-            accessibilityLabel={t('common.actionsFor', { name: definition.name })}
-            items={overflowItems}
-          />
-        </View>
+        <Pressable
+          onPress={onEdit}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('common.edit')} ${definition.name}`}
+          style={styles.body}
+        >
+          <View style={styles.main}>
+            <ThemedText type="smallBold">{definition.name}</ThemedText>
+            <ThemedText type="caption" themeColor="textSecondary">
+              {`${t('expenses.row.dueOn', { day: definition.dueDay })} · ${kindLabel}`}
+            </ThemedText>
+            <View style={styles.categoryLine}>
+              <CategoryLabel category={category} />
+              {endText && (
+                <ThemedText type="caption" themeColor="textSecondary">
+                  {`· ${endText}`}
+                </ThemedText>
+              )}
+            </View>
+          </View>
+          <View style={styles.amount}>
+            <ThemedText type="smallBold" themeColor="danger">
+              {`${isEstimate ? '≈ ' : ''}${formatCurrency(definition.amount, definition.currency)}`}
+            </ThemedText>
+            {definition.currency !== defaultCurrency && (
+              <ThemedText type="caption" themeColor="textSecondary">
+                {`≈ ${formatCurrency(definition.amountInDefaultCurrency, defaultCurrency)}`}
+              </ThemedText>
+            )}
+          </View>
+        </Pressable>
+        <OverflowMenu
+          accessibilityLabel={t('common.actionsFor', { name: definition.name })}
+          items={overflowItems}
+        />
       </View>
       <BudgetRecommendationBadge definition={definition} />
     </View>
@@ -71,13 +123,24 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     gap: Spacing.two,
   },
-  rowMain: {
+  body: {
     flex: 1,
-    gap: Spacing.one,
-  },
-  rowEnd: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: Spacing.two,
+  },
+  main: {
+    flex: 1,
+    gap: Spacing.half,
+  },
+  categoryLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.one,
+  },
+  amount: {
+    alignItems: 'flex-end',
+    gap: Spacing.half,
   },
 });

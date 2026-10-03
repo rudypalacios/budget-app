@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { IconButton } from '@/components/ui/icon-button';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/format-currency';
 import type { GroupableItem, GroupSection } from '@/lib/recurring-groups';
@@ -13,6 +14,12 @@ type GroupHeaderProps<T extends GroupableItem> = {
   expanded: boolean;
   onToggleExpanded: (groupId: string) => void;
   defaultCurrency: string;
+  // "≈" before the total: it holds an amount that is only worked out (a
+  // group's statement remainder), not an exact sum.
+  isEstimate?: boolean;
+  // Shows a ⋮ button, a sibling of the expand button (so tapping it never
+  // toggles the group).
+  onOpenMenu?: (groupId: string) => void;
 };
 
 // Stage 18 redo (FR-21f) — the group header row: name, member count,
@@ -27,12 +34,14 @@ export function GroupHeaderRow<T extends GroupableItem>({
   expanded,
   onToggleExpanded,
   defaultCurrency,
+  isEstimate = false,
+  onOpenMenu,
 }: GroupHeaderProps<T>) {
   const { t } = useTranslation();
   const theme = useTheme();
 
   return (
-    <View>
+    <View style={styles.headerRow}>
       <Pressable
         onPress={() => onToggleExpanded(section.groupId)}
         accessibilityRole="button"
@@ -53,7 +62,7 @@ export function GroupHeaderRow<T extends GroupableItem>({
         </View>
         <View style={styles.groupHeaderAside}>
           <ThemedText type="smallBold">
-            {formatCurrency(section.subtotal, defaultCurrency)}
+            {`${isEstimate ? '≈ ' : ''}${formatCurrency(section.subtotal, defaultCurrency)}`}
           </ThemedText>
           <SymbolView
             name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
@@ -64,14 +73,27 @@ export function GroupHeaderRow<T extends GroupableItem>({
           />
         </View>
       </Pressable>
+      {onOpenMenu && (
+        <IconButton
+          name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }}
+          onPress={() => onOpenMenu(section.groupId)}
+          accessibilityLabel={t('recurringGroups.actionsFor', { name: section.name })}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   // Stage 18 redo (FR-21f) — the group header row, same
   // Pressable-with-chevron accordion idiom as category-budget-card.tsx.
   groupHeader: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

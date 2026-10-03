@@ -1,4 +1,5 @@
 import { computeIncomeOccurrenceDates } from '@/store/recurring-schedule';
+import { toTimestamp } from '@/lib/timestamp';
 import type { RecurrenceEnd, RecurringIncome } from '@/types/firestore';
 
 // The same end rule as RecurrenceEnd in src/types/firestore.ts, but with plain
@@ -20,6 +21,17 @@ export function recurrenceEndFromStored(
   return end.type === 'lastMonth'
     ? { type: 'lastMonth', lastMonth: end.lastMonth.toDate() }
     : { type: 'count', count: end.count, from: end.from.toDate() };
+}
+
+// The reverse: the form's dates → the stored Timestamps (and null, never
+// undefined — Firestore refuses to write undefined).
+export function toStoredRecurrenceEnd(
+  end: RecurrenceEndDates | null | undefined,
+): RecurrenceEnd | null {
+  if (!end) return null;
+  return end.type === 'lastMonth'
+    ? { type: 'lastMonth', lastMonth: toTimestamp(end.lastMonth) }
+    : { type: 'count', count: end.count, from: toTimestamp(end.from) };
 }
 
 function startOfDay(date: Date): Date {

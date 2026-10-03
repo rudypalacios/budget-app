@@ -6,8 +6,11 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import { instancePatchFor, type InstanceChange } from '@/lib/expense-instances';
+import { roundMoney } from '@/lib/money';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
+import { getDefaultCurrency } from './default-currency';
 import { recomputeBudgetRecommendation } from './recurring-expenses';
 import { useUserSettingsStore } from './user-settings';
 import type {
@@ -63,6 +66,9 @@ export type NewExpenseInput = {
 
 export function addExpense(input: NewExpenseInput) {
   const paid = input.paid ?? false;
+  // Rounded once each, at the end: the typed amount in its own currency, the
+  // conversion (from the full rate) in the default currency.
+  const amount = roundMoney(input.amount, input.currency);
   const doc: Omit<OneTimeExpense, 'createdAt' | 'updatedAt'> = {
     kind: 'oneTime',
     recurringExpenseId: null,
@@ -71,11 +77,11 @@ export function addExpense(input: NewExpenseInput) {
     date: toTimestamp(input.date),
     currency: input.currency,
     exchangeRateToDefault: input.exchangeRateToDefault,
-    amountInDefaultCurrency: input.amount * input.exchangeRateToDefault,
+    amountInDefaultCurrency: roundMoney(amount * input.exchangeRateToDefault, getDefaultCurrency()),
     rateSource: input.rateSource,
     budgetedAmount: null,
     budgetedCurrency: null,
-    amount: input.amount,
+    amount,
     paid,
     // input.date, not new Date() — creating an already-paid one-time
     // expense is often a retroactive log entry (e.g. yesterday's
@@ -112,15 +118,19 @@ export async function updateExpense(id: string, patch: Partial<EditableExpenseFi
   if (trimmedPatch.amount === undefined) {
     await store.update(id, trimmedPatch);
   } else {
+    const expense = store.useStore.getState().items.find((item) => item.id === id);
+    // A record's currency is locked after creation (firestore.rules), so the
+    // stored one is the right one to round in unless this patch carries it.
+    const amount = roundMoney(trimmedPatch.amount, trimmedPatch.currency ?? expense?.currency);
     // amountInDefaultCurrency is denormalized from amount * the record's own
     // immutable exchangeRateToDefault — recompute it here whenever amount
     // changes so it doesn't go stale (previously a Known Issue: edits never
     // touched this field at all).
-    const expense = store.useStore.getState().items.find((item) => item.id === id);
     const exchangeRateToDefault = expense?.exchangeRateToDefault ?? 1;
     await store.update(id, {
       ...trimmedPatch,
-      amountInDefaultCurrency: trimmedPatch.amount * exchangeRateToDefault,
+      amount,
+      amountInDefaultCurrency: roundMoney(amount * exchangeRateToDefault, getDefaultCurrency()),
     });
   }
   if (patch.amount !== undefined || patch.paid !== undefined) {
@@ -136,11 +146,15 @@ export async function setExpensePaid(id: string, paid: boolean, amount?: number)
   if (paid && amount !== undefined) {
     const expense = store.useStore.getState().items.find((item) => item.id === id);
     const exchangeRateToDefault = expense?.exchangeRateToDefault ?? 1;
+    const roundedAmount = roundMoney(amount, expense?.currency);
     await store.update(id, {
       paid,
       paidDate: toTimestamp(new Date()),
-      amount,
-      amountInDefaultCurrency: amount * exchangeRateToDefault,
+      amount: roundedAmount,
+      amountInDefaultCurrency: roundMoney(
+        roundedAmount * exchangeRateToDefault,
+        getDefaultCurrency(),
+      ),
     });
   } else {
     await store.update(id, { paid, paidDate: paid ? toTimestamp(new Date()) : null });
@@ -156,6 +170,26 @@ export async function setExpensePaid(id: string, paid: boolean, amount?: number)
 // action calls this directly rather than going through updateExpense.
 export function setExpenseGroupId(id: string, recurringGroupId: string | null) {
   return store.update(id, { recurringGroupId });
+}
+
+// Gastos redesign: "also apply to this month" for an edited recurring
+// definition — puts the change on this month's still-open instance, which
+// editing the definition never touches on its own. The instance keeps its
+// own currency and rate (firestore.rules locks both), so the amount is only
+// passed when the definition's currency didn't change. `budgetedAmount` stays
+// as the original snapshot (also locked); the new amount goes in `amount`,
+// the same field a user-edited open instance already uses.
+export function applyChangeToOpenInstance(id: string, date: Date, change: InstanceChange) {
+  const instance = store.useStore.getState().items.find((item) => item.id === id);
+  const { date: newDate, ...rest } = instancePatchFor(
+    { exchangeRateToDefault: instance?.exchangeRateToDefault ?? 1, date },
+    change,
+    (value) => roundMoney(value, getDefaultCurrency()),
+  );
+  return store.update(id, {
+    ...rest,
+    ...(newDate ? { date: toTimestamp(newDate) } : {}),
+  });
 }
 
 // Recurring-instance only (Stage 8, Payments Dashboard) — see
@@ -211,7 +245,10 @@ export function setExpenseInstanceAt(id: string, input: ExpenseInstanceInput) {
     // "amount in default currency" yet either — the budgeted figure is the
     // best available estimate until setExpensePaid/updateExpense supply a
     // real amount.
-    amountInDefaultCurrency: input.budgetedAmount * input.exchangeRateToDefault,
+    amountInDefaultCurrency: roundMoney(
+      input.budgetedAmount * input.exchangeRateToDefault,
+      getDefaultCurrency(),
+    ),
     rateSource: 'manual',
     budgetedAmount: input.budgetedAmount,
     budgetedCurrency: input.budgetedCurrency,

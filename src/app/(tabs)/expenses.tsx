@@ -9,6 +9,7 @@ import { PaymentRowItem } from '@/components/payment-row-item';
 import {
   RecurringDefinitionRowItem,
   toGroupableRecurringExpense,
+  type GroupableRecurringExpense,
 } from '@/components/recurring-definition-row-item';
 import { ScreenHeader } from '@/components/screen-header';
 import { ScreenScroll } from '@/components/screen-scroll';
@@ -20,33 +21,46 @@ import { GroupPickerDialog } from '@/components/ui/group-picker-dialog';
 import type { OverflowMenuItem } from '@/components/ui/overflow-menu';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Spacing } from '@/constants/theme';
+import { StopExpenseSheet } from '@/features/expenses/stop-expense-sheet';
+import {
+  GroupManagementSheets,
+  type GroupSheet,
+} from '@/features/settings/group-management-sheets';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { openInstanceThisMonth } from '@/lib/expense-instances';
+import { formatCurrency } from '@/lib/format-currency';
+import type { WithId } from '@/lib/firebase/firestore.types';
 import { expenseToPaymentRow, type PaymentRow } from '@/lib/payments-dashboard';
 import {
   groupRowsIntoSections,
   type GroupableItem,
   type GroupSection,
 } from '@/lib/recurring-groups';
+import {
+  findGroupRemainder,
+  isStatementRemainder,
+  resolveDefinitionAmount,
+} from '@/lib/statement-remainder';
 import { useCategoriesStore } from '@/store/categories';
 import {
-  archiveExpense,
+  applyChangeToOpenInstance,
   setExpenseGroupId,
   setExpensePaid,
-  trashExpense,
   useExpensesStore,
 } from '@/store/expenses';
 import { runRecurringGeneration } from '@/store/recurring-generation';
 import {
-  archiveRecurringExpense,
   recomputeStaleBudgetRecommendations,
-  trashRecurringExpense,
   updateRecurringExpense,
   useRecurringExpensesStore,
 } from '@/store/recurring-expenses';
 import { useRecurringGroupsStore } from '@/store/recurring-groups';
 import { useSessionStore } from '@/store/session';
+import { syncOpenRemainderInstances } from '@/store/statement-remainder-sync';
+import { stopOneTimeExpense, stopRecurringExpense, type StopOperation } from '@/store/stop-expense';
 import { showToast } from '@/store/toast';
 import { useUserSettingsStore } from '@/store/user-settings';
+import type { RecurringExpense } from '@/types/firestore';
 
 // Primarily for planning/config (creating/editing one-time expenses and
 // recurring templates), with a quick paid toggle on one-time rows below —
@@ -110,8 +124,17 @@ export default function ExpensesScreen() {
   );
 
   const recurringRows = useMemo(
-    () => activeRecurring.map(toGroupableRecurringExpense),
-    [activeRecurring],
+    () =>
+      activeRecurring.map((definition) =>
+        toGroupableRecurringExpense(definition, activeRecurring, defaultCurrency),
+      ),
+    [activeRecurring, defaultCurrency],
+  );
+  // What the active recurring expenses add up to in a month, in the default
+  // currency — a remainder counts the amount derived from its group.
+  const recurringMonthlyTotal = recurringRows.reduce(
+    (total, definition) => total + definition.amountInDefaultCurrency,
+    0,
   );
   const recurringSections = useMemo(
     () => groupRowsIntoSections(recurringRows, activeGroups),
@@ -135,36 +158,188 @@ export default function ExpensesScreen() {
     });
   }
 
-  function assignRecurringGroup(id: string, groupId: string | null) {
-    return updateRecurringExpense(id, { recurringGroupId: groupId });
-  }
-
-  // Stage 18 redo (FR-21) — the "Grupo…" row action's picker, one instance
-  // shared by both sections (only one can ever be open at a time).
+  // The "Grupo…" row action's picker: one instance shared by both sections
+  // (only one can ever be open at a time).
   const [groupPickerTarget, setGroupPickerTarget] = useState<
     | { kind: 'oneTime'; row: PaymentRow }
-    | { kind: 'recurring'; id: string; groupId: string | null }
+    | { kind: 'recurring'; definition: WithId<RecurringExpense> }
     | null
   >(null);
 
-  function handleArchiveDefinition(id: string, name: string) {
-    archiveRecurringExpense(id);
-    showToast(t('archive.movedToArchive', { name }));
+  // The ⋮ menu of a group header (rename / archive / delete).
+  const [groupSheet, setGroupSheet] = useState<GroupSheet | null>(null);
+
+  function openGroupMenu(groupId: string) {
+    const group = recurringGroups.find((candidate) => candidate.id === groupId);
+    if (group) setGroupSheet({ kind: 'menu', group });
   }
 
-  function handleTrashDefinition(id: string, name: string) {
-    trashRecurringExpense(id);
-    showToast(t('archive.movedToTrash', { name }));
+  // Archive/Delete of a recurring expense whose instance this month is still
+  // open asks what to do with that instance first.
+  const [pendingStop, setPendingStop] = useState<{
+    definition: WithId<RecurringExpense>;
+    operation: StopOperation;
+    openInstanceId: string;
+  } | null>(null);
+
+  function reportFailure(error: unknown) {
+    showToast(t('expenses.stop.failed'));
+    console.warn('[expenses] write failed:', error);
   }
 
-  function handleArchiveExpense(id: string, name: string) {
-    archiveExpense(id);
-    showToast(t('archive.movedToArchive', { name }));
+  function undoToast(message: string, undo: () => void) {
+    showToast(message, { actions: [{ label: t('common.undo'), onPress: undo }] });
   }
 
-  function handleTrashExpense(id: string, name: string) {
-    trashExpense(id);
-    showToast(t('archive.movedToTrash', { name }));
+  function confirmStopDefinition(
+    definition: WithId<RecurringExpense>,
+    operation: StopOperation,
+    openInstanceId: string | null,
+    hadOpenInstance: boolean,
+  ) {
+    if (!uid) return;
+    const stopUndo = stopRecurringExpense(
+      { definitionId: definition.id, operation, openInstanceId, uid },
+      reportFailure,
+    );
+    // A member that leaves the group together with this month's instance
+    // changes what its remainder's open instance has to be.
+    const groupId = definition.recurringGroupId ?? null;
+    const syncRemainder = (lifecycleState: 'active' | 'archived' | 'trashed') => {
+      if (openInstanceId && groupId) {
+        syncOpenRemainderInstances([groupId], new Date(), {
+          [definition.id]: { lifecycleState },
+        }).catch(reportFailure);
+      }
+    };
+    syncRemainder(operation === 'archive' ? 'archived' : 'trashed');
+    const undo = () => {
+      stopUndo();
+      syncRemainder('active');
+    };
+    const stopped = t(
+      operation === 'archive' ? 'expenses.stop.archived' : 'expenses.stop.trashed',
+      { name: definition.name },
+    );
+    const currentNote = hadOpenInstance
+      ? ` ${t(openInstanceId ? 'expenses.stop.removedCurrent' : 'expenses.stop.keptCurrent')}`
+      : '';
+    undoToast(`${stopped}${currentNote}`, undo);
+  }
+
+  function handleStopDefinition(definition: WithId<RecurringExpense>, operation: StopOperation) {
+    const open = openInstanceThisMonth(definition.id, expenses, new Date());
+    if (open) {
+      setPendingStop({ definition, operation, openInstanceId: open.id });
+      return;
+    }
+    confirmStopDefinition(definition, operation, null, false);
+  }
+
+  function handleStopOneTime(id: string, name: string, operation: StopOperation) {
+    if (!uid) return;
+    const undo = stopOneTimeExpense({ id, operation, uid }, reportFailure);
+    undoToast(
+      t(operation === 'archive' ? 'archive.movedToArchive' : 'archive.movedToTrash', { name }),
+      undo,
+    );
+  }
+
+  // Puts a recurring expense in a group (or takes it out). The group becomes
+  // the default for the instances it generates from now on; with
+  // `applyToCurrentMonth`, this month's open instance moves too. A remainder
+  // that leaves its group, or joins one that already has a remainder, stops
+  // being one — said in the message, since it changes what the row means.
+  function assignRecurringGroup(
+    definition: WithId<RecurringExpense>,
+    groupId: string | null,
+    applyToCurrentMonth: boolean,
+  ) {
+    const now = new Date();
+    const before = definition.recurringGroupId ?? null;
+    if (groupId === before) return;
+
+    const losesRemainder =
+      isStatementRemainder(definition) &&
+      (!groupId || !!findGroupRemainder(groupId, recurringDefinitions, definition.id));
+    const open = openInstanceThisMonth(definition.id, expenses, now);
+    const applyNow = applyToCurrentMonth && !!open;
+
+    updateRecurringExpense(definition.id, { recurringGroupId: groupId }).catch(reportFailure);
+    if (applyNow && open) {
+      applyChangeToOpenInstance(open.id, open.date.toDate(), { recurringGroupId: groupId }).catch(
+        reportFailure,
+      );
+      // What the expense now stands for in the new group: a remainder that
+      // lost its role keeps the amount it was last derived to.
+      syncOpenRemainderInstances([before, groupId], now, {
+        [definition.id]: {
+          recurringGroupId: groupId,
+          ...(losesRemainder
+            ? {
+                isStatementRemainder: false,
+                statementTotal: null,
+                amount: resolveDefinitionAmount(definition, recurringDefinitions, defaultCurrency)
+                  .amount,
+              }
+            : {}),
+        },
+      }).catch(reportFailure);
+    }
+
+    const groupName = activeGroups.find((group) => group.id === groupId)?.name ?? '';
+    const placed = groupId
+      ? t('recurringGroups.assigned.inGroup', { name: definition.name, group: groupName })
+      : t('recurringGroups.assigned.noGroup', { name: definition.name });
+    const timing = t(
+      applyNow
+        ? 'recurringGroups.assigned.alsoThisMonth'
+        : 'recurringGroups.assigned.startsNextMonth',
+    );
+    const remainderNote = losesRemainder
+      ? ` ${t('recurringGroups.assigned.noLongerRemainder')}`
+      : '';
+
+    // Puts back the group — and the remainder role, if it was lost — on the
+    // definition and, when it was applied, on this month's instance.
+    function undo() {
+      const savedTotal = definition.statementTotal ?? 0;
+      updateRecurringExpense(
+        definition.id,
+        losesRemainder
+          ? { recurringGroupId: before, isStatementRemainder: true, amount: savedTotal }
+          : { recurringGroupId: before },
+      ).catch(reportFailure);
+      if (applyNow && open) {
+        applyChangeToOpenInstance(open.id, open.date.toDate(), {
+          recurringGroupId: before,
+        }).catch(reportFailure);
+        syncOpenRemainderInstances([groupId, before], new Date(), {
+          [definition.id]: {
+            recurringGroupId: before,
+            ...(losesRemainder
+              ? { isStatementRemainder: true, statementTotal: savedTotal, amount: 0 }
+              : {}),
+          },
+        }).catch(reportFailure);
+      }
+    }
+    undoToast(`${placed}${timing}${remainderNote}`, undo);
+  }
+
+  // A one-time expense's group is only a visual grouping, so moving it is a
+  // plain write with an Undo.
+  function assignOneTimeGroup(row: PaymentRow, groupId: string | null) {
+    const before = row.recurringGroupId;
+    if (groupId === before) return;
+    setExpenseGroupId(row.id, groupId).catch(reportFailure);
+    const groupName = activeGroups.find((group) => group.id === groupId)?.name ?? '';
+    const placed = groupId
+      ? t('recurringGroups.assigned.inGroup', { name: row.name, group: groupName })
+      : t('recurringGroups.assigned.noGroup', { name: row.name });
+    undoToast(`${placed}.`, () => {
+      setExpenseGroupId(row.id, before).catch(reportFailure);
+    });
   }
 
   // A row shown in the One-time section is always currently unpaid (see
@@ -172,7 +347,10 @@ export default function ExpensesScreen() {
   // from this list on the next render, same reasoning as the Payments
   // dashboard's own toggle, which this calls directly.
   function handleMarkExpensePaid(row: PaymentRow) {
-    setExpensePaid(row.id, true);
+    setExpensePaid(row.id, true).catch(reportFailure);
+    undoToast(t('expenses.markedPaid', { name: row.name }), () => {
+      setExpensePaid(row.id, false).catch(reportFailure);
+    });
   }
 
   function oneTimeOverflowItems(row: PaymentRow): OverflowMenuItem[] {
@@ -187,20 +365,16 @@ export default function ExpensesScreen() {
       },
       {
         label: t('common.archive'),
-        onPress: () => handleArchiveExpense(row.id, row.name),
+        onPress: () => handleStopOneTime(row.id, row.name, 'archive'),
       },
       {
         label: t('common.delete'),
-        onPress: () => handleTrashExpense(row.id, row.name),
+        onPress: () => handleStopOneTime(row.id, row.name, 'trash'),
       },
     ];
   }
 
-  function recurringOverflowItems(definition: {
-    id: string;
-    name: string;
-    recurringGroupId: string | null;
-  }): OverflowMenuItem[] {
+  function recurringOverflowItems(definition: WithId<RecurringExpense>): OverflowMenuItem[] {
     return [
       {
         label: t('common.edit'),
@@ -209,20 +383,15 @@ export default function ExpensesScreen() {
       },
       {
         label: t('recurringGroups.rowAction'),
-        onPress: () =>
-          setGroupPickerTarget({
-            kind: 'recurring',
-            id: definition.id,
-            groupId: definition.recurringGroupId,
-          }),
+        onPress: () => setGroupPickerTarget({ kind: 'recurring', definition }),
       },
       {
         label: t('common.archive'),
-        onPress: () => handleArchiveDefinition(definition.id, definition.name),
+        onPress: () => handleStopDefinition(definition, 'archive'),
       },
       {
         label: t('common.delete'),
-        onPress: () => handleTrashDefinition(definition.id, definition.name),
+        onPress: () => handleStopDefinition(definition, 'trash'),
       },
     ];
   }
@@ -232,6 +401,26 @@ export default function ExpensesScreen() {
   // is plugged in — extracted once so the two sections don't duplicate this
   // JSX, mirroring how (tabs)/index.tsx already solved the same problem for
   // its own single section.
+  function renderRecurringRow(definition: GroupableRecurringExpense) {
+    return (
+      <RecurringDefinitionRowItem
+        definition={definition}
+        category={categories.find((category) => category.id === definition.categoryId)}
+        defaultCurrency={defaultCurrency}
+        onEdit={() =>
+          router.push({ pathname: '/recurring-expenses/[id]/edit', params: { id: definition.id } })
+        }
+        overflowItems={recurringOverflowItems(definition)}
+      />
+    );
+  }
+
+  // A group total is only an estimate when it holds a statement remainder,
+  // whose amount is worked out from the statement total.
+  function isGroupEstimate(item: GroupableItem) {
+    return isStatementRemainder(item as { isStatementRemainder?: boolean });
+  }
+
   function renderGroupSections<T extends GroupableItem>(
     groups: GroupSection<T>[],
     renderRow: (item: T) => ReactNode,
@@ -245,6 +434,8 @@ export default function ExpensesScreen() {
             expanded={expanded}
             onToggleExpanded={toggleGroupExpanded}
             defaultCurrency={defaultCurrency}
+            isEstimate={section.members.some(isGroupEstimate)}
+            onOpenMenu={openGroupMenu}
           />
           {expanded &&
             section.members.map((item) => (
@@ -264,7 +455,13 @@ export default function ExpensesScreen() {
         <ScreenHeader title={t('expenses.title')} />
 
         <View style={styles.section}>
-          <SectionHeader title={t('expenses.recurringSection')} />
+          <SectionHeader
+            title={t('expenses.recurringSection')}
+            trailingText={t('expenses.recurringSectionTotal', {
+              count: recurringRows.length,
+              amount: formatCurrency(recurringMonthlyTotal, defaultCurrency),
+            })}
+          />
           {recurringRows.length === 0 ? (
             <ThemedText type="caption">{t('expenses.noRecurring')}</ThemedText>
           ) : (
@@ -273,10 +470,7 @@ export default function ExpensesScreen() {
                 <Card style={styles.card}>
                   {recurringSections.rows.map((definition, index) => (
                     <View key={definition.id}>
-                      <RecurringDefinitionRowItem
-                        definition={definition}
-                        overflowItems={recurringOverflowItems(definition)}
-                      />
+                      {renderRecurringRow(definition)}
                       {index < recurringSections.rows.length - 1 && (
                         <Divider style={styles.divider} />
                       )}
@@ -284,18 +478,16 @@ export default function ExpensesScreen() {
                   ))}
                 </Card>
               )}
-              {renderGroupSections(recurringSections.groups, (definition) => (
-                <RecurringDefinitionRowItem
-                  definition={definition}
-                  overflowItems={recurringOverflowItems(definition)}
-                />
-              ))}
+              {renderGroupSections(recurringSections.groups, renderRecurringRow)}
             </>
           )}
         </View>
 
         <View style={styles.section}>
-          <SectionHeader title={t('expenses.oneTimeSection')} />
+          <SectionHeader
+            title={t('expenses.oneTimeSection')}
+            trailingText={String(oneTimeRows.length)}
+          />
           {oneTimeRows.length === 0 ? (
             <ThemedText type="caption">{t('expenses.noOneTime')}</ThemedText>
           ) : (
@@ -340,17 +532,45 @@ export default function ExpensesScreen() {
             value={
               groupPickerTarget.kind === 'oneTime'
                 ? groupPickerTarget.row.recurringGroupId
-                : groupPickerTarget.groupId
+                : (groupPickerTarget.definition.recurringGroupId ?? null)
             }
-            onSelect={(recurringGroupId) => {
+            offerApplyToCurrentMonth={
+              groupPickerTarget.kind === 'recurring' &&
+              !!openInstanceThisMonth(groupPickerTarget.definition.id, expenses, new Date())
+            }
+            onSelect={(recurringGroupId, applyToCurrentMonth) => {
               if (groupPickerTarget.kind === 'oneTime') {
-                setExpenseGroupId(groupPickerTarget.row.id, recurringGroupId);
+                assignOneTimeGroup(groupPickerTarget.row, recurringGroupId);
               } else {
-                assignRecurringGroup(groupPickerTarget.id, recurringGroupId);
+                assignRecurringGroup(
+                  groupPickerTarget.definition,
+                  recurringGroupId,
+                  applyToCurrentMonth,
+                );
               }
             }}
           />
         )}
+
+        <GroupManagementSheets sheet={groupSheet} onSheetChange={setGroupSheet} />
+
+        <StopExpenseSheet
+          isOpen={pendingStop !== null}
+          onClose={() => setPendingStop(null)}
+          name={pendingStop?.definition.name ?? ''}
+          operation={pendingStop?.operation ?? 'archive'}
+          onConfirm={(removeCurrent) => {
+            if (!pendingStop) return;
+            const { definition, operation, openInstanceId } = pendingStop;
+            setPendingStop(null);
+            confirmStopDefinition(
+              definition,
+              operation,
+              removeCurrent ? openInstanceId : null,
+              true,
+            );
+          }}
+        />
       </ScreenScroll>
       <Fab
         label={t('expenses.addExpense')}

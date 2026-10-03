@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { categorySelectOption } from '@/components/category-icon';
+import { CategoryPicker } from '@/components/category-picker';
 import { ModalHeader } from '@/components/modal-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -81,10 +80,12 @@ export default function QuickExpenseScreen() {
           inputMode="decimal"
           placeholder={t('quickExpense.amountPlaceholder')}
         />
-        <Select
+        <CategoryPicker
           label={t('common.category')}
           value={categoryId}
-          options={expenseCategories.map(categorySelectOption)}
+          options={expenseCategories}
+          allCategories={categories}
+          createTypes={['expense', 'both']}
           onChange={setCategoryId}
         />
         <DatePicker label={t('quickExpense.date')} value={date} onChange={setDate} />

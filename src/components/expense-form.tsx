@@ -2,17 +2,21 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { categorySelectOption } from '@/components/category-icon';
+import { CategoryPicker } from '@/components/category-picker';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { RecurringGroupField } from '@/components/recurring-group-field';
+import { RecurringRulesFields } from '@/components/recurring-rules-fields';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { DiscardChangesSheet } from '@/components/ui/discard-changes-sheet';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
+import { groupHasOtherRemainder, useRecurringRules } from '@/hooks/use-recurring-rules';
 import { parseAmountInput, sanitizeAmountInput } from '@/lib/currency-input';
+import { BLANK_RECURRING_RULES, type RecurringRulesValues } from '@/lib/recurring-expense-rules';
 import { useCategoriesStore } from '@/store/categories';
 import type { CurrencyCode } from '@/types/firestore';
 
@@ -33,6 +37,9 @@ export type ExpenseFormValues = {
   // membership is changed via the Payments Dashboard's "Add to group…"
   // action instead, and a one-time expense's the same way.
   recurringGroupId: string | null;
+  // Fixed amount, statement remainder and end — only editable when creating a
+  // new recurring definition, same as the group above.
+  rules: RecurringRulesValues;
 };
 
 export type ExpenseFormProps = {
@@ -78,19 +85,40 @@ export function ExpenseForm({
       (category.type === 'expense' || category.type === 'both'),
   );
 
-  const [values, setValues] = useState<ExpenseFormValues>(
-    initialValues ?? {
-      name: '',
-      amount: '',
-      categoryId: expenseCategories[0]?.id ?? '',
-      isRecurring: false,
-      dueDay: '1',
-      paid: false,
-      date: null,
-      currency: defaultCurrency,
-      recurringGroupId: null,
-    },
+  const [startingValues] = useState<ExpenseFormValues>(
+    () =>
+      initialValues ?? {
+        name: '',
+        amount: '',
+        categoryId: expenseCategories[0]?.id ?? '',
+        isRecurring: false,
+        dueDay: '1',
+        paid: false,
+        date: null,
+        currency: defaultCurrency,
+        recurringGroupId: null,
+        rules: BLANK_RECURRING_RULES,
+      },
   );
+  const [values, setValues] = useState<ExpenseFormValues>(startingValues);
+  const isDirty = JSON.stringify(values) !== JSON.stringify(startingValues);
+  const { requestCancel, sheetProps } = useDiscardGuard(isDirty, onCancel);
+  const showRecurringFields = values.isRecurring && !disableRecurringToggle;
+  const { takenBy, error: rulesError } = useRecurringRules(values.rules, values.recurringGroupId);
+  const isRemainder = showRecurringFields && values.rules.isStatementRemainder;
+
+  // The remainder only exists inside a group, and a group has only one:
+  // moving to no group, or to one that already has it, drops the flag.
+  function handleGroupChange(recurringGroupId: string | null) {
+    setValues((current) => ({
+      ...current,
+      recurringGroupId,
+      rules:
+        !recurringGroupId || groupHasOtherRemainder(recurringGroupId)
+          ? { ...current.rules, isStatementRemainder: false }
+          : current.rules,
+    }));
+  }
 
   const parsedAmount = parseAmountInput(values.amount);
   const isValid =
@@ -98,7 +126,8 @@ export function ExpenseForm({
     !!values.categoryId &&
     Number.isFinite(parsedAmount) &&
     parsedAmount > 0 &&
-    (values.isRecurring || values.date !== null);
+    (values.isRecurring || values.date !== null) &&
+    (!showRecurringFields || rulesError === null);
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -136,16 +165,19 @@ export function ExpenseForm({
           amount={values.amount}
           onAmountChange={(amount) => setValues((current) => ({ ...current, amount }))}
           amountPlaceholder={t('expenses.form.amountPlaceholder')}
+          amountLabel={isRemainder ? t('recurringRules.statementTotal') : undefined}
           currency={values.currency}
           onCurrencyChange={(currency) => setValues((current) => ({ ...current, currency }))}
           defaultCurrency={defaultCurrency}
         />
       )}
 
-      <Select
+      <CategoryPicker
         label={t('common.category')}
         value={values.categoryId}
-        options={expenseCategories.map(categorySelectOption)}
+        options={expenseCategories}
+        allCategories={categories}
+        createTypes={['expense', 'both']}
         onChange={(categoryId) => setValues((current) => ({ ...current, categoryId }))}
       />
 
@@ -175,12 +207,20 @@ export function ExpenseForm({
         />
       )}
 
-      {values.isRecurring && !disableRecurringToggle && (
-        <RecurringGroupField
-          value={values.recurringGroupId}
-          onChange={(recurringGroupId) =>
-            setValues((current) => ({ ...current, recurringGroupId }))
+      {showRecurringFields && (
+        <RecurringGroupField value={values.recurringGroupId} onChange={handleGroupChange} />
+      )}
+
+      {showRecurringFields && (
+        <RecurringRulesFields
+          values={values.rules}
+          onChange={(patch) =>
+            setValues((current) => ({ ...current, rules: { ...current.rules, ...patch } }))
           }
+          isForeignCurrency={values.currency !== defaultCurrency}
+          hasGroup={!!values.recurringGroupId}
+          takenBy={takenBy}
+          error={rulesError}
         />
       )}
 
@@ -213,11 +253,13 @@ export function ExpenseForm({
         <Button
           label={t('common.cancel')}
           variant="secondary"
-          onPress={onCancel}
+          onPress={requestCancel}
           disabled={isSaving}
           style={styles.actionButton}
         />
       </View>
+
+      <DiscardChangesSheet {...sheetProps} />
     </View>
   );
 }

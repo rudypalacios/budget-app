@@ -241,7 +241,6 @@
     "notFoundBody": "Este gasto ya no existe.",
     "recurringSection": "Recurrentes",
     "noRecurring": "Aún no hay gastos recurrentes.",
-    "dueDay": "Día de vencimiento {{day}}",
     "oneTimeSection": "Únicos",
     "noOneTime": "No hay gastos únicos planificados.",
     "form": {
@@ -255,7 +254,31 @@
         "recurring": "Gasto recurrente",
         "paid": "Pagado"
       }
-    }
+    },
+    "stop": {
+      "message": "{{name}} ya tiene su gasto de este mes sin pagar. ¿Qué hacemos con él?",
+      "keepCurrent": "Mantener el de este mes",
+      "keepCurrentHint": "Lo sigues viendo y pagando en el Panel.",
+      "removeCurrent": "Quitar también el de este mes",
+      "removeCurrentHint": "Desaparece del Panel.",
+      "archived": "«{{name}}» archivado; ya no se generará más.",
+      "trashed": "«{{name}}» en la papelera; ya no se generará más.",
+      "keptCurrent": "El de este mes se conserva.",
+      "removedCurrent": "También se quitó el de este mes.",
+      "failed": "No se pudo guardar el cambio."
+    },
+    "recurringSectionTotal": "{{count}} · {{amount}} al mes",
+    "row": {
+      "dueOn": "Vence el día {{day}}",
+      "fixed": "Monto fijo",
+      "variable": "Monto variable",
+      "remainder": "Resto del estado de cuenta",
+      "lastPayment": "Último pago",
+      "paymentsLeft_one": "Queda {{count}} pago",
+      "paymentsLeft_other": "Quedan {{count}} pagos",
+      "endsIn": "Termina en {{month}}"
+    },
+    "markedPaid": "«{{name}}» marcado como pagado."
   },
   "income": {
     "title": "Ingresos",
@@ -382,7 +405,11 @@
     "form": {
       "namePlaceholder": "p. ej. Alquiler",
       "amountPlaceholder": "0.00",
-      "dueDayOfMonth": "Día de vencimiento del mes"
+      "dueDayOfMonth": "Día de vencimiento del mes",
+      "applyToCurrent": "Aplicar también al mes actual",
+      "applyToCurrentHint": "Monto, día y grupo. Sin marcar, el cambio empieza el próximo mes.",
+      "currentPaidNote": "El pago de este mes ya está hecho y no cambia.",
+      "currentSkippedNote": "Este mes está omitido; los cambios empiezan el próximo mes."
     },
     "recommendation": {
       "message": "Promedio 6 meses {{average}} vs presupuestado {{budgeted}}",
@@ -392,7 +419,13 @@
       "dismissed": "Se mantiene el presupuesto de {{name}}. Te avisaremos si el promedio se aleja más.",
       "undo": "Deshacer",
       "saveFailed": "No se pudo guardar el cambio. Intenta de nuevo."
-    }
+    },
+    "saved": {
+      "updated": "«{{name}}» actualizado.",
+      "updatedThisMonth": "«{{name}}» actualizado; también este mes.",
+      "updatedNextMonth": "«{{name}}» actualizado; el cambio empieza el próximo mes."
+    },
+    "saveFailed": "No se pudo guardar el cambio."
   },
   "recurringIncome": {
     "editTitle": "Editar ingreso recurrente",
@@ -835,6 +868,40 @@
       "activate": "Activar",
       "activateHint": "Sus gastos vuelven a verse agrupados",
       "deleteHint": "Ningún gasto lo usa. No se puede deshacer."
+    },
+    "applyToCurrent": "Aplicar también al mes actual",
+    "applyToCurrentHint": "Sin marcar, el cambio empieza el próximo mes.",
+    "assigned": {
+      "inGroup": "«{{name}}» ahora está en «{{group}}»",
+      "noGroup": "«{{name}}» quedó sin grupo",
+      "alsoThisMonth": ", también este mes.",
+      "startsNextMonth": "; el cambio empieza el próximo mes.",
+      "noLongerRemainder": "Dejó de ser lo que sobra del total."
+    }
+  },
+  "recurringRules": {
+    "fixedAmount": "Monto fijo",
+    "fixedAmountHint": "Se paga con un toque, sin confirmar el monto. Apágalo si cambia cada mes.",
+    "fixedAmountHintForeign": "Se paga con un toque; aun así se confirma lo cobrado en tu moneda por defecto.",
+    "statementRemainder": "Es lo que sobra del total",
+    "statementRemainderHint": "Se calcula al pagar el grupo: el total del estado de cuenta menos los demás gastos del grupo. Solo uno por grupo.",
+    "statementRemainderTaken": "Ya lo es «{{name}}».",
+    "statementTotal": "Total del estado de cuenta",
+    "end": {
+      "label": "Termina",
+      "never": "Nunca",
+      "count": "Después de N pagos",
+      "lastMonth": "En una fecha",
+      "countLabel": "Pagos que faltan",
+      "monthLabel": "Último mes",
+      "hint": "Al terminar se archiva solo y conserva el historial."
+    },
+    "errors": {
+      "countInvalid": "Escribe cuántos pagos faltan (1 o más).",
+      "endMonthInvalid": "Elige el último mes.",
+      "endBeforeStart": "El último mes no puede ser anterior a este.",
+      "remainderNeedsGroup": "“Es lo que sobra del total” necesita un grupo.",
+      "remainderTaken": "«{{name}}» ya es lo que sobra en este grupo."
     }
   }
 }

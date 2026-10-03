@@ -6,9 +6,11 @@ import { ScreenScroll } from '@/components/screen-scroll';
 import { useNetworkStatus } from '@/hooks/use-network-status';
 import { parseAmountInput } from '@/lib/currency-input';
 import { goBack } from '@/lib/navigation';
+import { endForNewDefinition } from '@/lib/recurring-expense-rules';
+import { resolveRemainder } from '@/lib/statement-remainder';
 import { getConfiguredRate } from '@/store/currencies';
 import { addExpense } from '@/store/expenses';
-import { addRecurringExpense } from '@/store/recurring-expenses';
+import { addRecurringExpense, useRecurringExpensesStore } from '@/store/recurring-expenses';
 import { generateExpenseInstancesForDefinition } from '@/store/recurring-generation';
 import { useSessionStore } from '@/store/session';
 import { useUserSettingsStore } from '@/store/user-settings';
@@ -29,6 +31,8 @@ export default function NewExpenseScreen() {
       const categoryId = values.categoryId;
       const amount = parseAmountInput(values.amount);
       const dueDay = Number(values.dueDay);
+      const { fixedAmount, isStatementRemainder } = values.rules;
+      const recurrenceEnd = endForNewDefinition(values.rules, startDate);
 
       const id = await addRecurringExpense({
         name: values.name,
@@ -39,6 +43,9 @@ export default function NewExpenseScreen() {
         dueDay,
         startDate,
         recurringGroupId: values.recurringGroupId,
+        fixedAmount,
+        isStatementRemainder,
+        recurrenceEnd,
       });
       // Generate this period's instance immediately rather than waiting for
       // the next catch-up scan (src/app/_layout.tsx runs one on launch,
@@ -58,10 +65,27 @@ export default function NewExpenseScreen() {
             name: values.name,
             currency,
             exchangeRateToDefault,
-            amount,
+            // For a remainder what was typed is the statement total; the
+            // instance's amount is what the group's other members leave.
+            amount: isStatementRemainder
+              ? resolveRemainder(
+                  {
+                    id,
+                    amount: 0,
+                    currency,
+                    exchangeRateToDefault,
+                    recurringGroupId: values.recurringGroupId,
+                    lifecycleState: 'active',
+                    statementTotal: amount,
+                  },
+                  useRecurringExpensesStore.getState().items,
+                  defaultCurrency,
+                ).amount
+              : amount,
             dueDay,
             startDate,
             recurringGroupId: values.recurringGroupId,
+            recurrenceEnd,
           },
           new Date(),
         );

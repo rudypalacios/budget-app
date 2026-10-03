@@ -12,6 +12,9 @@ export type ActionSheetItemProps = {
   onPress: () => void;
   tone?: 'default' | 'danger';
   disabled?: boolean;
+  // For a choice among several rows (rather than an action): highlights the
+  // chosen one and marks it with a ✓, also exposed to screen readers.
+  selected?: boolean;
 };
 
 // One action row inside an ActionSheet menu (ajustes-v2 prototype's `.act`):
@@ -25,6 +28,7 @@ export function ActionSheetItem({
   onPress,
   tone = 'default',
   disabled = false,
+  selected,
 }: ActionSheetItemProps) {
   const theme = useTheme();
   const color = tone === 'danger' ? theme.danger : undefined;
@@ -35,10 +39,10 @@ export function ActionSheetItem({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={description ? `${label}, ${description}` : label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, ...(selected !== undefined ? { selected } : {}) }}
       style={({ pressed }) => [
         styles.row,
-        pressed && { backgroundColor: theme.backgroundSelected },
+        (pressed || selected) && { backgroundColor: theme.backgroundSelected },
         disabled && styles.disabled,
       ]}
     >
@@ -49,6 +53,13 @@ export function ActionSheetItem({
         </ThemedText>
         {description !== undefined && <ThemedText type="caption">{description}</ThemedText>}
       </View>
+      {selected && (
+        <SymbolView
+          name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+          size={20}
+          tintColor={theme.tint}
+        />
+      )}
     </Pressable>
   );
 }

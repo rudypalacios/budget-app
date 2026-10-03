@@ -105,9 +105,20 @@ Rationale for moving rate entry here instead of inline on every transaction form
 | `remindersEnabled` | `boolean \| null` | `null` = inherit `users/{uid}.reminders.enabled` |
 | `reminderLeadDays` | `number \| null` | `null` = inherit global default |
 | `budgetRecommendation` | `object` | see §7 |
+| `recurringGroupId` | `string \| null` | see §11 |
+| `fixedAmount` | `boolean` (optional) | Gastos redesign. `true` = paid with one tap, no amount confirmation. Absent = `false`. Never `true` on a statement remainder |
+| `isStatementRemainder` | `boolean` (optional) | Gastos redesign. The group's "whatever is left" expense — see below. Absent = `false`. Needs a `recurringGroupId`; at most one per group (enforced by the forms, not by rules) |
+| `statementTotal` | `number \| null` (optional) | Gastos redesign. What the group's statement is expected to charge, in this definition's own `currency`. Set only on a statement remainder; `null` otherwise |
+| `recurrenceEnd` | `RecurrenceEnd \| null` (optional) | Gastos redesign. Absent/`null` = never ends. Same shape and rules as on `recurringIncomes` (below) |
 | `createdAt` / `updatedAt` | `Timestamp` | |
 
 **Indexed on:** `lifecycleState` (list active definitions needing generation), `categoryId`.
+
+**The four Gastos-redesign fields are absent on definitions created earlier.** Read them as `?? false` / `?? null` and write explicit values, never `undefined`. `firestore.rules` needed no change (`recurringExpenses` only validates the lifecycle state machine).
+
+**Statement remainder.** A group whose statement charges, say, Q 7,000 can hold expenses tracked on their own (subscriptions, Q 200) and one that is simply "everything else". The user types the statement total once (`statementTotal`); the remainder's amount is **derived** — `statementTotal` minus the group's other active members, all in the default currency, never below 0 (`src/lib/statement-remainder.ts`). So `amount` is stored as `0` and must never be read for it: use `resolveDefinitionAmount`. Generation resolves it when it writes each month's instance (the instance's `budgetedAmount` is then a snapshot like any other). A remainder is excluded from the 6-month recommendation (§9), since its amount isn't a budget the user set. Moving it to no group, or to a group that already has one, makes it an ordinary expense again, keeping the amount it last stood for.
+
+**Money rounding.** Amounts are rounded to the currency's own decimals (`src/lib/money.ts`, `CurrencyDefinition.decimals`) once, when stored; `amountInDefaultCurrency` is computed from the *full* exchange rate and rounded once. Exchange rates are never rounded.
 
 **Editing after future instances exist:** already-generated instances are left untouched (snapshot-at-generation model, §6). A definition edit (amount, `dueDay`, currency, etc.) only takes effect starting with the *next* generation cycle.
 
@@ -167,6 +178,8 @@ Both collections share this shape (expenses adds budget-specific fields):
 **Indexed on:** `(lifecycleState, date)` (active list + Archive/Trash views), `(recurringExpenseId, paid, date)` on `expenses` and `(recurringIncomeId, paid, date)` on `incomes` (rolling average + per-definition drill-down — the income variant isn't queried by anything yet, listed for consistency since `incomes` now carries `paid` too, see §6 v1.3), `(categoryId, date)` (budget-vs-actual, FR-6).
 
 **History/reports:** FR-7/FR-8 run as one query each against `expenses`/`incomes`, filtered by `lifecycleState == 'active'` and a `date` range; `kind` just tags display (icon/label). No separate merge step between one-time and recurring-instance records.
+
+**An open recurring instance can already carry an `amount`.** It is `null` until paid, but a user editing an open instance (`updateExpense`) — or applying a definition edit to this month ("also apply to this month", Gastos redesign, `applyChangeToOpenInstance`) — sets it to the amount now expected. `budgetedAmount` stays the original snapshot either way: `firestore.rules` locks it (FR-16), and readers fall back to it only while `amount` is still `null` (`getExpenseAmount`).
 
 ---
 
@@ -429,3 +442,5 @@ Steps that don't happen automatically from `firestore.rules` or app code deploys
   §12–§15). Reuses the FR-21 numbering from the abandoned design rather
   than incrementing past it, since nothing shipped under the old numbering.
 - **1.8 (2026-10-01):** Ingresos redesign (`.claude/design/pages/07-ingresos.md`). Added optional `fixedAmount` and `recurrenceEnd` to `recurringIncomes` (§5) and documented that they're absent on older definitions. No `firestore.rules` change and no migration.
+- **1.9 (2026-10-03):** Gastos redesign (`.claude/design/pages/06-gastos.md`), fases 1–2. Added optional `fixedAmount`, `isStatementRemainder`, `statementTotal` and `recurrenceEnd` to `recurringExpenses` (§5), absent on older definitions; documented the statement remainder's derived amount and the money-rounding rule. No `firestore.rules` change and no migration.
+- **1.10 (2026-10-03):** Gastos redesign, fases 3–4. No schema change. Documented that an open recurring instance may carry an `amount` (§6) and that a statement remainder's open instance is kept in step with its group by `syncOpenRemainderInstances`.

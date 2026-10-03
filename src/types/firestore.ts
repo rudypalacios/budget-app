@@ -106,6 +106,19 @@ export interface RecurringExpense extends TrashableLifecycle {
   // instance copies this verbatim at generation time (data-model.md §9) —
   // changing it does not retroactively relink already-generated instances.
   recurringGroupId: string | null;
+  // The four fields below arrived with the Gastos redesign; all optional
+  // because older definitions lack them (undefined, which Firestore refuses
+  // to write — always read them as `?? false` / `?? null`).
+  fixedAmount?: boolean; // true = paid with one tap, no amount confirmation
+  // The group's "whatever is left" expense: it has no amount of its own to
+  // type. `statementTotal` is what the group's statement is expected to
+  // charge, and the expense's amount is derived from it (statement total
+  // minus the group's other members, see src/lib/statement-remainder.ts) —
+  // `amount` is stored as 0 and never read for it. Only meaningful with a
+  // group, and at most one per group.
+  isStatementRemainder?: boolean;
+  statementTotal?: number | null; // in this definition's own currency
+  recurrenceEnd?: RecurrenceEnd | null; // null/absent = never ends
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

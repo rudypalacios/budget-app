@@ -6,14 +6,13 @@ import {
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
 import { newDocumentId } from '@/lib/document-id';
-import type { RecurrenceEndDates } from '@/lib/recurrence-end';
+import { toStoredRecurrenceEnd, type RecurrenceEndDates } from '@/lib/recurrence-end';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
 import { useUserSettingsStore } from './user-settings';
 import type {
   ArchivableState,
   CurrencyCode,
-  RecurrenceEnd,
   RecurringIncome,
   RecurringIncomeFrequency,
 } from '@/types/firestore';
@@ -37,15 +36,6 @@ export type NewRecurringIncomeInput = {
   fixedAmount?: boolean;
   recurrenceEnd?: RecurrenceEndDates | null;
 };
-
-// Dates in the form's own shape → the stored Timestamps (and null, never
-// undefined — Firestore refuses to write undefined).
-function toStoredRecurrenceEnd(end: RecurrenceEndDates | null | undefined): RecurrenceEnd | null {
-  if (!end) return null;
-  return end.type === 'lastMonth'
-    ? { type: 'lastMonth', lastMonth: toTimestamp(end.lastMonth) }
-    : { type: 'count', count: end.count, from: toTimestamp(end.from) };
-}
 
 // Local-first: returns the new definition's id at once and lets the write
 // confirm in the background, so saving works offline instead of waiting for

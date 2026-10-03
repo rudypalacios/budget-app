@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { AmountCurrencyField } from '@/components/amount-currency-field';
-import { CategoryCombobox } from '@/components/category-combobox';
+import { CategoryPicker } from '@/components/category-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -155,14 +155,14 @@ export function RecurringIncomeForm({
 
   return (
     <View style={styles.form}>
-      <Card style={[styles.card, styles.cardWithPicker]}>
+      <Card style={styles.card}>
         <TextField
           label={t('common.name')}
           value={values.name}
           onChangeText={(name) => update({ name })}
           placeholder={t('recurringIncome.form.namePlaceholder')}
         />
-        <CategoryCombobox
+        <CategoryPicker
           label={t('common.category')}
           value={values.categoryId}
           options={incomeCategories}
@@ -342,10 +342,6 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: Spacing.three,
-  },
-  // Holds the category picker, whose list floats over the cards below.
-  cardWithPicker: {
-    zIndex: 1,
   },
   field: {
     gap: Spacing.one,

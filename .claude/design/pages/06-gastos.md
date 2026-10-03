@@ -3,17 +3,26 @@
 > **Destinatario:** Claude Code, trabajando en el repo `rudypalacios/budget-app`.
 > **Ubicación de estos archivos:** `.claude/design/pages/06-gastos.md` (este documento).
 > **Prototipo de referencia:** `.claude/design/prototypes/gastos-v1.html`.
-> **Depende de:** `04-etapa-a-datos.md` (esquema) y `05-panel.md` §5 (reglas de negocio
-> compartidas, referenciadas aquí por ID — no las repite completas). Lee ambos primero.
+> **Reglas compartidas:** `05-panel.md` §5 (referenciadas por ID, no repetidas).
 >
-> Verificado contra `develop` en el commit `1334d21`.
+> **Decisiones del dueño (2026-10) — mandan sobre el prototipo y sobre versiones
+> anteriores de este documento.** §3 las recoge como reglas; §12 lista lo que se
+> descartó del prototipo.
+>
+> Verificado contra `develop` en el commit `e09b477` (incluye el PR #54).
 
 ---
 
 ## 0. Reglas de trabajo
 
-Idénticas a `05-panel.md` §0 — léelas ahí. Commits: `feat(expenses): … (Gastos
-redesign, fase N)`.
+Idénticas a `05-panel.md` §0. Commits: `feat(expenses): … (Gastos redesign, fase N)`.
+Una rama para todo el trabajo: `claude/budget-app-business-rules-b0al4b`. Cada fase
+cierra con `tsc`/lint/tests y **sin merge** (decide el dueño).
+
+**Sin "Etapa A".** `04-etapa-a-datos.md` no se aplica como bloque. Cada campo nuevo se
+introduce en la fase que lo necesita, como opcional, y se documenta en
+`docs/data-model.md` en esa misma fase. Sin cambios a `firestore.rules` salvo
+aprobación explícita.
 
 ---
 
@@ -21,67 +30,196 @@ redesign, fase N)`.
 
 Gastos (`src/app/(tabs)/expenses.tsx`) es la **casa de las reglas** de los gastos:
 define cómo se comporta un recurrente **de aquí en adelante** y administra los gastos
-únicos y los grupos como contenedores. Todo lo que el Panel deja de hacer (nombre,
-categoría, monto fijo, grupo por defecto, resto del estado de cuenta, fin,
-recordatorios, detener el recurrente, renombrar/eliminar grupos) ocurre aquí.
+únicos y los grupos como contenedores.
 
 **Dentro:** `src/app/(tabs)/expenses.tsx`, `src/components/recurring-definition-row-item.tsx`,
 `src/components/expense-form.tsx`, `src/components/recurring-expense-form.tsx`,
 `src/components/recurring-group-field.tsx`, `src/components/ui/group-picker-dialog.tsx`,
-`src/components/ui/group-name-dialog.tsx`, `src/components/budget-recommendation-badge.tsx`
-(verificar si ya tiene el look v9 de Presupuesto — si sí, no rehacer), i18n.
+`src/components/ui/group-name-dialog.tsx`, `src/components/category-combobox.tsx`
+(fase 6), `src/lib/money.ts` (nuevo), `src/lib/recurring-groups.ts`, i18n.
 
-**Fuera:** Ingresos (documento separado, `07-ingresos.md`), Panel (`05-panel.md`,
-salvo el punto de integración §6 de este documento), `firestore.rules` fuera de lo
-aprobado en Etapa A.
+**Fuera:** Ingresos (`07-ingresos.md`, salvo la hoja de categorías compartida, fase 6),
+Panel (`05-panel.md`, incluido el flujo de pagar un grupo con resto, §3.4).
 
 ---
 
-## 2. Estado actual verificado (`1334d21`)
+## 2. Estado actual verificado
 
-| Archivo | Qué hace hoy |
+| Pieza | Estado |
 |---|---|
-| `src/app/(tabs)/expenses.tsx` (375 líneas) | **Ya tiene agrupación completa** en ambas secciones ("Recurrentes" y "Una vez"): `groupRowsIntoSections`, `GroupPickerDialog`, `GroupHeaderRow`, un `renderGroupSections` compartido. Ya reusa `PaymentRowItem` para "Una vez" (incluye `formatCurrencyWithConversion`). **Esto es más de lo que el prototipo original asumía** — no reconstruyas la agrupación desde cero; este documento describe el **reskin visual y los campos de formulario nuevos** (Etapa A), no la mecánica de grupos, que ya existe y funciona. |
-| `src/components/recurring-definition-row-item.tsx` | Ya existe, ya usado en ambas pantallas (Panel y Gastos). Verifica su anatomía actual antes de "ampliarla" — puede que ya muestre buena parte de lo que la §2.3 de este documento pide. |
-| `src/components/budget-recommendation-badge.tsx` | Ya tiene el look v9 (Presupuesto lo actualizó y esto también afecta la vista de Expenses, según `CLAUDE.md`). **No la rediseñes de nuevo** — solo confirma que su render en esta pantalla coincide con §2.6. |
-| `src/store/recurring-groups.ts` | CRUD + ciclo de vida completo, ya con pantalla de administración (`src/app/recurring-groups/index.tsx`, del fix post-Stage-18). Renombrar/eliminar grupo **ya existe ahí** — verifica si ese flujo ya cumple §3.2/§3.5 de este documento o si falta ajustar solo el texto/anatomía visual. |
-| Campos nuevos de Etapa A (`fixedAmount`, `isStatementRemainder`, `recurrenceEnd`) | **No existen todavía.** Este documento asume que `04-etapa-a-datos.md` ya se implementó — si no, detente y haz esa fase primero. |
+| Agrupación completa en ambas secciones de `expenses.tsx` | Existe. No reconstruir. |
+| `RecurringDefinitionRowItem`, `BudgetRecommendationBadge` (look v9) | Existen. Ajustar anatomía, no rehacer. |
+| `RecurringGroupField` / `GroupPickerDialog` con "crear grupo nuevo" inline | Existen. Solo se añade la casilla "Aplicar al mes actual". |
+| `CategoryCombobox` con "Crear '…'" y `CategoryCreateSheet` | Existen (PR #54). Fase 6 cambia el contenedor. |
+| `src/store/toast.ts` (toasts con acción, apilados, 15 s) | Existe. |
+| `DiscardChangesSheet` | Solo lo usa el formulario de categorías. |
+| `fixedAmount`, `recurrenceEnd` | Existen solo en `RecurringIncome`. En gastos: nuevos. |
+| `statementTotal`, redondeo (`money.ts`) | No existen. Nuevos. |
 
 ---
 
-## 3. Delta frente a la pantalla actual
+## 3. Reglas de negocio (fuente de verdad)
 
-| Tema | Hoy | Rediseño |
-|---|---|---|
-| Lista | Ya con Recurrentes/Únicos + grupos | Se mantiene la estructura; ajustar anatomía de fila (§2.3/§2.4) y encabezados (`SectionHeader trailingText`) |
-| Monto fijo | No existe el campo | Interruptor en el formulario (Etapa A `fixedAmount`) |
-| Resto del estado de cuenta | No existe | Interruptor "Es lo que sobra del total" (solo con grupo), Etapa A `isStatementRemainder` |
-| Fin de recurrencia | No existe | Select "Termina" (Nunca/N pagos/fecha), Etapa A `recurrenceEnd` |
-| "Aplicar también al mes actual" | No existe | Casilla en edición (RN-PAN-A4) |
-| Menú ⋮ de fila | Ya en `ActionSheet`/`OverflowMenu` (verificar cuál) | Editar / Grupo… / Archivar / Eliminar, con descripciones (§3.1) |
-| Formulario | Pantalla propia (`/expenses/new`, `/recurring-expenses/…`) | Se mantiene como pantalla propia (no hoja) — agrega los campos nuevos |
+### 3.1 Tipos
+- **Recurrente:** definición que genera un gasto por mes.
+- **Único:** nombre, categoría, monto, moneda, fecha, grupo, pagado/pendiente.
+- El tipo solo se elige al crear.
+
+### 3.2 Moneda y redondeo
+- La moneda se elige entre las **configuradas** (default + secundarias, Ajustes →
+  Monedas). Nada hardcodeado.
+- Si la moneda no es la default, se muestra el equivalente **en la moneda por defecto**
+  (`≈ {símbolo} x`), no atado a Q.
+- Tasa: default → 1; misma moneda ya configurada en el registro → se conserva la del
+  registro; moneda nueva → tasa configurada en Ajustes.
+- **Redondeo** (`src/lib/money.ts`, con tests):
+  - `roundMoney(valor, moneda)`: redondea a los decimales de la moneda (2 por defecto,
+    0 en CLP; campo `decimals` en `SUPPORTED_CURRENCIES`), mitades hacia fuera de cero.
+    **No** usar `toFixed` para valores guardados (devuelve string y redondea mal
+    empates como 1.005).
+  - La tasa se guarda **completa**, sin redondear: no hay `roundRate` (YAGNI).
+  - Los inputs de monto se escriben libres (`7.231567489`) y se redondean **al guardar**
+    (queda `7.23`).
+  - Los derivados (`amountInDefaultCurrency = monto × tasa`) se calculan con la tasa
+    completa y se redondean **una sola vez, al final** de la operación.
+  - Mostrar dinero siempre con los decimales de la moneda (`formatCurrency`).
+  - Esta fase lo aplica solo a Gastos; la estandarización global es posterior.
+
+### 3.3 Monto fijo, variable y resto
+| Tipo | Etiqueta | Monto en lista | Pago |
+|---|---|---|---|
+| Fijo (`fixedAmount`) | "Monto fijo" | exacto | un toque, sin confirmar el monto |
+| Variable | "Monto variable" | `≈` | se confirma el monto |
+| **Resto** (`isStatementRemainder`) | "Resto del estado de cuenta" | `≈`, derivado | se calcula al pagar el grupo |
+
+- Fijo con moneda extranjera: se paga con un toque, pero se confirma lo cobrado en la
+  moneda por defecto.
+- Un gasto único nunca es fijo ni resto.
+
+### 3.4 Resto del estado de cuenta (`statementTotal`)
+Ejemplo: tarjeta que cobra Q 7,000; Netflix 150 + Disney+ 50 se validan aparte; todo lo
+demás es el resto.
+
+- El resto solo existe si el gasto tiene grupo. **Solo uno por grupo.** Si otro
+  miembro ya lo es, el interruptor queda deshabilitado con nota ("Ya lo es «X»").
+- **Lo que el usuario escribe es el total esperado del estado de cuenta**
+  (`statementTotal`), no el monto del resto. En el formulario, el campo de monto del
+  resto se rotula "Total del estado de cuenta".
+- **El monto del resto es derivado:** `resto = statementTotal − suma de los demás
+  miembros activos del grupo`, todo en moneda por defecto (`amountInDefaultCurrency`),
+  redondeado una vez al final. Si cambia un miembro, el resto se ajusta solo.
+- **Nunca negativo:** si los demás superan el total, el resto es 0 y se muestra el aviso
+  "Los gastos del grupo superan el total esperado". No bloquea guardar (puede ocurrir
+  por editar otro miembro).
+- **Lista:** la fila del resto muestra `≈ monto derivado`. La cabecera del grupo muestra
+  el **total esperado** (`statementTotal`), no la suma de las filas, y se rotula como
+  estimado (`≈`).
+- **Instancia mensual:** nace con el monto derivado (no con 0), para que "left to pay"
+  de su categoría cuente bien antes de pagar.
+- **Al pagar el grupo (Panel, fuera de esta pantalla):** el total del estado de cuenta se
+  rellena con `statementTotal`; el usuario lo corrige con el real; resto real =
+  `real − suma de los demás`. Si el real es menor que la suma de los demás, se avisa
+  en ese campo y no se deja guardar.
+- El resto queda **excluido** de la recomendación de promedio de 6 meses (su monto es
+  derivado).
+- Si un gasto que era resto pasa a "sin grupo", o a un grupo que ya tiene resto, deja
+  de serlo: " Dejó de ser lo que sobra del total." (RN-PAN-D12).
+- No se persiste un `amount` escrito para el resto; el campo `amount` de la definición
+  se trata como derivado al leer.
+
+### 3.5 Vencimiento
+- Recurrente: día del mes, entero 1–31; si el mes no tiene ese día, el último.
+- Único: fecha **libre** (sin rango).
+
+### 3.6 Fin de recurrencia (`recurrenceEnd`)
+- Nunca / Después de N pagos (N ≥ 1, entero) / En una fecha (último mes, cualquier mes
+  futuro).
+- Lista, línea 3: `Quedan N pagos` / `Último pago` (N = 1) / `Termina el {fecha}`;
+  derivado del calendario, igual que en Ingresos (`src/lib/recurrence-end.ts`).
+- Al terminar se archiva solo y conserva el historial.
+
+### 3.7 Recordatorio (solo recurrentes)
+Usar el ajuste general (`null`) / Sí / No. Con Sí: "Días antes", entero 1–14. Campos
+base `remindersEnabled`/`reminderLeadDays` ya existen.
+
+### 3.8 Inicio (solo al crear)
+"Este mes" genera la instancia ahora ("ya aparece este mes"); "El próximo mes" no
+("aparecerá el próximo mes").
+
+### 3.9 Editar un recurrente: ¿aplica a este mes? (feature nueva)
+- Instancia del mes sin pagar ni omitir → casilla **"Aplicar también al mes actual"**,
+  desmarcada. Cubre monto, día y grupo. Sin marcar, el cambio empieza el próximo mes.
+- Instancia pagada → sin casilla; nota "El pago de este mes ya está hecho y no cambia."
+- Instancia omitida → sin casilla; nota "Este mes está omitido; los cambios empiezan el
+  próximo mes."
+- Un cambio de moneda o frecuencia siempre empieza con el próximo pago (igual que
+  Ingresos).
+- Mensajes de guardado:
+  - Cambió monto, moneda, día o grupo → `; también este mes.` / `; el cambio empieza
+    el próximo mes.`
+  - No cambió ninguno → solo `.`
+
+### 3.10 Archivar y eliminar un gasto (feature nueva)
+- Archivar: deja de generarse y conserva el historial. Eliminar: igual, pero va a la
+  papelera y se puede restaurar. **Nunca se borra el historial de pagos.**
+- Único, o recurrente sin instancia abierta → directo, con toast con acción.
+- Recurrente con instancia del mes sin pagar ni omitir → hoja "{nombre} ya tiene su
+  gasto de este mes sin pagar. ¿Qué hacemos con él?":
+  - "Mantener el de este mes" (por defecto): se sigue viendo y pagando en el Panel.
+  - "Quitar también el de este mes": desaparece del Panel.
+
+### 3.11 Grupos
+- Contenedor sin monto propio; acepta recurrentes y únicos.
+- Cada sección: primero las filas sin grupo; luego una tarjeta por grupo con miembros en
+  esa sección. Grupos vacíos no se muestran. Orden de filas: por día/fecha.
+- Cabecera: nombre, "N gasto(s)", total en moneda por defecto, expandir/colapsar, ⋮.
+  Con resto, el total es el esperado (§3.4).
+- **Asignar grupo** ("Grupo…"): "Sin grupo" + grupos activos (✓ en el actual) + campo
+  "Nuevo grupo" con "Crear y usar" (ya existe). Elegir aplica de inmediato. En
+  recurrentes con instancia abierta, casilla "Aplicar también al mes actual".
+- **Renombrar:** nombre obligatorio; cambia en todos lados.
+- **Eliminar vs. archivar** (D-AJU-6):
+  - Grupo **con miembros en cualquier estado** (activo, archivado, en papelera sin
+    purgar) → **no se puede eliminar, solo archivar**. En el menú, "Eliminar grupo"
+    aparece **deshabilitado con una nota** que explica por qué ("Tiene gastos; para no
+    dejar pagos huérfanos, solo se puede archivar"). "Archivar" disponible.
+  - Grupo **sin ningún miembro** → se puede eliminar.
+  - Los grupos nunca pasan por la papelera. Misma regla que `canDeleteCategory`.
+  - El prototipo (eliminar → papelera con miembros sueltos) **se descarta**.
+
+### 3.12 Recomendación de presupuesto (solo recurrentes, no resto)
+- Aparece con promedio de 6 meses cuando `|promedio − presupuestado| / presupuestado >
+  10 %` **y** `|promedio − presupuestado| > 20` (moneda por defecto). Valores y tests
+  de `budget-recommendation.ts` (`ROLLING_AVERAGE_DRIFT_*`); no reimplementar.
+- "Actualizar presupuesto": el monto pasa al promedio (redondeo con `roundMoney`) y rige
+  desde el próximo mes. "Mantener actual": descarta (`dismissBudgetRecommendation`).
+
+### 3.13 Avisos y salir con cambios
+- Toda acción reversible se avisa con **toast con acción** (`src/store/toast.ts`):
+  Deshacer y cerrar, apilados, 15 s cada uno, se cierran al cambiar de página. Esto
+  reemplaza los 8 s del prototipo.
+- Salir de un formulario con cambios sin guardar → `DiscardChangesSheet` (feature
+  nueva en los formularios de gasto).
+
+### 3.14 Categoría
+Hoja con buscador arriba y lista debajo que sube con el teclado (el teclado no tapa las
+opciones), con "Crear '…'" inline (`CategoryCreateSheet`). Estándar compartido con
+Ingresos (fase 6). Android sin verificar → Known Issues.
 
 ---
 
 ## 4. Lista
 
 ### 4.1 Encabezado
-
-Título "Gastos" + FAB existente (mismo patrón que hoy) para "+ Nuevo".
+Título "Gastos" + FAB existente para "+ Nuevo".
 
 ### 4.2 Secciones
-
 | Sección | Encabezado (`trailingText`) | Vacío |
 |---|---|---|
-| **Recurrentes** | `N · Q x al mes` (Σ del equivalente en Q de definiciones activas — RN-PAN-F8) | "Todavía no tienes gastos recurrentes." |
+| **Recurrentes** | `N · {default} x al mes` (Σ equivalente en moneda por defecto de definiciones activas) | "Todavía no tienes gastos recurrentes." |
 | **Únicos** | `N` | "No tienes gastos únicos." |
 
-Dentro de cada sección: primero una tarjeta con los gastos sin grupo, luego una tarjeta
-por grupo con miembros de esa sección (ya construido — verificar visualmente, no
-reconstruir).
-
 ### 4.3 Fila de definición recurrente
-
 Toda la fila (excepto el kebab) abre el formulario de edición.
 
 ```
@@ -93,45 +231,35 @@ Suscripciones · Quedan 8 pagos
 | Línea | Regla |
 |---|---|
 | 1 | Nombre (varias líneas si hace falta) |
-| 2 | `Vence el día D · ` + uno de: **"Resto del estado de cuenta"** (si `isStatementRemainder`), **"Monto fijo"** (si `fixedAmount`), **"Monto variable"** |
-| 3 | `Categoría` + ` · Quedan N pagos` / ` · Último pago` si tiene `recurrenceEnd` (derivado — ver `04-etapa-a-datos.md` §3) |
-| Monto | `≈` si es variable o resto; nativo; extranjera → línea 2 `≈ Q x` |
+| 2 | `Vence el día D · ` + **"Resto del estado de cuenta"** / **"Monto fijo"** / **"Monto variable"** |
+| 3 | `Categoría` + ` · Quedan N pagos` / ` · Último pago` / ` · Termina el {fecha}` |
+| Monto | `≈` si es variable o resto; moneda del registro; si es extranjera, debajo `≈ {equivalente en moneda por defecto}` |
+
+La fila del resto muestra el monto derivado (§3.4).
 
 ### 4.4 Fila de gasto único
-
 ```
 Orange Host                                    $ 13.88        [⋮]
 Pendiente · vence 4 sep                        ≈ Q 107.85
 Programación
 ```
-
-Línea 2: `Pagado|Pendiente · vence {día mes}`. Sin `≈` en línea 1 (monto exacto).
+Línea 2: `Pagado|Pendiente · vence {día mes}`. Sin `≈` en línea 1.
 
 ### 4.5 Tarjeta de grupo
+Cabecera con ícono, nombre, "N gasto(s)", total (§3.11), chevron y ⋮ del grupo
+(hermano del botón de expandir). Miembros por día/fecha.
 
-Ya construida (verifica anatomía): cabecera con ícono, nombre, "N gasto(s)", total Q de
-esa sección, chevron, ⋮ del grupo (hermano del botón de expandir). Miembros ordenados
-por día/fecha.
-
-### 4.6 Chip de recomendación de presupuesto
-
+### 4.6 Chip de recomendación
 ```
-Promedio 6 meses Q 112.00 vs presupuestado Q 85.00
+Promedio 6 meses {monto} vs presupuestado {monto}
 [ Actualizar presupuesto ]  [ Mantener actual ]
 ```
-
-Ya existe el motor (`budgetRecommendation.status`) y el badge con look v9 — **no
-reimplementar los umbrales** (10 %/Q20 viven en `budget-recommendation.ts`). Verifica
-solo que se muestre igual aquí que en Presupuesto. "Actualizar presupuesto" cambia
-`amount` de la definición desde el próximo mes; "Mantener actual" descarta
-(`dismissBudgetRecommendation`).
 
 ---
 
 ## 5. Menús ⋮
 
-### 5.1 De una fila (definición o único)
-
+### 5.1 De una fila
 | Opción | Descripción (recurrente / único) |
 |---|---|
 | **Editar** | "Monto, día, grupo, recordatorios…" / "Nombre, monto, fecha y grupo" |
@@ -141,101 +269,77 @@ solo que se muestre igual aquí que en Presupuesto. "Actualizar presupuesto" cam
 | **Eliminar** (peligro) | "Deja de generarse y va a la papelera" / "Va a la papelera y se puede restaurar" |
 
 ### 5.2 De un grupo
-
 | Opción | Descripción |
 |---|---|
 | **Renombrar** | "El nombre cambia en todos lados" |
+| **Archivar** | "Lo oculta y conserva sus gastos y su historial" |
 | *(separador)* | |
-| **Eliminar grupo** (peligro) | "Los gastos quedan sin grupo; se puede restaurar" |
+| **Eliminar grupo** (peligro) | Solo si no tiene miembros. Con miembros: deshabilitado, con nota (§3.11) |
 
-Verifica si esto ya existe (vía `src/app/recurring-groups/index.tsx`) antes de
-reconstruirlo aquí — puede que solo falte enlazar el mismo flujo desde el ⋮ de la
-tarjeta de grupo en esta lista.
+Verificar antes si `src/app/recurring-groups/index.tsx` ya cubre el flujo y solo falta
+enlazarlo desde el ⋮ de la tarjeta.
 
-### 5.3 Hoja "Grupo…" (asignar grupo por defecto)
+### 5.3 Hoja "Grupo…"
+Ver §3.11. Mensaje: `«X» ahora está en «G»` / `«X» quedó sin grupo` + (recurrentes)
+`, también este mes.` / `; el cambio empieza el próximo mes.` + (si dejó de ser resto)
+` Dejó de ser lo que sobra del total.`
 
-Lista: "Sin grupo" + cada grupo activo (✓ en el actual); separador; campo "Nuevo grupo";
-para recurrentes con instancia de este mes sin pagar/omitir, casilla **"Aplicar también
-al mes actual"** (RN-PAN-A4, desmarcada); botón "Crear y usar" / cancelar.
+### 5.4 Archivar / Eliminar un gasto
+Ver §3.10.
 
-Elegir aplica de inmediato y cierra. Mensaje: `«X» ahora está en «G»` / `«X» quedó sin
-grupo` + para recurrentes: `, también este mes.` o `; el cambio empieza el próximo
-mes.`; si era resto y deja de serlo (RN-PAN-D12): ` Dejó de ser lo que sobra del
-total.`
-
-### 5.4 Archivar / Eliminar (RN-PAN-E2…E4)
-
-- **Único, o recurrente con instancia de este mes ya pagada/omitida:** directo, aviso
-  con [Deshacer] (8 s).
-- **Recurrente con instancia sin pagar/omitir:** hoja *"{nombre} ya tiene su gasto de
-  este mes sin pagar. ¿Qué hacemos con él?"* — "Mantener el de este mes" (por defecto) /
-  "Quitar también el de este mes".
-- Nunca se borra historial de pagos (RN-PAN-E3).
-
-### 5.5 Eliminar grupo
-
-Hoja: *"Sus N gasto(s) queda(n) sin grupo, tanto recurrentes como únicos. Ninguno se
-borra. Si restauras el grupo, vuelven a él."* Efecto: grupo a papelera; miembros sin
-grupo (RN-PAN-D10); aviso con [Deshacer].
+### 5.5 Archivar un grupo
+Hoja: "Sus N gasto(s) conservan su historial. El grupo se oculta de la lista." Efecto:
+grupo a archivado; toast con Deshacer. Los miembros conservan su `recurringGroupId`
+(al restaurar el grupo, vuelven a verse agrupados).
 
 ---
 
 ## 6. Formulario (crear / editar)
 
-Pantalla propia (no hoja) con encabezado, botón "Volver", barra fija inferior con
-Cancelar y Crear/Guardar cambios.
+Pantalla propia (no hoja), con "Volver" y barra fija inferior (Cancelar / Crear o
+Guardar cambios).
 
 ### 6.1 Campos y visibilidad
-
 | Orden | Campo | Recurrente | Único | Detalle |
 |:-:|---|:-:|:-:|---|
-| 0 | Tipo (Recurrente/Único) | solo creación | | |
+| 0 | Tipo | solo creación | | |
 | 1 | Nombre | ✓ | ✓ | Obligatorio |
-| 2 | Categoría | ✓ | ✓ | Obligatoria |
-| 3 | Monto presupuestado/Monto + Moneda | ✓ | ✓ | > 0; línea "≈ Q x" si moneda ≠ default |
-| 4a | Vence el día del mes | ✓ | – | 1–31; "si el mes no tiene ese día, se usa el último" |
-| 4b | Vence (fecha) | – | ✓ | |
-| 5 | **Monto fijo** (interruptor, Etapa A `fixedAmount`) | ✓ | – | "Se paga con un toque, sin confirmar el monto..." |
-| 6 | **Grupo** (abre §5.3) | ✓ | ✓ | Muestra nombre o "Sin grupo" |
-| 7 | **Es lo que sobra del total** (Etapa A `isStatementRemainder`, solo si hay grupo) | ✓ | – | Deshabilitado si otro miembro ya lo es, con nota |
-| 8 | **Termina** (Etapa A `recurrenceEnd`: Nunca/N pagos/fecha) | ✓ | – | "Al terminar se archiva solo y conserva el historial" |
-| 9 | Recordatorio (usar ajuste general/sí/no + días) | ✓ | – | Ya existe el campo base (`remindersEnabled`/`reminderLeadDays`) — solo confirma que el formulario ya lo expone bien |
-| 10 | Empieza (Este mes/El próximo) | solo creación | – | |
-| 11 | **Aplicar también al mes actual** (RN-PAN-A4/A5) | solo edición, si aplica | – | Nota si pagada/omitida en vez de casilla |
+| 2 | Categoría | ✓ | ✓ | Obligatoria (§3.14) |
+| 3 | Monto presupuestado / Monto + Moneda | ✓ | ✓ | > 0; monedas configuradas; equivalente en moneda por defecto. **Con "resto" activo el campo pasa a "Total del estado de cuenta"** |
+| 4a | Vence el día del mes | ✓ | – | 1–31 |
+| 4b | Vence (fecha) | – | ✓ | Libre |
+| 5 | **Monto fijo** (`fixedAmount`) | ✓ | – | No aplica si es resto |
+| 6 | **Grupo** | ✓ | ✓ | Muestra nombre o "Sin grupo" |
+| 7 | **Es lo que sobra del total** (`isStatementRemainder`) | ✓ | – | Solo con grupo; deshabilitado si otro miembro ya lo es |
+| 8 | **Termina** (`recurrenceEnd`) | ✓ | – | |
+| 9 | Recordatorio | ✓ | – | |
+| 10 | Empieza | solo creación | – | |
+| 11 | **Aplicar también al mes actual** | solo edición, si aplica | – | Nota si pagada/omitida |
 
-### 6.2 Validación (orden)
-
+### 6.2 Validación (orden; se muestra un solo error)
 1. Nombre vacío → "Escribe un nombre."
 2. Categoría vacía → "Escribe una categoría."
-3. Monto ≤ 0 → "Escribe un monto mayor que 0."
+3. Monto ≤ 0 → "Escribe un monto mayor que 0." (con resto: "Escribe el total del
+   estado de cuenta.")
 4. (rec.) día fuera de 1–31 → "El día de vencimiento debe estar entre 1 y 31."
 5. (rec.) "N pagos" con N < 1 → "Escribe cuántos pagos faltan (1 o más)."
-6. (rec.) fecha de fin inválida → mensaje de fecha inválida (cualquier mes futuro, sin
-   el rango sep–oct del prototipo).
+6. (rec.) fecha de fin inválida → mensaje de fecha inválida.
 7. (rec.) recordatorio "Sí" con días fuera de 1–14 → "Los días de aviso van de 1 a 14."
 8. (rec.) resto sin grupo → "“Es lo que sobra del total” necesita un grupo."
 9. (rec.) resto y otro miembro ya lo es → "«{otro}» ya es lo que sobra en este grupo."
 10. (único) fecha inválida → mensaje de fecha inválida.
 
 ### 6.3 Guardar
-
-- Tasa: default → 1; misma moneda ya configurada → conserva la tasa del registro; nueva
-  moneda → tasa configurada en Ajustes/Monedas.
-- Edición de recurrente con casilla marcada y aplicable →
-  `applyDefinitionChangeToCurrentInstances` (`04-etapa-a-datos.md` §5).
-- Mensaje: recurrente → `«X» actualizado` + `; también este mes.` / `; el cambio
-  empieza el próximo mes.` (si cambió monto/moneda/día/grupo) o solo `.` (RN-PAN-A8).
-  Único → `«X» actualizado.` Creación: `«X» creado` + rec.: `; ya aparece este mes.` /
-  `; aparecerá el próximo mes.`
+- Montos con `roundMoney` al guardar; tasa completa (§3.2).
+- Edición de recurrente con casilla marcada y aplicable → aplicar el cambio a la
+  instancia abierta de este mes (operación nueva, fase 3).
+- Mensajes: ver §3.9. Creación: `«X» creado` + rec.: `; ya aparece este mes.` /
+  `; aparecerá el próximo mes.` Único: `«X» actualizado.` / `«X» creado.`
 - Tras guardar: vuelve a la lista, o al **Panel** si se llegó desde "Editar
   recurrente…" (§7).
 
 ### 6.4 Salir con cambios
-
-Reusa el patrón de `DiscardChangesSheet` (ya construido en Ajustes fase 2a sobre
-`ActionSheet`) en vez de construir uno nuevo — verifica si ya se extendió a los
-formularios de gasto o si sigue pendiente (`CLAUDE.md`, Known Issues: "Expense/Income/
-recurring forms don't use it yet").
+`DiscardChangesSheet` (§3.13).
 
 ---
 
@@ -243,23 +347,22 @@ recurring forms don't use it yet").
 
 El Panel abre este formulario con "Editar recurrente…", llevando el id de la definición
 y un indicador de origen ("panel"), para regresar al Panel al guardar/cancelar (ver
-`05-panel.md` §11/P5 — confirma primero si ya existe un patrón de "origen"/"volver" en
-el router antes de construir uno).
+`05-panel.md` §11/P5; confirmar primero si ya existe un patrón de origen/volver).
+El flujo de **pagar un grupo con resto** (§3.4) vive en el Panel.
 
 ---
 
-## 8. Preguntas que debes hacerme **antes** de la fase 1
+## 8. Plan por fases (aprobado)
 
-**P1.** Confirma en tu plan el estado real de `recurring-definition-row-item.tsx`,
-`budget-recommendation-badge.tsx` y el flujo de renombrar/eliminar grupo
-(`src/app/recurring-groups/index.tsx`) — dime qué de este documento ya está construido.
-
-**P2.** ¿El formulario de gasto/recurrente ya usa `DiscardChangesSheet` o sigue
-pendiente? Repórtalo como hallazgo antes de tocar el flujo de salida con cambios.
-
-**P3.** Verifica `applyDefinitionChangeToCurrentInstances` — es una operación nueva de
-Etapa A (`04-etapa-a-datos.md` §5); confirma que esa fase ya la implementó antes de
-depender de ella aquí.
+1. `src/lib/money.ts` (`roundMoney`) con tests; aplicado a Gastos al guardar.
+2. Campos nuevos en `RecurringExpense` (`fixedAmount`, `isStatementRemainder`,
+   `statementTotal`, `recurrenceEnd`), todos opcionales; cálculo derivado del resto en
+   `src/lib/recurring-groups.ts` con tests; `docs/data-model.md`; formulario recurrente.
+3. "Aplicar al mes actual" + hoja de qué hacer con la instancia abierta.
+4. Lista y filas (anatomía, moneda por defecto, fila y total del resto) + reglas de
+   grupos (archivar vs eliminar).
+5. Toasts con acción y `DiscardChangesSheet` en formularios de gasto.
+6. Hoja de categorías (Ingresos y Gastos).
 
 ---
 
@@ -282,7 +385,18 @@ Dudas abiertas: <lista o "ninguna">
 Objetivos ≥ 44 px, cada campo con `label` asociado, interruptores con `role="switch"`,
 hojas con las mismas reglas de foco que `05-panel.md` §9.3, reflow a 150 % sin truncar.
 
-## 11. Simplificaciones del prototipo (no replicar)
+## 11. Rutas web
 
-Fechas en rango sep–oct 2026, tasa fija 7.75, el "resto" y el "fin" en memoria con la
-forma del prototipo (no la de Etapa A), sin FAB ni barra de pestañas en el HTML.
+Si una fase añade, renombra o quita una pantalla bajo `src/app`, actualizar `WEB_ROUTES`
+en `src/test/web-routes.test.ts` (ver CLAUDE.md). Toda salida de pantalla usa
+`goBack(fallbackHref)`.
+
+## 12. Simplificaciones del prototipo (no replicar)
+
+- Fechas limitadas a sep–oct 2026 → en la app la fecha es libre.
+- Tasa fija 7.75 y monedas solo GTQ/USD → tasa y monedas vienen de Ajustes.
+- Categoría como `<input list>` nativo → hoja con buscador (§3.14).
+- Eliminar grupo → papelera con miembros sueltos → se archiva si tiene miembros (§3.11).
+- Avisos de 8 s → toasts con acción de 15 s (§3.13).
+- "Resto" como monto escrito del propio gasto → total esperado + monto derivado (§3.4).
+- Estado en memoria y sin FAB ni barra de pestañas en el HTML.

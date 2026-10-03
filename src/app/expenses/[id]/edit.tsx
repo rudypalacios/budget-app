@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { parseAmountInput } from '@/lib/currency-input';
 import { getExpenseAmount } from '@/lib/payments-dashboard';
 import { goBack } from '@/lib/navigation';
+import { BLANK_RECURRING_RULES } from '@/lib/recurring-expense-rules';
 import { setExpensePaid, toTimestamp, updateExpense, useExpensesStore } from '@/store/expenses';
 
 export default function EditExpenseScreen() {
@@ -54,6 +55,8 @@ export default function EditExpenseScreen() {
     // screen's disableRecurringToggle always hides it. Kept accurate anyway
     // rather than hardcoding null, in case a future edit-path change needs it.
     recurringGroupId: expense.recurringGroupId,
+    // A single expense has no recurrence rules to edit.
+    rules: BLANK_RECURRING_RULES,
   };
 
   return (

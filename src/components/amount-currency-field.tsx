@@ -17,6 +17,8 @@ export type AmountCurrencyFieldProps = {
   currency: CurrencyCode;
   onCurrencyChange: (currency: CurrencyCode) => void;
   defaultCurrency: CurrencyCode;
+  // Overrides the "Amount" label — e.g. "Statement total" for a remainder.
+  amountLabel?: string;
 };
 
 const CURRENCY_LABEL_BY_CODE: Record<string, string> = Object.fromEntries(
@@ -43,6 +45,7 @@ export function AmountCurrencyField({
   currency,
   onCurrencyChange,
   defaultCurrency,
+  amountLabel,
 }: AmountCurrencyFieldProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -78,7 +81,7 @@ export function AmountCurrencyField({
     <View style={[styles.row, isNarrow && styles.rowNarrow]}>
       <View style={styles.amountField}>
         <TextField
-          label={t('common.amount')}
+          label={amountLabel ?? t('common.amount')}
           value={amount}
           onChangeText={(text) => onAmountChange(sanitizeAmountInput(text))}
           keyboardType="decimal-pad"
