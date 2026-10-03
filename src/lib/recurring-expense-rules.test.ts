@@ -3,6 +3,7 @@ import {
   endForEditedDefinition,
   endForNewDefinition,
   rulesFromDefinition,
+  summarizeRecurrenceEnd,
   validateRecurringRules,
   type RecurringRulesValues,
 } from './recurring-expense-rules';
@@ -152,5 +153,34 @@ describe('endForEditedDefinition', () => {
 
   it('clears the end when switched to never', () => {
     expect(endForEditedDefinition(BLANK_RECURRING_RULES, stored, '3', NOW)).toBeNull();
+  });
+});
+
+describe('summarizeRecurrenceEnd', () => {
+  const base = { dueDay: 25, startDate: ts(new Date(2026, 5, 1)) };
+
+  it('is null when it never ends', () => {
+    expect(summarizeRecurrenceEnd({ ...base, recurrenceEnd: null }, NOW)).toBeNull();
+    expect(summarizeRecurrenceEnd(base, NOW)).toBeNull();
+  });
+
+  it('names the last month of a date-limited expense', () => {
+    const lastMonth = new Date(2026, 11, 1);
+
+    expect(
+      summarizeRecurrenceEnd(
+        { ...base, recurrenceEnd: { type: 'lastMonth', lastMonth: ts(lastMonth) } },
+        NOW,
+      ),
+    ).toEqual({ type: 'lastMonth', month: lastMonth });
+  });
+
+  it('counts the payments left of a count-limited expense', () => {
+    const end = { type: 'count' as const, count: 8, from: ts(new Date(2026, 5, 1)) };
+
+    expect(summarizeRecurrenceEnd({ ...base, recurrenceEnd: end }, NOW)).toEqual({
+      type: 'paymentsLeft',
+      count: 3,
+    });
   });
 });

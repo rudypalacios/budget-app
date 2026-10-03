@@ -241,7 +241,6 @@
     "notFoundBody": "Este gasto ya no existe.",
     "recurringSection": "Recurrentes",
     "noRecurring": "Aún no hay gastos recurrentes.",
-    "dueDay": "Día de vencimiento {{day}}",
     "oneTimeSection": "Únicos",
     "noOneTime": "No hay gastos únicos planificados.",
     "form": {
@@ -267,6 +266,17 @@
       "keptCurrent": "El de este mes se conserva.",
       "removedCurrent": "También se quitó el de este mes.",
       "failed": "No se pudo guardar el cambio."
+    },
+    "recurringSectionTotal": "{{count}} · {{amount}} al mes",
+    "row": {
+      "dueOn": "Vence el día {{day}}",
+      "fixed": "Monto fijo",
+      "variable": "Monto variable",
+      "remainder": "Resto del estado de cuenta",
+      "lastPayment": "Último pago",
+      "paymentsLeft_one": "Queda {{count}} pago",
+      "paymentsLeft_other": "Quedan {{count}} pagos",
+      "endsIn": "Termina en {{month}}"
     }
   },
   "income": {

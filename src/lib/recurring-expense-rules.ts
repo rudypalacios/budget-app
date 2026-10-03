@@ -121,3 +121,17 @@ export function endForEditedDefinition(
   const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   return buildRecurrenceEnd(values, countStartFor('monthly', nextMonth));
 }
+
+// What a recurring expense's row says about its end: the month it stops, or
+// how many payments are left (1 = the last one). Null when it never ends.
+export type EndSummary = { type: 'lastMonth'; month: Date } | { type: 'paymentsLeft'; count: number };
+
+export function summarizeRecurrenceEnd(
+  definition: Pick<RecurringExpense, 'dueDay' | 'startDate' | 'recurrenceEnd'>,
+  now: Date,
+): EndSummary | null {
+  const end = recurrenceEndFromStored(definition.recurrenceEnd);
+  if (!end) return null;
+  if (end.type === 'lastMonth') return { type: 'lastMonth', month: end.lastMonth };
+  return { type: 'paymentsLeft', count: paymentsLeft(expenseSchedule(definition), end, now) };
+}

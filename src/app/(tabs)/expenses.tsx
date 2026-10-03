@@ -9,6 +9,7 @@ import { PaymentRowItem } from '@/components/payment-row-item';
 import {
   RecurringDefinitionRowItem,
   toGroupableRecurringExpense,
+  type GroupableRecurringExpense,
 } from '@/components/recurring-definition-row-item';
 import { ScreenHeader } from '@/components/screen-header';
 import { ScreenScroll } from '@/components/screen-scroll';
@@ -21,8 +22,13 @@ import type { OverflowMenuItem } from '@/components/ui/overflow-menu';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Spacing } from '@/constants/theme';
 import { StopExpenseSheet } from '@/features/expenses/stop-expense-sheet';
+import {
+  GroupManagementSheets,
+  type GroupSheet,
+} from '@/features/settings/group-management-sheets';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { openInstanceThisMonth } from '@/lib/expense-instances';
+import { formatCurrency } from '@/lib/format-currency';
 import type { WithId } from '@/lib/firebase/firestore.types';
 import { expenseToPaymentRow, type PaymentRow } from '@/lib/payments-dashboard';
 import {
@@ -124,6 +130,12 @@ export default function ExpensesScreen() {
       ),
     [activeRecurring, defaultCurrency],
   );
+  // What the active recurring expenses add up to in a month, in the default
+  // currency — a remainder counts the amount derived from its group.
+  const recurringMonthlyTotal = recurringRows.reduce(
+    (total, definition) => total + definition.amountInDefaultCurrency,
+    0,
+  );
   const recurringSections = useMemo(
     () => groupRowsIntoSections(recurringRows, activeGroups),
     [recurringRows, activeGroups],
@@ -153,6 +165,14 @@ export default function ExpensesScreen() {
     | { kind: 'recurring'; definition: WithId<RecurringExpense> }
     | null
   >(null);
+
+  // The ⋮ menu of a group header (rename / archive / delete).
+  const [groupSheet, setGroupSheet] = useState<GroupSheet | null>(null);
+
+  function openGroupMenu(groupId: string) {
+    const group = recurringGroups.find((candidate) => candidate.id === groupId);
+    if (group) setGroupSheet({ kind: 'menu', group });
+  }
 
   // Archive/Delete of a recurring expense whose instance this month is still
   // open asks what to do with that instance first.
@@ -323,6 +343,26 @@ export default function ExpensesScreen() {
   // is plugged in — extracted once so the two sections don't duplicate this
   // JSX, mirroring how (tabs)/index.tsx already solved the same problem for
   // its own single section.
+  function renderRecurringRow(definition: GroupableRecurringExpense) {
+    return (
+      <RecurringDefinitionRowItem
+        definition={definition}
+        category={categories.find((category) => category.id === definition.categoryId)}
+        defaultCurrency={defaultCurrency}
+        onEdit={() =>
+          router.push({ pathname: '/recurring-expenses/[id]/edit', params: { id: definition.id } })
+        }
+        overflowItems={recurringOverflowItems(definition)}
+      />
+    );
+  }
+
+  // A group total is only an estimate when it holds a statement remainder,
+  // whose amount is worked out from the statement total.
+  function isGroupEstimate(item: GroupableItem) {
+    return isStatementRemainder(item as { isStatementRemainder?: boolean });
+  }
+
   function renderGroupSections<T extends GroupableItem>(
     groups: GroupSection<T>[],
     renderRow: (item: T) => ReactNode,
@@ -336,6 +376,8 @@ export default function ExpensesScreen() {
             expanded={expanded}
             onToggleExpanded={toggleGroupExpanded}
             defaultCurrency={defaultCurrency}
+            isEstimate={section.members.some(isGroupEstimate)}
+            onOpenMenu={openGroupMenu}
           />
           {expanded &&
             section.members.map((item) => (
@@ -355,7 +397,13 @@ export default function ExpensesScreen() {
         <ScreenHeader title={t('expenses.title')} />
 
         <View style={styles.section}>
-          <SectionHeader title={t('expenses.recurringSection')} />
+          <SectionHeader
+            title={t('expenses.recurringSection')}
+            trailingText={t('expenses.recurringSectionTotal', {
+              count: recurringRows.length,
+              amount: formatCurrency(recurringMonthlyTotal, defaultCurrency),
+            })}
+          />
           {recurringRows.length === 0 ? (
             <ThemedText type="caption">{t('expenses.noRecurring')}</ThemedText>
           ) : (
@@ -364,10 +412,7 @@ export default function ExpensesScreen() {
                 <Card style={styles.card}>
                   {recurringSections.rows.map((definition, index) => (
                     <View key={definition.id}>
-                      <RecurringDefinitionRowItem
-                        definition={definition}
-                        overflowItems={recurringOverflowItems(definition)}
-                      />
+                      {renderRecurringRow(definition)}
                       {index < recurringSections.rows.length - 1 && (
                         <Divider style={styles.divider} />
                       )}
@@ -375,18 +420,16 @@ export default function ExpensesScreen() {
                   ))}
                 </Card>
               )}
-              {renderGroupSections(recurringSections.groups, (definition) => (
-                <RecurringDefinitionRowItem
-                  definition={definition}
-                  overflowItems={recurringOverflowItems(definition)}
-                />
-              ))}
+              {renderGroupSections(recurringSections.groups, renderRecurringRow)}
             </>
           )}
         </View>
 
         <View style={styles.section}>
-          <SectionHeader title={t('expenses.oneTimeSection')} />
+          <SectionHeader
+            title={t('expenses.oneTimeSection')}
+            trailingText={String(oneTimeRows.length)}
+          />
           {oneTimeRows.length === 0 ? (
             <ThemedText type="caption">{t('expenses.noOneTime')}</ThemedText>
           ) : (
@@ -450,6 +493,8 @@ export default function ExpensesScreen() {
             }}
           />
         )}
+
+        <GroupManagementSheets sheet={groupSheet} onSheetChange={setGroupSheet} />
 
         <StopExpenseSheet
           isOpen={pendingStop !== null}

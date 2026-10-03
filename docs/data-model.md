@@ -179,6 +179,8 @@ Both collections share this shape (expenses adds budget-specific fields):
 
 **History/reports:** FR-7/FR-8 run as one query each against `expenses`/`incomes`, filtered by `lifecycleState == 'active'` and a `date` range; `kind` just tags display (icon/label). No separate merge step between one-time and recurring-instance records.
 
+**An open recurring instance can already carry an `amount`.** It is `null` until paid, but a user editing an open instance (`updateExpense`) — or applying a definition edit to this month ("also apply to this month", Gastos redesign, `applyChangeToOpenInstance`) — sets it to the amount now expected. `budgetedAmount` stays the original snapshot either way: `firestore.rules` locks it (FR-16), and readers fall back to it only while `amount` is still `null` (`getExpenseAmount`).
+
 ---
 
 ## 7. Archive/Trash lifecycle (FR-4a–4e)
@@ -441,3 +443,4 @@ Steps that don't happen automatically from `firestore.rules` or app code deploys
   than incrementing past it, since nothing shipped under the old numbering.
 - **1.8 (2026-10-01):** Ingresos redesign (`.claude/design/pages/07-ingresos.md`). Added optional `fixedAmount` and `recurrenceEnd` to `recurringIncomes` (§5) and documented that they're absent on older definitions. No `firestore.rules` change and no migration.
 - **1.9 (2026-10-03):** Gastos redesign (`.claude/design/pages/06-gastos.md`), fases 1–2. Added optional `fixedAmount`, `isStatementRemainder`, `statementTotal` and `recurrenceEnd` to `recurringExpenses` (§5), absent on older definitions; documented the statement remainder's derived amount and the money-rounding rule. No `firestore.rules` change and no migration.
+- **1.10 (2026-10-03):** Gastos redesign, fases 3–4. No schema change. Documented that an open recurring instance may carry an `amount` (§6) and that a statement remainder's open instance is kept in step with its group by `syncOpenRemainderInstances`.

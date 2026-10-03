@@ -241,7 +241,6 @@
     "notFoundBody": "This expense no longer exists.",
     "recurringSection": "Recurring",
     "noRecurring": "No recurring expenses yet.",
-    "dueDay": "Due day {{day}}",
     "oneTimeSection": "One-time",
     "noOneTime": "No planned one-time expenses.",
     "form": {
@@ -267,6 +266,17 @@
       "keptCurrent": "This month’s is kept.",
       "removedCurrent": "This month’s was removed too.",
       "failed": "The change could not be saved."
+    },
+    "recurringSectionTotal": "{{count}} · {{amount}} / month",
+    "row": {
+      "dueOn": "Due on day {{day}}",
+      "fixed": "Fixed amount",
+      "variable": "Variable amount",
+      "remainder": "Statement remainder",
+      "lastPayment": "Last payment",
+      "paymentsLeft_one": "{{count}} payment left",
+      "paymentsLeft_other": "{{count}} payments left",
+      "endsIn": "Ends in {{month}}"
     }
   },
   "income": {
