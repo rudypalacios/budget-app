@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { categorySelectOption } from '@/components/category-icon';
+import { CategoryPicker } from '@/components/category-picker';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { RecurringGroupField } from '@/components/recurring-group-field';
 import { RecurringRulesFields } from '@/components/recurring-rules-fields';
@@ -10,7 +10,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DiscardChangesSheet } from '@/components/ui/discard-changes-sheet';
-import { Select } from '@/components/ui/select';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useDiscardGuard } from '@/hooks/use-discard-guard';
@@ -146,10 +145,12 @@ export function RecurringExpenseForm({
         defaultCurrency={defaultCurrency}
       />
 
-      <Select
+      <CategoryPicker
         label={t('common.category')}
         value={values.categoryId}
-        options={expenseCategories.map(categorySelectOption)}
+        options={expenseCategories}
+        allCategories={categories}
+        createTypes={['expense', 'both']}
         onChange={(categoryId) => setValues((current) => ({ ...current, categoryId }))}
       />
 

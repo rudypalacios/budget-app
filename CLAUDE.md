@@ -566,10 +566,10 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
-**Gastos (Expenses tab) redesign, fases 1–5 built (2026-10-03)** on branch
+**Gastos (Expenses tab) redesign, fases 1–6 built (2026-10-03)** on branch
 `claude/budget-app-business-rules-b0al4b`, pending the owner's review — spec in
 `.claude/design/pages/06-gastos.md` (§3 holds the business rules, §8 the six
-phases; fase 6 not started) + `prototypes/gastos-v1.html`. No "Etapa A": each
+phases) + `prototypes/gastos-v1.html`. No "Etapa A": each
 field lands in the phase that needs it. Fase 1: `src/lib/money.ts`
 (`roundMoney`, decimals per currency via `CurrencyDefinition.decimals`, rates
 never rounded), applied where the expense stores save amounts. Fase 2:
@@ -596,14 +596,26 @@ clean web export. One-time rows still use the Dashboard's `PaymentRowItem`
 Fase 5: the expense forms (`ExpenseForm`, `RecurringExpenseForm`) ask via
 `DiscardChangesSheet` before dropping unsaved edits (`useDiscardGuard`), and
 group moves (recurring and one-time) and "mark paid" on the Expenses tab now
-show an Undo toast.
+show an Undo toast. Fase 6: every expense and income form (and quick expense)
+picks its category through `CategoryPicker` — a field that opens a bottom sheet
+with the search box on top and the list under it, "Create '…'" included —
+replacing both `CategoryCombobox` (Ingresos, now deleted) and the plain
+`Select` the expense forms used. Verified by hand on the web build with
+Playwright against the live project (`test@me.com`, records prefixed `ZZ_TEST`,
+deleted afterwards): fases 2–6 (remainder derivation and its sync, apply to
+this month, stop sheet + Undo, group menu, group-move Undo incl. losing the
+remainder role, discard sheet, category sheet incl. inline create). Not
+verified on a phone: whether the sheet rises above the soft keyboard
+(`ActionSheet`'s `KeyboardAvoidingView`, see the ActionSheet Known Issue) —
+the search field autofocuses only on web for that reason.
 
 **Ingresos (Income tab) redesign built in four phases (2026-10)** on branch
 `claude/tender-meitner-02li70` (PR #54), pending the owner's review and merge —
 see `.claude/design/pages/07-ingresos.md` (its §10 records the owner's
 decisions) + `prototypes/ingresos-v1.html`. Fase 1: searchable category
-picker with inline create (`CategoryCombobox`, `CategoryCreateSheet`, reusing
-`CategoryForm`; `createCategory` returns the id at once so it works offline).
+picker with inline create (`CategoryCombobox` — since replaced by the sheet-based
+`CategoryPicker`, Gastos redesign fase 6 — and `CategoryCreateSheet`, reusing
+`CategoryForm`; the picker itself became `CategoryPicker`, a sheet, in the Gastos redesign; `createCategory` returns the id at once so it works offline).
 Fase 2: stacked toasts with actions, 15 s each, closed on page change
 (`src/store/toast.ts`). Fase 3: list rows and archive/delete with the "what
 about this month's payment?" sheet and Undo (`src/features/income/`,

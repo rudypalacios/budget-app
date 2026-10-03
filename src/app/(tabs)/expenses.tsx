@@ -198,10 +198,25 @@ export default function ExpensesScreen() {
     hadOpenInstance: boolean,
   ) {
     if (!uid) return;
-    const undo = stopRecurringExpense(
+    const stopUndo = stopRecurringExpense(
       { definitionId: definition.id, operation, openInstanceId, uid },
       reportFailure,
     );
+    // A member that leaves the group together with this month's instance
+    // changes what its remainder's open instance has to be.
+    const groupId = definition.recurringGroupId ?? null;
+    const syncRemainder = (lifecycleState: 'active' | 'archived' | 'trashed') => {
+      if (openInstanceId && groupId) {
+        syncOpenRemainderInstances([groupId], new Date(), {
+          [definition.id]: { lifecycleState },
+        }).catch(reportFailure);
+      }
+    };
+    syncRemainder(operation === 'archive' ? 'archived' : 'trashed');
+    const undo = () => {
+      stopUndo();
+      syncRemainder('active');
+    };
     const stopped = t(
       operation === 'archive' ? 'expenses.stop.archived' : 'expenses.stop.trashed',
       { name: definition.name },
