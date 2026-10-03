@@ -29,7 +29,7 @@ jest.mock('@/store/session', () => ({
 import { subscribeExpenses } from './expenses';
 import { subscribeIncomes } from './incomes';
 import { runRecurringGeneration } from './recurring-generation';
-import { useRecurringExpensesStore } from './recurring-expenses';
+import { subscribeRecurringExpenses, useRecurringExpensesStore } from './recurring-expenses';
 import { subscribeRecurringIncomes, useRecurringIncomesStore } from './recurring-incomes';
 import type { WithId } from '@/lib/firebase/firestore.types';
 import type { RecurringExpense, RecurringIncome } from '@/types/firestore';
@@ -59,6 +59,7 @@ function definition(id: string, extra: Record<string, unknown> = {}): WithId<Rec
 beforeAll(() => {
   subscribeExpenses('test-uid');
   subscribeIncomes('test-uid');
+  subscribeRecurringExpenses('test-uid');
   subscribeRecurringIncomes('test-uid');
 });
 
@@ -192,6 +193,84 @@ describe('runRecurringGeneration — recurring income end', () => {
     expect(mockUpdateDoc).toHaveBeenCalledWith(
       'users/test-uid/recurringIncomes/ended',
       archivedUpdate,
+    );
+  });
+});
+
+describe('runRecurringGeneration — recurring expense rules', () => {
+  beforeEach(() => {
+    useRecurringExpensesStore.setState({ items: [] });
+  });
+
+  it('writes nothing past the last month and archives the expense', async () => {
+    const ended = definition('ended', {
+      recurrenceEnd: { type: 'lastMonth', lastMonth: timestamp(new Date(2026, 8, 1)) },
+    });
+    useRecurringExpensesStore.setState({ items: [ended] });
+    mockGetDocs.mockResolvedValue([{ date: timestamp(new Date(2026, 8, 5)) }]);
+
+    await runRecurringGeneration('test-uid');
+
+    expect(mockSetDoc).not.toHaveBeenCalled();
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/ended',
+      expect.objectContaining({ lifecycleState: 'archived' }),
+    );
+  });
+
+  it('writes the last payment of a count and then archives the expense', async () => {
+    const last = definition('last', {
+      startDate: timestamp(new Date(2026, 8, 1)),
+      recurrenceEnd: { type: 'count', count: 2, from: timestamp(new Date(2026, 8, 1)) },
+    });
+    useRecurringExpensesStore.setState({ items: [last] });
+    mockGetDocs.mockResolvedValue([{ date: timestamp(new Date(2026, 8, 5)) }]);
+
+    await runRecurringGeneration('test-uid');
+
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      'users/test-uid/expenses/last_2026-10',
+      expect.objectContaining({ recurringExpenseId: 'last' }),
+    );
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/last',
+      expect.objectContaining({ lifecycleState: 'archived' }),
+    );
+  });
+
+  it('keeps an expense with payments left active', async () => {
+    const limited = definition('limited', {
+      startDate: timestamp(new Date(2026, 8, 1)),
+      recurrenceEnd: { type: 'count', count: 3, from: timestamp(new Date(2026, 8, 1)) },
+    });
+    useRecurringExpensesStore.setState({ items: [limited] });
+    mockGetDocs.mockResolvedValue([{ date: timestamp(new Date(2026, 8, 5)) }]);
+
+    await runRecurringGeneration('test-uid');
+
+    expect(mockSetDoc).toHaveBeenCalledTimes(1);
+    expect(mockUpdateDoc).not.toHaveBeenCalled();
+  });
+
+  it("generates the statement remainder with its derived amount: total minus the group's others", async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        definition('netflix', { amount: 150, recurringGroupId: 'card' }),
+        definition('disney', { amount: 50, recurringGroupId: 'card' }),
+        definition('rest', {
+          amount: 0,
+          recurringGroupId: 'card',
+          isStatementRemainder: true,
+          statementTotal: 1000,
+        }),
+      ],
+    });
+
+    await runRecurringGeneration('test-uid');
+
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      'users/test-uid/expenses/rest_2026-10',
+      expect.objectContaining({ budgetedAmount: 800, amountInDefaultCurrency: 800 }),
     );
   });
 });

@@ -110,8 +110,11 @@ export default function ExpensesScreen() {
   );
 
   const recurringRows = useMemo(
-    () => activeRecurring.map(toGroupableRecurringExpense),
-    [activeRecurring],
+    () =>
+      activeRecurring.map((definition) =>
+        toGroupableRecurringExpense(definition, activeRecurring, defaultCurrency),
+      ),
+    [activeRecurring, defaultCurrency],
   );
   const recurringSections = useMemo(
     () => groupRowsIntoSections(recurringRows, activeGroups),

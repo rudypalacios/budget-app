@@ -836,5 +836,30 @@
       "activateHint": "Sus gastos vuelven a verse agrupados",
       "deleteHint": "Ningún gasto lo usa. No se puede deshacer."
     }
+  },
+  "recurringRules": {
+    "fixedAmount": "Monto fijo",
+    "fixedAmountHint": "Se paga con un toque, sin confirmar el monto. Apágalo si cambia cada mes.",
+    "fixedAmountHintForeign": "Se paga con un toque; aun así se confirma lo cobrado en tu moneda por defecto.",
+    "statementRemainder": "Es lo que sobra del total",
+    "statementRemainderHint": "Se calcula al pagar el grupo: el total del estado de cuenta menos los demás gastos del grupo. Solo uno por grupo.",
+    "statementRemainderTaken": "Ya lo es «{{name}}».",
+    "statementTotal": "Total del estado de cuenta",
+    "end": {
+      "label": "Termina",
+      "never": "Nunca",
+      "count": "Después de N pagos",
+      "lastMonth": "En una fecha",
+      "countLabel": "Pagos que faltan",
+      "monthLabel": "Último mes",
+      "hint": "Al terminar se archiva solo y conserva el historial."
+    },
+    "errors": {
+      "countInvalid": "Escribe cuántos pagos faltan (1 o más).",
+      "endMonthInvalid": "Elige el último mes.",
+      "endBeforeStart": "El último mes no puede ser anterior a este.",
+      "remainderNeedsGroup": "“Es lo que sobra del total” necesita un grupo.",
+      "remainderTaken": "«{{name}}» ya es lo que sobra en este grupo."
+    }
   }
 }

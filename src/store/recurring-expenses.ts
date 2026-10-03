@@ -13,6 +13,12 @@ import {
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
 import { roundMoney } from '@/lib/money';
+import { toStoredRecurrenceEnd, type RecurrenceEndDates } from '@/lib/recurrence-end';
+import {
+  findGroupRemainder,
+  isStatementRemainder,
+  resolveDefinitionAmount,
+} from '@/lib/statement-remainder';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
 import { getDefaultCurrency } from './default-currency';
@@ -44,6 +50,9 @@ const EMPTY_BUDGET_RECOMMENDATION: BudgetRecommendation = {
 export type NewRecurringExpenseInput = {
   name: string;
   categoryId: string;
+  // What the user typed. For a statement remainder this is the statement
+  // total, not an amount: the remainder's own amount is derived (see
+  // src/lib/statement-remainder.ts) and stored as 0.
   amount: number;
   currency: CurrencyCode;
   exchangeRateToDefault: number;
@@ -52,13 +61,20 @@ export type NewRecurringExpenseInput = {
   // Stage 18 redo (FR-21, data-model.md §11) — optional recurringGroups/{id}
   // membership. null/omitted = ungrouped.
   recurringGroupId?: string | null;
+  // Gastos redesign (data-model.md §5). Omitted = not fixed / not the
+  // remainder / never ends.
+  fixedAmount?: boolean;
+  isStatementRemainder?: boolean;
+  recurrenceEnd?: RecurrenceEndDates | null;
 };
 
 export function addRecurringExpense(input: NewRecurringExpenseInput) {
+  const isRemainder = input.isStatementRemainder === true;
+  const typedAmount = roundMoney(input.amount, input.currency);
   const doc: Omit<RecurringExpense, 'createdAt' | 'updatedAt'> = {
     name: trimName(input.name),
     categoryId: input.categoryId,
-    amount: roundMoney(input.amount, input.currency),
+    amount: isRemainder ? 0 : typedAmount,
     currency: input.currency,
     exchangeRateToDefault: input.exchangeRateToDefault,
     dueDay: input.dueDay,
@@ -67,6 +83,11 @@ export function addRecurringExpense(input: NewRecurringExpenseInput) {
     reminderLeadDays: null,
     budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
     recurringGroupId: input.recurringGroupId ?? null,
+    // The remainder has no amount to confirm, so it is never "fixed".
+    fixedAmount: isRemainder ? false : (input.fixedAmount ?? false),
+    isStatementRemainder: isRemainder,
+    statementTotal: isRemainder ? typedAmount : null,
+    recurrenceEnd: toStoredRecurrenceEnd(input.recurrenceEnd),
     lifecycleState: 'active',
     trashedFromState: null,
     archivedAt: null,
@@ -86,7 +107,16 @@ type EditableRecurringExpenseFields = Pick<
   | 'dueDay'
   | 'startDate'
   | 'recurringGroupId'
+  | 'fixedAmount'
+  | 'isStatementRemainder'
 >;
+
+// `amount` is what the user typed: for a statement remainder (already one, or
+// being made one by this patch) it is the statement total. `recurrenceEnd`
+// takes plain dates and is stored as Timestamps; `null` clears the end.
+export type RecurringExpensePatch = Partial<EditableRecurringExpenseFields> & {
+  recurrenceEnd?: RecurrenceEndDates | null;
+};
 
 // Editing amount changes whether drift holds against the (now-current)
 // budgeted amount, even with no new paid instance — recompute right after,
@@ -95,29 +125,62 @@ type EditableRecurringExpenseFields = Pick<
 // with this write yet. Converted to defaultCurrency before handing off to
 // recomputeBudgetRecommendation (see that function's own comment) — the
 // exchange rate itself isn't subject to the same race: if this same patch
-// changed it, trimmedPatch.exchangeRateToDefault is the just-submitted value
+// changed it, patch.exchangeRateToDefault is the just-submitted value
 // directly (no read needed); otherwise it's an unrelated, previously-settled
 // field, so a store read for it carries no staleness risk here.
-export async function updateRecurringExpense(
-  id: string,
-  patch: Partial<EditableRecurringExpenseFields>,
-) {
-  const definition = store.useStore.getState().items.find((item) => item.id === id);
-  const trimmedPatch = patch.name !== undefined ? { ...patch, name: trimName(patch.name) } : patch;
-  const roundedPatch =
-    trimmedPatch.amount === undefined
-      ? trimmedPatch
-      : {
-          ...trimmedPatch,
-          amount: roundMoney(trimmedPatch.amount, trimmedPatch.currency ?? definition?.currency),
-        };
-  await store.update(id, roundedPatch);
-  if (roundedPatch.amount !== undefined) {
+//
+// A statement remainder is the exception: its amount is derived, so it is
+// never written (stored as 0) and never recomputes a recommendation. Moving
+// it to no group, or to a group that already has a remainder, makes it an
+// ordinary expense again, keeping the amount it last stood for.
+export async function updateRecurringExpense(id: string, patch: RecurringExpensePatch) {
+  const state = store.useStore.getState();
+  const definition = state.items.find((item) => item.id === id);
+  const { recurrenceEnd, ...fields } = patch;
+  const currency = fields.currency ?? definition?.currency;
+
+  const wasRemainder = !!definition && isStatementRemainder(definition);
+  const movesGroup = 'recurringGroupId' in fields;
+  const newGroupId = movesGroup ? fields.recurringGroupId : definition?.recurringGroupId;
+  const losesRemainderToGroup =
+    wasRemainder &&
+    fields.isStatementRemainder === undefined &&
+    movesGroup &&
+    (!newGroupId || !!findGroupRemainder(newGroupId, state.items, id));
+  const isRemainder = losesRemainderToGroup ? false : (fields.isStatementRemainder ?? wasRemainder);
+
+  const stored: Partial<RecurringExpense> = {
+    ...fields,
+    ...(fields.name !== undefined ? { name: trimName(fields.name) } : {}),
+    ...(recurrenceEnd !== undefined ? { recurrenceEnd: toStoredRecurrenceEnd(recurrenceEnd) } : {}),
+  };
+
+  if (isRemainder) {
+    stored.isStatementRemainder = true;
+    stored.fixedAmount = false;
+    if (fields.amount !== undefined) {
+      stored.statementTotal = roundMoney(fields.amount, currency);
+      stored.amount = 0;
+    }
+  } else {
+    if (fields.amount !== undefined) stored.amount = roundMoney(fields.amount, currency);
+    if (losesRemainderToGroup && definition) {
+      stored.isStatementRemainder = false;
+      stored.statementTotal = null;
+      stored.amount = resolveDefinitionAmount(definition, state.items, getDefaultCurrency()).amount;
+    } else if (fields.isStatementRemainder === false) {
+      stored.statementTotal = null;
+    }
+  }
+
+  await store.update(id, stored);
+
+  if (!isRemainder && stored.amount !== undefined) {
     const exchangeRateToDefault =
-      roundedPatch.exchangeRateToDefault ?? definition?.exchangeRateToDefault ?? 1;
+      fields.exchangeRateToDefault ?? definition?.exchangeRateToDefault ?? 1;
     await recomputeBudgetRecommendation(
       id,
-      roundMoney(roundedPatch.amount * exchangeRateToDefault, getDefaultCurrency()),
+      roundMoney(stored.amount * exchangeRateToDefault, getDefaultCurrency()),
     );
   }
 }
@@ -186,6 +249,9 @@ export async function recomputeBudgetRecommendation(
   if (!uid) return;
   const definition = store.useStore.getState().items.find((item) => item.id === id);
   if (!definition) return;
+  // The remainder's amount is derived, not a budget the user set, so there is
+  // nothing to compare an average against.
+  if (isStatementRemainder(definition)) return;
 
   const paidInstances = await firestoreClient.getDocs<ExpenseRecord>(`users/${uid}/expenses`, {
     where: [

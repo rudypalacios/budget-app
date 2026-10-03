@@ -424,6 +424,16 @@ actually resolved.)_
   due *this month* (it answers "am I within this month's budget"), while the
   Dashboard counts everything unpaid, including overdue bills from earlier
   months. The Budget tab's ⓘ sheet explains it. Don't unify them.
+- **Statement remainder: only the definition side is built** (Gastos redesign,
+  fase 2) — the remainder's amount is derived from its group, and generation
+  writes each month's instance with that value as a snapshot. Still open: (a)
+  the instance isn't recomputed if another member changes later in the same
+  month (fase 3's "apply to this month" should cover it); (b) paying a group
+  (statement total entered, remainder = total − the others, blocked when the
+  total is below the others) belongs to the Panel and doesn't exist yet; (c)
+  the Expenses list doesn't label the remainder or show the group's expected
+  total yet (fase 4); (d) the Panel doesn't read `fixedAmount` for expenses
+  yet.
 - **Dashboard not yet aligned with the Budget redesign** — it still marks
   recurring rows with a "Recurrente" chip (Budget uses a ↻ icon) and uses a
   `Switch` for paid (see the Switch/Checkbox entry below). Owner plans a
@@ -553,6 +563,21 @@ actually resolved.)_
 ## Current stage
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
+
+**Gastos (Expenses tab) redesign, fases 1–2 built (2026-10-03)** on branch
+`claude/budget-app-business-rules-b0al4b`, pending the owner's review — spec in
+`.claude/design/pages/06-gastos.md` (§3 holds the business rules, §8 the six
+phases; fases 3–6 not started) + `prototypes/gastos-v1.html`. No "Etapa A": each
+field lands in the phase that needs it. Fase 1: `src/lib/money.ts`
+(`roundMoney`, decimals per currency via `CurrencyDefinition.decimals`, rates
+never rounded), applied where the expense stores save amounts. Fase 2:
+`RecurringExpense` gained optional `fixedAmount`, `isStatementRemainder`,
+`statementTotal`, `recurrenceEnd`; the statement remainder's amount is derived
+(`src/lib/statement-remainder.ts`), generation honors the end and archives the
+definition, and both recurring forms share `RecurringRulesFields`. No
+`firestore.rules` change; `docs/data-model.md` §5 documents the fields. Not
+verified in a browser (no Firebase credentials in the dev environment) — only
+`tsc`/lint/jest and a clean web export.
 
 **Ingresos (Income tab) redesign built in four phases (2026-10)** on branch
 `claude/tender-meitner-02li70` (PR #54), pending the owner's review and merge —

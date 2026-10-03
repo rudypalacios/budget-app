@@ -1,6 +1,7 @@
 import { getLastExpenseInstanceDate, setExpenseInstanceAt } from './expenses';
 import { getLastIncomeInstanceDate, setIncomeInstanceAt } from './incomes';
-import { useRecurringExpensesStore } from './recurring-expenses';
+import { getDefaultCurrency } from './default-currency';
+import { archiveRecurringExpense, useRecurringExpensesStore } from './recurring-expenses';
 import { archiveRecurringIncome, useRecurringIncomesStore } from './recurring-incomes';
 import {
   computeExpenseOccurrenceDates,
@@ -14,6 +15,7 @@ import {
   recurrenceEndFromStored,
   type RecurrenceEndDates,
 } from '@/lib/recurrence-end';
+import { resolveDefinitionAmount } from '@/lib/statement-remainder';
 import type { CurrencyCode, RecurringIncomeFrequency } from '@/types/firestore';
 
 // Instance generation per docs/data-model.md §9 — runs client-side (no Cloud
@@ -42,6 +44,10 @@ export type ExpenseDefinitionForGeneration = {
   // Stage 18 redo (FR-21, data-model.md §11) — copied verbatim onto every
   // generated instance (see generateExpenseInstancesForDefinition below).
   recurringGroupId: string | null;
+  // Gastos redesign — null/omitted = never ends. For a statement remainder
+  // `amount` is the derived one, resolved by the caller (the generator has
+  // no view of the group's other members).
+  recurrenceEnd?: RecurrenceEndDates | null;
 };
 
 export type IncomeDefinitionForGeneration = {
@@ -65,11 +71,21 @@ export async function generateExpenseInstancesForDefinition(
   now: Date,
 ): Promise<void> {
   const lastGeneratedDate = await getLastExpenseInstanceDate(uid, definition.id);
-  const occurrenceDates = computeExpenseOccurrenceDates(
-    definition.dueDay,
-    definition.startDate,
-    lastGeneratedDate,
-    now,
+  // A monthly expense, in the schedule shape the shared end-of-recurrence math
+  // takes (it was written for income, which also has weekly/biweekly).
+  const schedule = {
+    frequency: 'monthly' as const,
+    startDate: definition.startDate,
+    dayOfMonth: definition.dueDay,
+    anchorDate: null,
+  };
+  const recurrenceEnd = definition.recurrenceEnd ?? null;
+  // Never write a payment past the definition's end (last month or Nth
+  // payment).
+  const occurrenceDates = applyRecurrenceEnd(
+    computeExpenseOccurrenceDates(definition.dueDay, definition.startDate, lastGeneratedDate, now),
+    schedule,
+    recurrenceEnd,
   );
 
   for (const date of occurrenceDates) {
@@ -85,6 +101,13 @@ export async function generateExpenseInstancesForDefinition(
       budgetedCurrency: definition.currency,
       recurringGroupId: definition.recurringGroupId,
     });
+  }
+
+  // A finished definition archives itself, keeping every payment it already
+  // generated (FR-4d). Checked after generating so the last payment is
+  // written first.
+  if (hasRecurrenceEnded(schedule, recurrenceEnd, now)) {
+    await archiveRecurringExpense(definition.id);
   }
 }
 
@@ -169,13 +192,17 @@ export async function runRecurringGeneration(uid: string): Promise<void> {
             name: definition.name,
             currency: definition.currency,
             exchangeRateToDefault: definition.exchangeRateToDefault,
-            amount: definition.amount,
+            // A remainder's amount is derived from its group's other members.
+            amount: resolveDefinitionAmount(definition, activeExpenseDefs, getDefaultCurrency())
+              .amount,
             dueDay: definition.dueDay,
             startDate: definition.startDate.toDate(),
             // Definitions created before Stage 18 have no recurringGroupId field
             // at all (undefined, not null), and setDoc() rejects undefined
             // values — this is what stopped October 2026's generation.
             recurringGroupId: definition.recurringGroupId ?? null,
+            // Absent on definitions from before the Gastos redesign.
+            recurrenceEnd: recurrenceEndFromStored(definition.recurrenceEnd),
           },
           now,
         ),

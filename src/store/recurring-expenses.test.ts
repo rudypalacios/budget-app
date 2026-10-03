@@ -64,6 +64,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   mockAddDoc.mockClear();
+  mockGetDocs.mockReset();
   mockUpdateDoc.mockClear();
   mockDeleteDoc.mockClear();
   mockGetDocs.mockReset();
@@ -282,7 +283,7 @@ describe('revertBudgetRecommendation', () => {
 });
 
 describe('money rounding on save', () => {
-  it('rounds a new definition\'s typed amount to two decimals', async () => {
+  it("rounds a new definition's typed amount to two decimals", async () => {
     await addRecurringExpense({
       name: 'Netflix',
       categoryId: 'c1',
@@ -315,6 +316,200 @@ describe('money rounding on save', () => {
     expect(mockUpdateDoc).toHaveBeenCalledWith(
       'users/test-uid/recurringExpenses/r1',
       expect.objectContaining({ amount: 6.45, exchangeRateToDefault: 7.7712 }),
+    );
+  });
+});
+
+describe('Gastos rules fields', () => {
+  const base = {
+    name: 'Tarjeta',
+    categoryId: 'c1',
+    currency: 'GTQ',
+    exchangeRateToDefault: 1,
+    dueDay: 25,
+    startDate: new Date(2026, 9, 1),
+  };
+
+  it('stores a fixed amount and an end as stored Timestamps', async () => {
+    await addRecurringExpense({
+      ...base,
+      amount: 311,
+      fixedAmount: true,
+      recurrenceEnd: { type: 'count', count: 8, from: new Date(2026, 9, 1) },
+    });
+
+    const [, doc] = mockAddDoc.mock.calls[0];
+    expect(doc).toMatchObject({
+      amount: 311,
+      fixedAmount: true,
+      isStatementRemainder: false,
+      statementTotal: null,
+      recurrenceEnd: { type: 'count', count: 8 },
+    });
+  });
+
+  it('writes explicit defaults, never undefined, for an expense with no rules', async () => {
+    await addRecurringExpense({ ...base, amount: 50 });
+
+    const [, doc] = mockAddDoc.mock.calls[0];
+    expect(doc).toMatchObject({
+      fixedAmount: false,
+      isStatementRemainder: false,
+      statementTotal: null,
+      recurrenceEnd: null,
+    });
+  });
+
+  it("stores a remainder's typed value as the statement total and its amount as 0", async () => {
+    await addRecurringExpense({
+      ...base,
+      amount: 1000.004,
+      recurringGroupId: 'g1',
+      isStatementRemainder: true,
+      fixedAmount: true,
+    });
+
+    const [, doc] = mockAddDoc.mock.calls[0];
+    expect(doc).toMatchObject({
+      amount: 0,
+      statementTotal: 1000,
+      isStatementRemainder: true,
+      // The remainder has no amount to confirm, so it can't be fixed.
+      fixedAmount: false,
+    });
+  });
+
+  it('turns an edited expense into a remainder: typed value becomes the statement total', async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        {
+          id: 'r1',
+          currency: 'GTQ',
+          exchangeRateToDefault: 1,
+          recurringGroupId: 'g1',
+          lifecycleState: 'active',
+          amount: 50,
+          budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+        } as never,
+      ],
+    });
+
+    await updateRecurringExpense('r1', { amount: 7000, isStatementRemainder: true });
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/r1',
+      expect.objectContaining({
+        amount: 0,
+        statementTotal: 7000,
+        isStatementRemainder: true,
+        fixedAmount: false,
+      }),
+    );
+    // A derived amount is not a budget to compare an average against.
+    expect(mockGetDocs).not.toHaveBeenCalled();
+  });
+
+  it('clears the statement total when an expense stops being the remainder', async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        {
+          id: 'r1',
+          currency: 'GTQ',
+          exchangeRateToDefault: 1,
+          recurringGroupId: 'g1',
+          lifecycleState: 'active',
+          amount: 0,
+          isStatementRemainder: true,
+          statementTotal: 7000,
+          budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+        } as never,
+      ],
+    });
+    mockGetDocs.mockResolvedValue([]);
+
+    await updateRecurringExpense('r1', { amount: 400, isStatementRemainder: false });
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/r1',
+      expect.objectContaining({ amount: 400, statementTotal: null, isStatementRemainder: false }),
+    );
+  });
+
+  it('stops being the remainder when moved to no group, keeping the amount it stood for', async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        {
+          id: 'netflix',
+          currency: 'GTQ',
+          exchangeRateToDefault: 1,
+          recurringGroupId: 'g1',
+          lifecycleState: 'active',
+          amount: 200,
+          budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+        } as never,
+        {
+          id: 'rest',
+          currency: 'GTQ',
+          exchangeRateToDefault: 1,
+          recurringGroupId: 'g1',
+          lifecycleState: 'active',
+          amount: 0,
+          isStatementRemainder: true,
+          statementTotal: 1000,
+          budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+        } as never,
+      ],
+    });
+    mockGetDocs.mockResolvedValue([]);
+
+    await updateRecurringExpense('rest', { recurringGroupId: null });
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/rest',
+      expect.objectContaining({
+        recurringGroupId: null,
+        isStatementRemainder: false,
+        statementTotal: null,
+        // 1,000 statement − Netflix 200, as it was derived before leaving.
+        amount: 800,
+      }),
+    );
+  });
+
+  it('stops being the remainder when moved to a group that already has one', async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        {
+          id: 'rest-a',
+          currency: 'GTQ',
+          exchangeRateToDefault: 1,
+          recurringGroupId: 'g2',
+          lifecycleState: 'active',
+          amount: 0,
+          isStatementRemainder: true,
+          statementTotal: 500,
+          budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+        } as never,
+        {
+          id: 'rest-b',
+          currency: 'GTQ',
+          exchangeRateToDefault: 1,
+          recurringGroupId: 'g1',
+          lifecycleState: 'active',
+          amount: 0,
+          isStatementRemainder: true,
+          statementTotal: 1000,
+          budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+        } as never,
+      ],
+    });
+    mockGetDocs.mockResolvedValue([]);
+
+    await updateRecurringExpense('rest-b', { recurringGroupId: 'g2' });
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/rest-b',
+      expect.objectContaining({ isStatementRemainder: false, statementTotal: null }),
     );
   });
 });

@@ -836,5 +836,30 @@
       "activateHint": "Its expenses show grouped again",
       "deleteHint": "No expense uses it. This can't be undone."
     }
+  },
+  "recurringRules": {
+    "fixedAmount": "Fixed amount",
+    "fixedAmountHint": "Paid with one tap, without confirming the amount. Turn it off if it changes each month.",
+    "fixedAmountHintForeign": "Paid with one tap; the amount charged in your default currency is still confirmed.",
+    "statementRemainder": "It’s what’s left of the total",
+    "statementRemainderHint": "Worked out when the group is paid: the statement total minus the group’s other expenses. Only one per group.",
+    "statementRemainderTaken": "Already «{{name}}».",
+    "statementTotal": "Statement total",
+    "end": {
+      "label": "Ends",
+      "never": "Never",
+      "count": "After N payments",
+      "lastMonth": "On a date",
+      "countLabel": "Payments left",
+      "monthLabel": "Last month",
+      "hint": "When it ends it archives itself and keeps its history."
+    },
+    "errors": {
+      "countInvalid": "Enter how many payments are left (1 or more).",
+      "endMonthInvalid": "Choose the last month.",
+      "endBeforeStart": "The last month can’t be before this one.",
+      "remainderNeedsGroup": "“It’s what’s left of the total” needs a group.",
+      "remainderTaken": "«{{name}}» is already what’s left in this group."
+    }
   }
 }

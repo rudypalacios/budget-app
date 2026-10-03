@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/ui/overflow-menu';
 import { Spacing } from '@/constants/theme';
 import { formatCurrency } from '@/lib/format-currency';
+import { resolveDefinitionAmount } from '@/lib/statement-remainder';
 import type { WithId } from '@/lib/firebase/firestore.types';
 import type { RecurringExpense } from '@/types/firestore';
 
@@ -16,17 +17,21 @@ import type { RecurringExpense } from '@/types/firestore';
 // only ("this group's combined monthly amount"), not a currency-conversion
 // display fix — the row's own amount is still shown via plain
 // formatCurrency below, unconverted, same as before this file existed.
+//
+// `amount` is the amount the definition stands for: its own, or — for a
+// group's statement remainder — the one derived from the group's other
+// members (src/lib/statement-remainder.ts). Hence the other definitions.
 export type GroupableRecurringExpense = WithId<RecurringExpense> & {
   amountInDefaultCurrency: number;
 };
 
 export function toGroupableRecurringExpense(
   definition: WithId<RecurringExpense>,
+  allDefinitions: readonly WithId<RecurringExpense>[],
+  defaultCurrency: string,
 ): GroupableRecurringExpense {
-  return {
-    ...definition,
-    amountInDefaultCurrency: definition.amount * definition.exchangeRateToDefault,
-  };
+  const resolved = resolveDefinitionAmount(definition, allDefinitions, defaultCurrency);
+  return { ...definition, ...resolved };
 }
 
 type RecurringDefinitionRowItemProps = {

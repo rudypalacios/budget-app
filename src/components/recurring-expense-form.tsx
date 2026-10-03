@@ -5,11 +5,14 @@ import { StyleSheet, View } from 'react-native';
 import { categorySelectOption } from '@/components/category-icon';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { RecurringGroupField } from '@/components/recurring-group-field';
+import { RecurringRulesFields } from '@/components/recurring-rules-fields';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { groupHasOtherRemainder, useRecurringRules } from '@/hooks/use-recurring-rules';
 import { parseAmountInput } from '@/lib/currency-input';
+import { BLANK_RECURRING_RULES, type RecurringRulesValues } from '@/lib/recurring-expense-rules';
 import { useCategoriesStore } from '@/store/categories';
 import type { CurrencyCode } from '@/types/firestore';
 
@@ -20,10 +23,14 @@ export type RecurringExpenseFormValues = {
   dueDay: string;
   currency: CurrencyCode;
   recurringGroupId: string | null;
+  rules: RecurringRulesValues;
 };
 
 export type RecurringExpenseFormProps = {
   initialValues?: RecurringExpenseFormValues;
+  // Set on Edit so the expense doesn't count as "another" remainder against
+  // itself.
+  editingId?: string;
   submitLabel: string;
   onSubmit: (values: RecurringExpenseFormValues) => void | Promise<void>;
   onCancel: () => void;
@@ -35,6 +42,7 @@ export type RecurringExpenseFormProps = {
 
 export function RecurringExpenseForm({
   initialValues,
+  editingId,
   submitLabel,
   onSubmit,
   onCancel,
@@ -56,8 +64,27 @@ export function RecurringExpenseForm({
       dueDay: '1',
       currency: defaultCurrency,
       recurringGroupId: null,
+      rules: BLANK_RECURRING_RULES,
     },
   );
+  const { takenBy, error: rulesError } = useRecurringRules(
+    values.rules,
+    values.recurringGroupId,
+    editingId,
+  );
+
+  // The remainder only exists inside a group, and a group has only one:
+  // moving to no group, or to one that already has it, drops the flag.
+  function handleGroupChange(recurringGroupId: string | null) {
+    setValues((current) => ({
+      ...current,
+      recurringGroupId,
+      rules:
+        !recurringGroupId || groupHasOtherRemainder(recurringGroupId, editingId)
+          ? { ...current.rules, isStatementRemainder: false }
+          : current.rules,
+    }));
+  }
 
   const parsedAmount = parseAmountInput(values.amount);
   const parsedDueDay = Number(values.dueDay);
@@ -68,7 +95,8 @@ export function RecurringExpenseForm({
     parsedAmount > 0 &&
     Number.isInteger(parsedDueDay) &&
     parsedDueDay >= 1 &&
-    parsedDueDay <= 31;
+    parsedDueDay <= 31 &&
+    rulesError === null;
 
   const [isSaving, setIsSaving] = useState(false);
 
@@ -94,6 +122,9 @@ export function RecurringExpenseForm({
         amount={values.amount}
         onAmountChange={(amount) => setValues((current) => ({ ...current, amount }))}
         amountPlaceholder={t('recurringExpense.form.amountPlaceholder')}
+        amountLabel={
+          values.rules.isStatementRemainder ? t('recurringRules.statementTotal') : undefined
+        }
         currency={values.currency}
         onCurrencyChange={(currency) => setValues((current) => ({ ...current, currency }))}
         defaultCurrency={defaultCurrency}
@@ -113,9 +144,17 @@ export function RecurringExpenseForm({
         keyboardType="number-pad"
       />
 
-      <RecurringGroupField
-        value={values.recurringGroupId}
-        onChange={(recurringGroupId) => setValues((current) => ({ ...current, recurringGroupId }))}
+      <RecurringGroupField value={values.recurringGroupId} onChange={handleGroupChange} />
+
+      <RecurringRulesFields
+        values={values.rules}
+        onChange={(patch) =>
+          setValues((current) => ({ ...current, rules: { ...current.rules, ...patch } }))
+        }
+        isForeignCurrency={values.currency !== defaultCurrency}
+        hasGroup={!!values.recurringGroupId}
+        takenBy={takenBy}
+        error={rulesError}
       />
 
       <View style={styles.actionRow}>
