@@ -255,6 +255,18 @@
         "recurring": "Recurring expense",
         "paid": "Paid"
       }
+    },
+    "stop": {
+      "message": "{{name}} already has this month’s expense unpaid. What should we do with it?",
+      "keepCurrent": "Keep this month’s",
+      "keepCurrentHint": "You’ll still see and pay it on the Dashboard.",
+      "removeCurrent": "Also remove this month’s",
+      "removeCurrentHint": "It disappears from the Dashboard.",
+      "archived": "“{{name}}” archived; it won’t be generated anymore.",
+      "trashed": "“{{name}}” moved to Trash; it won’t be generated anymore.",
+      "keptCurrent": "This month’s is kept.",
+      "removedCurrent": "This month’s was removed too.",
+      "failed": "The change could not be saved."
     }
   },
   "income": {
@@ -382,7 +394,11 @@
     "form": {
       "namePlaceholder": "e.g. Rent",
       "amountPlaceholder": "0.00",
-      "dueDayOfMonth": "Due day of month"
+      "dueDayOfMonth": "Due day of month",
+      "applyToCurrent": "Also apply to this month",
+      "applyToCurrentHint": "Amount, day and group. Unchecked, the change starts next month.",
+      "currentPaidNote": "This month’s payment is already made and won’t change.",
+      "currentSkippedNote": "This month is skipped; changes start next month."
     },
     "recommendation": {
       "message": "6-month avg {{average}} vs budgeted {{budgeted}}",
@@ -392,7 +408,13 @@
       "dismissed": "Keeping the budget for {{name}}. We'll tell you if the average drifts further.",
       "undo": "Undo",
       "saveFailed": "Couldn't save the change. Please try again."
-    }
+    },
+    "saved": {
+      "updated": "“{{name}}” updated.",
+      "updatedThisMonth": "“{{name}}” updated; this month too.",
+      "updatedNextMonth": "“{{name}}” updated; the change starts next month."
+    },
+    "saveFailed": "The change could not be saved."
   },
   "recurringIncome": {
     "editTitle": "Edit recurring income",
@@ -835,6 +857,15 @@
       "activate": "Activate",
       "activateHint": "Its expenses show grouped again",
       "deleteHint": "No expense uses it. This can't be undone."
+    },
+    "applyToCurrent": "Also apply to this month",
+    "applyToCurrentHint": "Unchecked, the change starts next month.",
+    "assigned": {
+      "inGroup": "“{{name}}” is now in “{{group}}”",
+      "noGroup": "“{{name}}” is no longer in a group",
+      "alsoThisMonth": "; this month too.",
+      "startsNextMonth": "; the change starts next month.",
+      "noLongerRemainder": "It’s no longer what’s left of the total."
     }
   },
   "recurringRules": {

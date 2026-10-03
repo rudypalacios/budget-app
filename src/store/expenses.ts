@@ -6,6 +6,7 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import { instancePatchFor, type InstanceChange } from '@/lib/expense-instances';
 import { roundMoney } from '@/lib/money';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
@@ -169,6 +170,26 @@ export async function setExpensePaid(id: string, paid: boolean, amount?: number)
 // action calls this directly rather than going through updateExpense.
 export function setExpenseGroupId(id: string, recurringGroupId: string | null) {
   return store.update(id, { recurringGroupId });
+}
+
+// Gastos redesign: "also apply to this month" for an edited recurring
+// definition — puts the change on this month's still-open instance, which
+// editing the definition never touches on its own. The instance keeps its
+// own currency and rate (firestore.rules locks both), so the amount is only
+// passed when the definition's currency didn't change. `budgetedAmount` stays
+// as the original snapshot (also locked); the new amount goes in `amount`,
+// the same field a user-edited open instance already uses.
+export function applyChangeToOpenInstance(id: string, date: Date, change: InstanceChange) {
+  const instance = store.useStore.getState().items.find((item) => item.id === id);
+  const { date: newDate, ...rest } = instancePatchFor(
+    { exchangeRateToDefault: instance?.exchangeRateToDefault ?? 1, date },
+    change,
+    (value) => roundMoney(value, getDefaultCurrency()),
+  );
+  return store.update(id, {
+    ...rest,
+    ...(newDate ? { date: toTimestamp(newDate) } : {}),
+  });
 }
 
 // Recurring-instance only (Stage 8, Payments Dashboard) — see

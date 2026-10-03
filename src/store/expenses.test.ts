@@ -35,6 +35,7 @@ jest.mock('@/store/session', () => ({
 
 import {
   addExpense,
+  applyChangeToOpenInstance,
   archiveExpense,
   purgeExpense,
   restoreExpense,
@@ -208,5 +209,41 @@ describe('money rounding on save', () => {
       'users/test-uid/expenses/e1',
       expect.objectContaining({ amount: 295.01, amountInDefaultCurrency: 295.01 }),
     );
+  });
+});
+
+describe('applyChangeToOpenInstance', () => {
+  it('puts the new amount, converted with the instance\'s own rate, and the group on it', async () => {
+    useExpensesStore.setState({
+      items: [{ id: 'i1', exchangeRateToDefault: 7.75 } as never],
+    });
+
+    await applyChangeToOpenInstance('i1', new Date(2026, 9, 25), {
+      amount: 6.45,
+      recurringGroupId: 'g1',
+    });
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/expenses/i1',
+      expect.objectContaining({
+        amount: 6.45,
+        amountInDefaultCurrency: 49.99,
+        recurringGroupId: 'g1',
+      }),
+    );
+    // budgetedAmount/budgetedCurrency are locked by firestore.rules (FR-16).
+    const [, patch] = mockUpdateDoc.mock.calls[0];
+    expect(patch).not.toHaveProperty('budgetedAmount');
+    expect(patch).not.toHaveProperty('date');
+  });
+
+  it('moves the date when the due day changed', async () => {
+    useExpensesStore.setState({ items: [{ id: 'i1', exchangeRateToDefault: 1 } as never] });
+
+    await applyChangeToOpenInstance('i1', new Date(2026, 9, 25), { dueDay: 5 });
+
+    const [, patch] = mockUpdateDoc.mock.calls[0];
+    // toTimestamp is a type-only cast: still a plain Date at runtime.
+    expect(patch.date).toEqual(new Date(2026, 9, 5));
   });
 });

@@ -6,12 +6,15 @@ import { categorySelectOption } from '@/components/category-icon';
 import { AmountCurrencyField } from '@/components/amount-currency-field';
 import { RecurringGroupField } from '@/components/recurring-group-field';
 import { RecurringRulesFields } from '@/components/recurring-rules-fields';
+import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select } from '@/components/ui/select';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { groupHasOtherRemainder, useRecurringRules } from '@/hooks/use-recurring-rules';
 import { parseAmountInput } from '@/lib/currency-input';
+import type { CurrentMonthState } from '@/lib/expense-instances';
 import { BLANK_RECURRING_RULES, type RecurringRulesValues } from '@/lib/recurring-expense-rules';
 import { useCategoriesStore } from '@/store/categories';
 import type { CurrencyCode } from '@/types/firestore';
@@ -24,6 +27,8 @@ export type RecurringExpenseFormValues = {
   currency: CurrencyCode;
   recurringGroupId: string | null;
   rules: RecurringRulesValues;
+  // Edit only: also apply the change to this month's open instance.
+  applyToCurrentMonth: boolean;
 };
 
 export type RecurringExpenseFormProps = {
@@ -31,6 +36,9 @@ export type RecurringExpenseFormProps = {
   // Set on Edit so the expense doesn't count as "another" remainder against
   // itself.
   editingId?: string;
+  // Edit only: what this month holds for the expense, which decides whether
+  // to offer "apply to this month too" or explain why not.
+  currentMonth?: CurrentMonthState;
   submitLabel: string;
   onSubmit: (values: RecurringExpenseFormValues) => void | Promise<void>;
   onCancel: () => void;
@@ -43,6 +51,7 @@ export type RecurringExpenseFormProps = {
 export function RecurringExpenseForm({
   initialValues,
   editingId,
+  currentMonth = 'none',
   submitLabel,
   onSubmit,
   onCancel,
@@ -65,6 +74,7 @@ export function RecurringExpenseForm({
       currency: defaultCurrency,
       recurringGroupId: null,
       rules: BLANK_RECURRING_RULES,
+      applyToCurrentMonth: false,
     },
   );
   const { takenBy, error: rulesError } = useRecurringRules(
@@ -157,6 +167,34 @@ export function RecurringExpenseForm({
         error={rulesError}
       />
 
+      {currentMonth === 'open' && (
+        <View style={styles.checkRow}>
+          <View style={styles.checkText}>
+            <ThemedText type="smallBold">{t('recurringExpense.form.applyToCurrent')}</ThemedText>
+            <ThemedText type="caption" themeColor="textSecondary">
+              {t('recurringExpense.form.applyToCurrentHint')}
+            </ThemedText>
+          </View>
+          <Checkbox
+            checked={values.applyToCurrentMonth}
+            onValueChange={(applyToCurrentMonth) =>
+              setValues((current) => ({ ...current, applyToCurrentMonth }))
+            }
+            accessibilityLabel={t('recurringExpense.form.applyToCurrent')}
+          />
+        </View>
+      )}
+      {currentMonth === 'paid' && (
+        <ThemedText type="caption" themeColor="textSecondary">
+          {t('recurringExpense.form.currentPaidNote')}
+        </ThemedText>
+      )}
+      {currentMonth === 'skipped' && (
+        <ThemedText type="caption" themeColor="textSecondary">
+          {t('recurringExpense.form.currentSkippedNote')}
+        </ThemedText>
+      )}
+
       <View style={styles.actionRow}>
         <Button
           label={submitLabel}
@@ -179,6 +217,16 @@ export function RecurringExpenseForm({
 const styles = StyleSheet.create({
   form: {
     gap: Spacing.two,
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  checkText: {
+    flex: 1,
+    gap: Spacing.half,
   },
   actionRow: {
     flexDirection: 'row',
