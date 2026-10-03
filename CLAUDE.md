@@ -604,7 +604,9 @@ replacing both `CategoryCombobox` (Ingresos, now deleted) and the plain
 Playwright against the live project (`test@me.com`, records prefixed `ZZ_TEST`,
 deleted afterwards): fases 2–6 (remainder derivation and its sync, apply to
 this month, stop sheet + Undo, group menu, group-move Undo incl. losing the
-remainder role, discard sheet, category sheet incl. inline create). Not
+remainder role, discard sheet, category sheet incl. inline create). Only
+unit-tested, not exercised live: the end-of-recurrence row text ("Quedan N
+pagos"), foreign-currency rows, and rounding of a typed amount. Not
 verified on a phone: whether the sheet rises above the soft keyboard
 (`ActionSheet`'s `KeyboardAvoidingView`, see the ActionSheet Known Issue) —
 the search field autofocuses only on web for that reason.
