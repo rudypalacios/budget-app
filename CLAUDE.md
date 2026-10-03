@@ -179,6 +179,21 @@ Don't defer testing wholesale — split by volatility, not by "do it all at the 
   stabilized — these churn heavily during active design/layout iteration, so writing
   them early wastes effort re-writing them as things change.
 
+## Deploying Firestore rules and indexes
+Handled by `.github/workflows/deploy-firestore.yml`, the same way a migration
+runs before the app it supports: **never deploy by hand** from a laptop.
+- Runs on push to `develop` when `firestore.rules`, `firestore.indexes.json` or
+  `firebase.json` change, or manually (Actions → Run workflow).
+- Two chained jobs: **validate** (`npm run test:rules` on the emulator, then
+  `firebase deploy --dry-run` against the project) and, only if that passed,
+  **deploy**. Indexes missing from the file are never deleted (no `--force`).
+- Needs a `FIREBASE_SERVICE_ACCOUNT` secret (service-account JSON) in the
+  GitHub environment `production`. Minimum roles: Firebase Rules Admin, Cloud
+  Datastore Index Admin, Service Usage Consumer. If a run fails with a 403,
+  the log names the missing permission.
+- A rules change that the app depends on must reach `develop` (and finish
+  deploying) before the app code that needs it is released.
+
 ## Manual Verification Procedures
 Steps that can't be automated in CI (real device, real app-kill) but need to
 stay repeatable rather than re-derived from memory each time.
