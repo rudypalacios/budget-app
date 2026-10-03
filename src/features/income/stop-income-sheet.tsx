@@ -4,9 +4,9 @@ import { StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ActionSheet } from '@/components/ui/action-sheet';
+import { ActionSheetItem } from '@/components/ui/action-sheet-item';
 import { SheetButtons } from '@/components/ui/sheet-buttons';
 import { Spacing } from '@/constants/theme';
-import { OptionRow } from '@/features/settings/option-row';
 import type { StopOperation } from '@/store/stop-income';
 
 export type StopIncomeSheetProps = {
@@ -22,7 +22,8 @@ export type StopIncomeSheetProps = {
 // Asked when archiving/deleting a recurring income whose payment for this
 // month is still pending: stopping the definition doesn't touch that
 // payment, so the user chooses whether it stays or goes too (ingresos-v1
-// prototype).
+// prototype). Laid out like the group menu (icon, label, one-line
+// description per row) so the two sheets read as one family.
 export function StopIncomeSheet({
   isOpen,
   onClose,
@@ -51,27 +52,23 @@ export function StopIncomeSheet({
       onClose={handleClose}
       title={isDelete ? t('common.delete') : t('common.archive')}
     >
-      <ThemedText type="small" themeColor="textSecondary" style={styles.message}>
+      <ThemedText type="caption" themeColor="textSecondary" style={styles.message}>
         {t('income.stop.message', { name })}
       </ThemedText>
-      <OptionRow
-        indicator="radio"
+      <ActionSheetItem
+        icon={{ ios: 'eye', android: 'visibility', web: 'visibility' }}
         label={t('income.stop.keepCurrent')}
-        isSelected={!removeCurrent}
+        description={t('income.stop.keepCurrentHint')}
+        selected={!removeCurrent}
         onPress={() => setRemoveCurrent(false)}
       />
-      <ThemedText type="caption" themeColor="textSecondary" style={styles.description}>
-        {t('income.stop.keepCurrentHint')}
-      </ThemedText>
-      <OptionRow
-        indicator="radio"
+      <ActionSheetItem
+        icon={{ ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' }}
         label={t('income.stop.removeCurrent')}
-        isSelected={removeCurrent}
+        description={t('income.stop.removeCurrentHint')}
+        selected={removeCurrent}
         onPress={() => setRemoveCurrent(true)}
       />
-      <ThemedText type="caption" themeColor="textSecondary" style={styles.description}>
-        {t('income.stop.removeCurrentHint')}
-      </ThemedText>
       <SheetButtons
         onCancel={handleClose}
         cancelLabel={t('common.cancel')}
@@ -85,10 +82,7 @@ export function StopIncomeSheet({
 
 const styles = StyleSheet.create({
   message: {
+    paddingHorizontal: Spacing.one,
     marginBottom: Spacing.one,
-  },
-  description: {
-    paddingHorizontal: Spacing.three,
-    marginBottom: Spacing.two,
   },
 });
