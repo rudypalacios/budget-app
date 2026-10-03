@@ -277,7 +277,8 @@
       "paymentsLeft_one": "Queda {{count}} pago",
       "paymentsLeft_other": "Quedan {{count}} pagos",
       "endsIn": "Termina en {{month}}"
-    }
+    },
+    "markedPaid": "«{{name}}» marcado como pagado."
   },
   "income": {
     "title": "Ingresos",

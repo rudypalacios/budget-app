@@ -284,7 +284,47 @@ export default function ExpensesScreen() {
     const remainderNote = losesRemainder
       ? ` ${t('recurringGroups.assigned.noLongerRemainder')}`
       : '';
-    showToast(`${placed}${timing}${remainderNote}`);
+
+    // Puts back the group — and the remainder role, if it was lost — on the
+    // definition and, when it was applied, on this month's instance.
+    function undo() {
+      const savedTotal = definition.statementTotal ?? 0;
+      updateRecurringExpense(
+        definition.id,
+        losesRemainder
+          ? { recurringGroupId: before, isStatementRemainder: true, amount: savedTotal }
+          : { recurringGroupId: before },
+      ).catch(reportFailure);
+      if (applyNow && open) {
+        applyChangeToOpenInstance(open.id, open.date.toDate(), {
+          recurringGroupId: before,
+        }).catch(reportFailure);
+        syncOpenRemainderInstances([groupId, before], new Date(), {
+          [definition.id]: {
+            recurringGroupId: before,
+            ...(losesRemainder
+              ? { isStatementRemainder: true, statementTotal: savedTotal, amount: 0 }
+              : {}),
+          },
+        }).catch(reportFailure);
+      }
+    }
+    undoToast(`${placed}${timing}${remainderNote}`, undo);
+  }
+
+  // A one-time expense's group is only a visual grouping, so moving it is a
+  // plain write with an Undo.
+  function assignOneTimeGroup(row: PaymentRow, groupId: string | null) {
+    const before = row.recurringGroupId;
+    if (groupId === before) return;
+    setExpenseGroupId(row.id, groupId).catch(reportFailure);
+    const groupName = activeGroups.find((group) => group.id === groupId)?.name ?? '';
+    const placed = groupId
+      ? t('recurringGroups.assigned.inGroup', { name: row.name, group: groupName })
+      : t('recurringGroups.assigned.noGroup', { name: row.name });
+    undoToast(`${placed}.`, () => {
+      setExpenseGroupId(row.id, before).catch(reportFailure);
+    });
   }
 
   // A row shown in the One-time section is always currently unpaid (see
@@ -292,7 +332,10 @@ export default function ExpensesScreen() {
   // from this list on the next render, same reasoning as the Payments
   // dashboard's own toggle, which this calls directly.
   function handleMarkExpensePaid(row: PaymentRow) {
-    setExpensePaid(row.id, true);
+    setExpensePaid(row.id, true).catch(reportFailure);
+    undoToast(t('expenses.markedPaid', { name: row.name }), () => {
+      setExpensePaid(row.id, false).catch(reportFailure);
+    });
   }
 
   function oneTimeOverflowItems(row: PaymentRow): OverflowMenuItem[] {
@@ -482,7 +525,7 @@ export default function ExpensesScreen() {
             }
             onSelect={(recurringGroupId, applyToCurrentMonth) => {
               if (groupPickerTarget.kind === 'oneTime') {
-                setExpenseGroupId(groupPickerTarget.row.id, recurringGroupId);
+                assignOneTimeGroup(groupPickerTarget.row, recurringGroupId);
               } else {
                 assignRecurringGroup(
                   groupPickerTarget.definition,

@@ -8,11 +8,13 @@ import { RecurringGroupField } from '@/components/recurring-group-field';
 import { RecurringRulesFields } from '@/components/recurring-rules-fields';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { DiscardChangesSheet } from '@/components/ui/discard-changes-sheet';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { groupHasOtherRemainder, useRecurringRules } from '@/hooks/use-recurring-rules';
 import { parseAmountInput, sanitizeAmountInput } from '@/lib/currency-input';
 import { BLANK_RECURRING_RULES, type RecurringRulesValues } from '@/lib/recurring-expense-rules';
@@ -84,20 +86,24 @@ export function ExpenseForm({
       (category.type === 'expense' || category.type === 'both'),
   );
 
-  const [values, setValues] = useState<ExpenseFormValues>(
-    initialValues ?? {
-      name: '',
-      amount: '',
-      categoryId: expenseCategories[0]?.id ?? '',
-      isRecurring: false,
-      dueDay: '1',
-      paid: false,
-      date: null,
-      currency: defaultCurrency,
-      recurringGroupId: null,
-      rules: BLANK_RECURRING_RULES,
-    },
+  const [startingValues] = useState<ExpenseFormValues>(
+    () =>
+      initialValues ?? {
+        name: '',
+        amount: '',
+        categoryId: expenseCategories[0]?.id ?? '',
+        isRecurring: false,
+        dueDay: '1',
+        paid: false,
+        date: null,
+        currency: defaultCurrency,
+        recurringGroupId: null,
+        rules: BLANK_RECURRING_RULES,
+      },
   );
+  const [values, setValues] = useState<ExpenseFormValues>(startingValues);
+  const isDirty = JSON.stringify(values) !== JSON.stringify(startingValues);
+  const { requestCancel, sheetProps } = useDiscardGuard(isDirty, onCancel);
   const showRecurringFields = values.isRecurring && !disableRecurringToggle;
   const { takenBy, error: rulesError } = useRecurringRules(values.rules, values.recurringGroupId);
   const isRemainder = showRecurringFields && values.rules.isStatementRemainder;
@@ -246,11 +252,13 @@ export function ExpenseForm({
         <Button
           label={t('common.cancel')}
           variant="secondary"
-          onPress={onCancel}
+          onPress={requestCancel}
           disabled={isSaving}
           style={styles.actionButton}
         />
       </View>
+
+      <DiscardChangesSheet {...sheetProps} />
     </View>
   );
 }

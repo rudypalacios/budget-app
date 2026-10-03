@@ -9,9 +9,11 @@ import { RecurringRulesFields } from '@/components/recurring-rules-fields';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DiscardChangesSheet } from '@/components/ui/discard-changes-sheet';
 import { Select } from '@/components/ui/select';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { groupHasOtherRemainder, useRecurringRules } from '@/hooks/use-recurring-rules';
 import { parseAmountInput } from '@/lib/currency-input';
 import type { CurrentMonthState } from '@/lib/expense-instances';
@@ -65,18 +67,22 @@ export function RecurringExpenseForm({
       (category.type === 'expense' || category.type === 'both'),
   );
 
-  const [values, setValues] = useState<RecurringExpenseFormValues>(
-    initialValues ?? {
-      name: '',
-      amount: '',
-      categoryId: expenseCategories[0]?.id ?? '',
-      dueDay: '1',
-      currency: defaultCurrency,
-      recurringGroupId: null,
-      rules: BLANK_RECURRING_RULES,
-      applyToCurrentMonth: false,
-    },
+  const [startingValues] = useState<RecurringExpenseFormValues>(
+    () =>
+      initialValues ?? {
+        name: '',
+        amount: '',
+        categoryId: expenseCategories[0]?.id ?? '',
+        dueDay: '1',
+        currency: defaultCurrency,
+        recurringGroupId: null,
+        rules: BLANK_RECURRING_RULES,
+        applyToCurrentMonth: false,
+      },
   );
+  const [values, setValues] = useState<RecurringExpenseFormValues>(startingValues);
+  const isDirty = JSON.stringify(values) !== JSON.stringify(startingValues);
+  const { requestCancel, sheetProps } = useDiscardGuard(isDirty, onCancel);
   const { takenBy, error: rulesError } = useRecurringRules(
     values.rules,
     values.recurringGroupId,
@@ -205,11 +211,13 @@ export function RecurringExpenseForm({
         <Button
           label={t('common.cancel')}
           variant="secondary"
-          onPress={onCancel}
+          onPress={requestCancel}
           disabled={isSaving}
           style={styles.actionButton}
         />
       </View>
+
+      <DiscardChangesSheet {...sheetProps} />
     </View>
   );
 }

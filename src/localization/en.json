@@ -277,7 +277,8 @@
       "paymentsLeft_one": "{{count}} payment left",
       "paymentsLeft_other": "{{count}} payments left",
       "endsIn": "Ends in {{month}}"
-    }
+    },
+    "markedPaid": "“{{name}}” marked as paid."
   },
   "income": {
     "title": "Income",

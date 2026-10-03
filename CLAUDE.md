@@ -470,9 +470,11 @@ actually resolved.)_
   scratch. **Partially resolved (Ajustes redesign, fase 2a):** the category
   form now asks via `DiscardChangesSheet`
   (`src/components/ui/discard-changes-sheet.tsx`, built on `ActionSheet`)
-  when Cancel is tapped with unsaved changes. Still open: the Expense/Income/
-  recurring forms don't use it yet, and on every form the native swipe-down
-  or hardware back (and browser back on web) still dismiss without asking.
+  when Cancel is tapped with unsaved changes; the Income forms (Ingresos
+  redesign) and the Expense/recurring-expense forms (Gastos redesign, fase 5,
+  `useDiscardGuard`) do the same. Still open: on every form the native
+  swipe-down or hardware back (and browser back on web) still dismiss
+  without asking.
 - **Anonymous auth is per-device/per-browser-profile, no cross-device sync
   yet** (Stage 6) — `bootstrapSession` signs in anonymously with no linked
   credential, so each device/browser profile gets its own separate uid and
@@ -564,10 +566,10 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
-**Gastos (Expenses tab) redesign, fases 1–4 built (2026-10-03)** on branch
+**Gastos (Expenses tab) redesign, fases 1–5 built (2026-10-03)** on branch
 `claude/budget-app-business-rules-b0al4b`, pending the owner's review — spec in
 `.claude/design/pages/06-gastos.md` (§3 holds the business rules, §8 the six
-phases; fases 5–6 not started) + `prototypes/gastos-v1.html`. No "Etapa A": each
+phases; fase 6 not started) + `prototypes/gastos-v1.html`. No "Etapa A": each
 field lands in the phase that needs it. Fase 1: `src/lib/money.ts`
 (`roundMoney`, decimals per currency via `CurrencyDefinition.decimals`, rates
 never rounded), applied where the expense stores save amounts. Fase 2:
@@ -591,6 +593,10 @@ change; `docs/data-model.md` §5–§6 document it. Not verified in a browser (n
 Firebase credentials in the dev environment) — only `tsc`/lint/jest and a
 clean web export. One-time rows still use the Dashboard's `PaymentRowItem`
 (spec §4.4's anatomy is left for the owner's Panel redesign, which shares it).
+Fase 5: the expense forms (`ExpenseForm`, `RecurringExpenseForm`) ask via
+`DiscardChangesSheet` before dropping unsaved edits (`useDiscardGuard`), and
+group moves (recurring and one-time) and "mark paid" on the Expenses tab now
+show an Undo toast.
 
 **Ingresos (Income tab) redesign built in four phases (2026-10)** on branch
 `claude/tender-meitner-02li70` (PR #54), pending the owner's review and merge —
