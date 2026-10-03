@@ -806,27 +806,56 @@
     "status": {
       "received": "Recibido",
       "expected": "Esperado",
-      "paid": "Pagado",
-      "unpaid": "Sin pagar"
+      "paid": "Pagado"
     },
-    "dueOnly": "(Vence: {{dueDate}})",
-    "dueWithPaid": "(Vence: {{dueDate}}, Pagado: {{paidDate}})",
     "recurringChip": "Recurrente",
-    "skippedChip": "Omitido",
-    "skip": "Omitir",
-    "unskip": "No omitir",
     "markAs": "Marcar {{name}} como {{state}}",
     "state": {
-      "expected": "esperado",
-      "received": "recibido",
-      "unpaid": "sin pagar",
-      "paid": "pagado"
+      "received": "recibido"
     },
     "confirmAmount": {
       "title": "Confirmar monto de {{name}}",
       "save": "Guardar",
       "discard": "Descartar"
-    }
+    },
+    "summary": {
+      "overdue": "{{count}} · {{amount}} vencido",
+      "upcoming": "{{count}} · {{amount}} por pagar",
+      "completed": "{{count}} · {{amount}} pagado"
+    },
+    "strip": {
+      "toPay": "Por pagar",
+      "income": "Ingreso",
+      "incomeInDays": "en {{count}} d",
+      "incomeToday": "hoy",
+      "incomeOverdue_one": "{{count}} día vencido",
+      "incomeOverdue_other": "{{count}} días vencido"
+    },
+    "due": {
+      "overdue_one": "Venció hace {{count}} día",
+      "overdue_other": "Venció hace {{count}} días",
+      "today": "Vence hoy",
+      "upcoming_one": "En {{count}} día · {{date}}",
+      "upcoming_other": "En {{count}} días · {{date}}"
+    },
+    "markPaid": "Marcar como pagado",
+    "markReceived": "Marcar como recibido",
+    "doneLine": "{{status}} {{date}} · {{category}}",
+    "doneLineNoDate": "{{status}} · {{category}}",
+    "skippedLine": "Omitido · {{category}}",
+    "undoLabel": "Deshacer: {{name}}",
+    "reactivateLabel": "Reactivar: {{name}}",
+    "menu": {
+      "skip": "Omitir este mes",
+      "skipDescription": "No se paga este mes y cuenta como resuelto",
+      "unskip": "Reactivar este mes",
+      "unskipDescription": "Vuelve a quedar pendiente",
+      "archiveDescription": "Lo oculta y conserva el historial",
+      "deleteDescription": "Va a la papelera y se puede restaurar"
+    },
+    "movedToCompleted": "«{{name}}» pasó a Completados.",
+    "backToPending": "«{{name}}» volvió a pendientes.",
+    "skippedToast": "«{{name}}» omitido este mes."
   },
   "recurringGroups": {
     "fieldLabel": "Grupo",

@@ -806,27 +806,56 @@
     "status": {
       "received": "Received",
       "expected": "Expected",
-      "paid": "Paid",
-      "unpaid": "Unpaid"
+      "paid": "Paid"
     },
-    "dueOnly": "(Due: {{dueDate}})",
-    "dueWithPaid": "(Due: {{dueDate}}, Paid: {{paidDate}})",
     "recurringChip": "Recurring",
-    "skippedChip": "Skipped",
-    "skip": "Skip",
-    "unskip": "Unskip",
     "markAs": "Mark {{name}} as {{state}}",
     "state": {
-      "expected": "expected",
-      "received": "received",
-      "unpaid": "unpaid",
-      "paid": "paid"
+      "received": "received"
     },
     "confirmAmount": {
       "title": "Confirm amount for {{name}}",
       "save": "Save",
       "discard": "Discard"
-    }
+    },
+    "summary": {
+      "overdue": "{{count}} · {{amount}} overdue",
+      "upcoming": "{{count}} · {{amount}} to pay",
+      "completed": "{{count}} · {{amount}} paid"
+    },
+    "strip": {
+      "toPay": "To pay",
+      "income": "Income",
+      "incomeInDays": "in {{count}} d",
+      "incomeToday": "today",
+      "incomeOverdue_one": "{{count}} day overdue",
+      "incomeOverdue_other": "{{count}} days overdue"
+    },
+    "due": {
+      "overdue_one": "Overdue by {{count}} day",
+      "overdue_other": "Overdue by {{count}} days",
+      "today": "Due today",
+      "upcoming_one": "In {{count}} day · {{date}}",
+      "upcoming_other": "In {{count}} days · {{date}}"
+    },
+    "markPaid": "Mark as paid",
+    "markReceived": "Mark as received",
+    "doneLine": "{{status}} {{date}} · {{category}}",
+    "doneLineNoDate": "{{status}} · {{category}}",
+    "skippedLine": "Skipped · {{category}}",
+    "undoLabel": "Undo: {{name}}",
+    "reactivateLabel": "Reactivate: {{name}}",
+    "menu": {
+      "skip": "Skip this month",
+      "skipDescription": "Not paid this month, counts as resolved",
+      "unskip": "Reactivate this month",
+      "unskipDescription": "Goes back to pending",
+      "archiveDescription": "Hides it and keeps its history",
+      "deleteDescription": "Goes to Trash and can be restored"
+    },
+    "movedToCompleted": "\"{{name}}\" moved to Completed.",
+    "backToPending": "\"{{name}}\" is pending again.",
+    "skippedToast": "\"{{name}}\" skipped this month."
   },
   "recurringGroups": {
     "fieldLabel": "Group",

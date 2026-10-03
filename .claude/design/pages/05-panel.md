@@ -512,3 +512,34 @@ solo muestra un mensaje (en la app navega de verdad), deshacer por instantánea 
 en memoria (en la app: revertir la escritura por lote si es transaccional; si no,
 ofrecerlo solo donde sea seguro), sin FAB/barra de pestañas/sincronización real en el
 HTML.
+
+---
+
+## 17. Decisiones del dueño (2026-10-03) — mandan sobre el resto del documento
+
+**Criterio general**
+1. Los valores quemados del prototipo (moneda GTQ, `hoy`, tasas, íconos de grupo, categorías
+   como texto) **ceden ante los datos reales**: moneda por defecto del usuario, `roundMoney`,
+   `categoryId`, fecha y `paidDate` reales.
+2. **La UI y los comportamientos visibles los manda el prototipo** (es un reskin).
+3. Si el prototipo traía un error que la app ya corrigió, **manda la app** (p. ej. Completados
+   sigue acotado al ciclo actual por `paidDate`; los avisos con acciones duran lo que fija
+   `src/store/toast.ts`, no los 8 s del prototipo).
+
+**Decisiones concretas**
+
+| # | Tema | Decisión |
+|---|---|---|
+| 1 | Tasa al pagar | El prototipo manda: la tasa de la instancia se deriva al confirmar el pago (`Q / monto`). `firestore.rules` pasa a permitir cambiar `currency`/`exchangeRateToDefault` solo mientras `paid == false`; una vez pagado vuelven a ser inmutables (FR-16). El cambio de rules va en la fase 3 y se despliega con `.github/workflows/deploy-firestore.yml` |
+| 2 | Editar una instancia pagada | Solo la fecha. Para corregir el monto: Deshacer → editar → pagar de nuevo |
+| 3 | "Pagar otro monto…" | También para ingresos fijos en moneda por defecto |
+| 4 | Resto pagado desde el check de un solo miembro | Abre la hoja de grupo con el resto y todos los demás pendientes no omitidos; `resto = total − Σ(esos otros)` |
+| 5 | Ingreso vencido en la franja | Muestra "N días vencido" en lugar de "en N d" |
+| 6 | "Es fijo, no volver a preguntar" | Racha = 3 pagos consecutivos con monto confirmado = presupuestado, calculada del historial; al marcarla se escribe `fixedAmount=true` en la **definición**. Aplica también a ingresos |
+| 7 | Mensajes | Se limpian al abrir un menú |
+| 8 | Fases | 1 filas sueltas + franja + secciones + menú · 2 grupos · 3 `ConfirmPaymentSheet` + rules + `fixedAmount`/resto/"Es fijo" · 4 modo Agrupar |
+
+**Pendiente de asignar a una fase:** la **hoja de edición** (§9.3: "Editar este mes" con
+solo monto y fecha para instancias recurrentes) y **"Editar recurrente…"** (navegar a la
+definición y volver al Panel — P5). La fase 1 deja "Editar" abriendo la pantalla de edición
+actual y no ofrece "Editar recurrente…".
