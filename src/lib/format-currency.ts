@@ -1,4 +1,8 @@
-import { getCurrencyFormatLocale, getCurrencySymbol } from '@/constants/currencies';
+import {
+  getCurrencyDecimals,
+  getCurrencyFormatLocale,
+  getCurrencySymbol,
+} from '@/constants/currencies';
 import i18n from '@/localization/i18n';
 
 // Manual symbol lookup instead of Intl.NumberFormat's currency style —
@@ -19,9 +23,10 @@ import i18n from '@/localization/i18n';
 export function formatCurrency(amount: number, currency: string): string {
   const symbol = getCurrencySymbol(currency);
   const locale = getCurrencyFormatLocale(currency) ?? (i18n.language === 'es' ? 'es' : 'en');
+  const decimals = getCurrencyDecimals(currency);
   const formatted = amount.toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   });
   return `${symbol} ${formatted}`;
 }

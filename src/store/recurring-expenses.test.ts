@@ -3,13 +3,14 @@
 const mockUpdateDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
 const mockGetDocs = jest.fn();
+const mockAddDoc = jest.fn();
 
 jest.mock('@/lib/firebase/firestore', () => ({
   firestoreClient: {
     updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
     deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
     setDoc: jest.fn(),
-    addDoc: jest.fn(),
+    addDoc: (...args: unknown[]) => mockAddDoc(...args),
     getDoc: jest.fn(),
     getDocs: (...args: unknown[]) => mockGetDocs(...args),
     batchUpdate: jest.fn(),
@@ -34,6 +35,7 @@ jest.mock('@/store/session', () => ({
 
 import {
   acceptBudgetRecommendation,
+  addRecurringExpense,
   archiveRecurringExpense,
   purgeRecurringExpense,
   recomputeBudgetRecommendation,
@@ -41,6 +43,7 @@ import {
   revertBudgetRecommendation,
   subscribeRecurringExpenses,
   trashRecurringExpense,
+  updateRecurringExpense,
   useRecurringExpensesStore,
 } from './recurring-expenses';
 /* eslint-enable import/first */
@@ -60,6 +63,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  mockAddDoc.mockClear();
   mockUpdateDoc.mockClear();
   mockDeleteDoc.mockClear();
   mockGetDocs.mockReset();
@@ -274,5 +278,43 @@ describe('revertBudgetRecommendation', () => {
 
     await expect(revertBudgetRecommendation('r1', snapshot, 'accepted')).resolves.toBe(false);
     expect(mockUpdateDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('money rounding on save', () => {
+  it('rounds a new definition\'s typed amount to two decimals', async () => {
+    await addRecurringExpense({
+      name: 'Netflix',
+      categoryId: 'c1',
+      amount: 149.9999,
+      currency: 'GTQ',
+      exchangeRateToDefault: 1,
+      dueDay: 25,
+      startDate: new Date(2026, 9, 1),
+    });
+
+    const [, doc] = mockAddDoc.mock.calls[0];
+    expect(doc.amount).toBe(150);
+  });
+
+  it('rounds an edited amount but keeps the rate as it came', async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        {
+          id: 'r1',
+          currency: 'USD',
+          exchangeRateToDefault: 7.7712,
+          budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+        } as never,
+      ],
+    });
+    mockGetDocs.mockResolvedValue([]);
+
+    await updateRecurringExpense('r1', { amount: 6.454, exchangeRateToDefault: 7.7712 });
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/r1',
+      expect.objectContaining({ amount: 6.45, exchangeRateToDefault: 7.7712 }),
+    );
   });
 });

@@ -12,8 +12,10 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import { roundMoney } from '@/lib/money';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
+import { getDefaultCurrency } from './default-currency';
 import { useSessionStore } from './session';
 import { useUserSettingsStore } from './user-settings';
 import type {
@@ -56,7 +58,7 @@ export function addRecurringExpense(input: NewRecurringExpenseInput) {
   const doc: Omit<RecurringExpense, 'createdAt' | 'updatedAt'> = {
     name: trimName(input.name),
     categoryId: input.categoryId,
-    amount: input.amount,
+    amount: roundMoney(input.amount, input.currency),
     currency: input.currency,
     exchangeRateToDefault: input.exchangeRateToDefault,
     dueDay: input.dueDay,
@@ -100,13 +102,23 @@ export async function updateRecurringExpense(
   id: string,
   patch: Partial<EditableRecurringExpenseFields>,
 ) {
+  const definition = store.useStore.getState().items.find((item) => item.id === id);
   const trimmedPatch = patch.name !== undefined ? { ...patch, name: trimName(patch.name) } : patch;
-  await store.update(id, trimmedPatch);
-  if (trimmedPatch.amount !== undefined) {
-    const definition = store.useStore.getState().items.find((item) => item.id === id);
+  const roundedPatch =
+    trimmedPatch.amount === undefined
+      ? trimmedPatch
+      : {
+          ...trimmedPatch,
+          amount: roundMoney(trimmedPatch.amount, trimmedPatch.currency ?? definition?.currency),
+        };
+  await store.update(id, roundedPatch);
+  if (roundedPatch.amount !== undefined) {
     const exchangeRateToDefault =
-      trimmedPatch.exchangeRateToDefault ?? definition?.exchangeRateToDefault ?? 1;
-    await recomputeBudgetRecommendation(id, trimmedPatch.amount * exchangeRateToDefault);
+      roundedPatch.exchangeRateToDefault ?? definition?.exchangeRateToDefault ?? 1;
+    await recomputeBudgetRecommendation(
+      id,
+      roundMoney(roundedPatch.amount * exchangeRateToDefault, getDefaultCurrency()),
+    );
   }
 }
 
@@ -232,7 +244,7 @@ export function acceptBudgetRecommendation(id: string) {
   if (suggested === null) return Promise.resolve();
 
   return store.update(id, {
-    amount: suggested / definition.exchangeRateToDefault,
+    amount: roundMoney(suggested / definition.exchangeRateToDefault, definition.currency),
     budgetRecommendation: { ...definition.budgetRecommendation, status: 'accepted' },
   });
 }

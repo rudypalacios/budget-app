@@ -2,13 +2,14 @@
 /* eslint-disable import/first */
 const mockUpdateDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
+const mockAddDoc = jest.fn();
 
 jest.mock('@/lib/firebase/firestore', () => ({
   firestoreClient: {
     updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
     deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
     setDoc: jest.fn(),
-    addDoc: jest.fn(),
+    addDoc: (...args: unknown[]) => mockAddDoc(...args),
     getDoc: jest.fn(),
     getDocs: jest.fn(),
     batchUpdate: jest.fn(),
@@ -33,12 +34,15 @@ jest.mock('@/store/session', () => ({
 }));
 
 import {
+  addExpense,
   archiveExpense,
   purgeExpense,
   restoreExpense,
   setExpenseGroupId,
+  setExpensePaid,
   subscribeExpenses,
   trashExpense,
+  updateExpense,
   useExpensesStore,
 } from './expenses';
 /* eslint-enable import/first */
@@ -50,6 +54,7 @@ beforeAll(() => {
 beforeEach(() => {
   mockUpdateDoc.mockClear();
   mockDeleteDoc.mockClear();
+  mockAddDoc.mockClear();
   mockTrashRetentionDays = 30;
   useExpensesStore.setState({
     items: [],
@@ -158,5 +163,50 @@ describe('setExpenseGroupId', () => {
     expect(mockUpdateDoc).toHaveBeenCalledWith('users/test-uid/expenses/e1', {
       recurringGroupId: null,
     });
+  });
+});
+
+describe('money rounding on save', () => {
+  it('rounds a typed amount to two decimals and converts with the full rate', () => {
+    addExpense({
+      name: 'Orange Host',
+      categoryId: 'c1',
+      amount: 13.8849,
+      currency: 'USD',
+      exchangeRateToDefault: 7.7712,
+      rateSource: 'manual',
+      date: new Date(2026, 8, 4),
+    });
+
+    const [, doc] = mockAddDoc.mock.calls[0];
+    expect(doc.amount).toBe(13.88);
+    // 13.88 × 7.7712 = 107.864… — rounded once, from the full rate.
+    expect(doc.amountInDefaultCurrency).toBe(107.86);
+  });
+
+  it('rounds an edited amount and its default-currency equivalent', async () => {
+    useExpensesStore.setState({
+      items: [{ id: 'e1', currency: 'USD', exchangeRateToDefault: 7.7712 } as never],
+    });
+
+    await updateExpense('e1', { amount: 7.231567489 });
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/expenses/e1',
+      expect.objectContaining({ amount: 7.23, amountInDefaultCurrency: 56.19 }),
+    );
+  });
+
+  it('rounds the amount confirmed when marking an instance paid', async () => {
+    useExpensesStore.setState({
+      items: [{ id: 'e1', currency: 'GTQ', exchangeRateToDefault: 1 } as never],
+    });
+
+    await setExpensePaid('e1', true, 295.005);
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/expenses/e1',
+      expect.objectContaining({ amount: 295.01, amountInDefaultCurrency: 295.01 }),
+    );
   });
 });

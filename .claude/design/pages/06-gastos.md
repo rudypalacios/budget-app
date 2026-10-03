@@ -74,9 +74,10 @@ Panel (`05-panel.md`, incluido el flujo de pagar un grupo con resto, §3.4).
   registro; moneda nueva → tasa configurada en Ajustes.
 - **Redondeo** (`src/lib/money.ts`, con tests):
   - `roundMoney(valor, moneda)`: redondea a los decimales de la moneda (2 por defecto,
-    0 en monedas sin decimales) con corrección de epsilon. **No** usar `toFixed` para
-    valores guardados (devuelve string y redondea mal empates como 1.005).
-  - `roundRate(valor)`: la tasa se guarda **completa**, sin redondear a 2 decimales.
+    0 en CLP; campo `decimals` en `SUPPORTED_CURRENCIES`), mitades hacia fuera de cero.
+    **No** usar `toFixed` para valores guardados (devuelve string y redondea mal
+    empates como 1.005).
+  - La tasa se guarda **completa**, sin redondear: no hay `roundRate` (YAGNI).
   - Los inputs de monto se escriben libres (`7.231567489`) y se redondean **al guardar**
     (queda `7.23`).
   - Los derivados (`amountInDefaultCurrency = monto × tasa`) se calculan con la tasa
@@ -353,7 +354,7 @@ El flujo de **pagar un grupo con resto** (§3.4) vive en el Panel.
 
 ## 8. Plan por fases (aprobado)
 
-1. `src/lib/money.ts` (`roundMoney`, `roundRate`) con tests; aplicado a Gastos al guardar.
+1. `src/lib/money.ts` (`roundMoney`) con tests; aplicado a Gastos al guardar.
 2. Campos nuevos en `RecurringExpense` (`fixedAmount`, `isStatementRemainder`,
    `statementTotal`, `recurrenceEnd`), todos opcionales; cálculo derivado del resto en
    `src/lib/recurring-groups.ts` con tests; `docs/data-model.md`; formulario recurrente.

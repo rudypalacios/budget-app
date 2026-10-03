@@ -6,8 +6,10 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import { roundMoney } from '@/lib/money';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
+import { getDefaultCurrency } from './default-currency';
 import { recomputeBudgetRecommendation } from './recurring-expenses';
 import { useUserSettingsStore } from './user-settings';
 import type {
@@ -63,6 +65,9 @@ export type NewExpenseInput = {
 
 export function addExpense(input: NewExpenseInput) {
   const paid = input.paid ?? false;
+  // Rounded once each, at the end: the typed amount in its own currency, the
+  // conversion (from the full rate) in the default currency.
+  const amount = roundMoney(input.amount, input.currency);
   const doc: Omit<OneTimeExpense, 'createdAt' | 'updatedAt'> = {
     kind: 'oneTime',
     recurringExpenseId: null,
@@ -71,11 +76,11 @@ export function addExpense(input: NewExpenseInput) {
     date: toTimestamp(input.date),
     currency: input.currency,
     exchangeRateToDefault: input.exchangeRateToDefault,
-    amountInDefaultCurrency: input.amount * input.exchangeRateToDefault,
+    amountInDefaultCurrency: roundMoney(amount * input.exchangeRateToDefault, getDefaultCurrency()),
     rateSource: input.rateSource,
     budgetedAmount: null,
     budgetedCurrency: null,
-    amount: input.amount,
+    amount,
     paid,
     // input.date, not new Date() — creating an already-paid one-time
     // expense is often a retroactive log entry (e.g. yesterday's
@@ -112,15 +117,19 @@ export async function updateExpense(id: string, patch: Partial<EditableExpenseFi
   if (trimmedPatch.amount === undefined) {
     await store.update(id, trimmedPatch);
   } else {
+    const expense = store.useStore.getState().items.find((item) => item.id === id);
+    // A record's currency is locked after creation (firestore.rules), so the
+    // stored one is the right one to round in unless this patch carries it.
+    const amount = roundMoney(trimmedPatch.amount, trimmedPatch.currency ?? expense?.currency);
     // amountInDefaultCurrency is denormalized from amount * the record's own
     // immutable exchangeRateToDefault — recompute it here whenever amount
     // changes so it doesn't go stale (previously a Known Issue: edits never
     // touched this field at all).
-    const expense = store.useStore.getState().items.find((item) => item.id === id);
     const exchangeRateToDefault = expense?.exchangeRateToDefault ?? 1;
     await store.update(id, {
       ...trimmedPatch,
-      amountInDefaultCurrency: trimmedPatch.amount * exchangeRateToDefault,
+      amount,
+      amountInDefaultCurrency: roundMoney(amount * exchangeRateToDefault, getDefaultCurrency()),
     });
   }
   if (patch.amount !== undefined || patch.paid !== undefined) {
@@ -136,11 +145,15 @@ export async function setExpensePaid(id: string, paid: boolean, amount?: number)
   if (paid && amount !== undefined) {
     const expense = store.useStore.getState().items.find((item) => item.id === id);
     const exchangeRateToDefault = expense?.exchangeRateToDefault ?? 1;
+    const roundedAmount = roundMoney(amount, expense?.currency);
     await store.update(id, {
       paid,
       paidDate: toTimestamp(new Date()),
-      amount,
-      amountInDefaultCurrency: amount * exchangeRateToDefault,
+      amount: roundedAmount,
+      amountInDefaultCurrency: roundMoney(
+        roundedAmount * exchangeRateToDefault,
+        getDefaultCurrency(),
+      ),
     });
   } else {
     await store.update(id, { paid, paidDate: paid ? toTimestamp(new Date()) : null });
@@ -211,7 +224,10 @@ export function setExpenseInstanceAt(id: string, input: ExpenseInstanceInput) {
     // "amount in default currency" yet either — the budgeted figure is the
     // best available estimate until setExpensePaid/updateExpense supply a
     // real amount.
-    amountInDefaultCurrency: input.budgetedAmount * input.exchangeRateToDefault,
+    amountInDefaultCurrency: roundMoney(
+      input.budgetedAmount * input.exchangeRateToDefault,
+      getDefaultCurrency(),
+    ),
     rateSource: 'manual',
     budgetedAmount: input.budgetedAmount,
     budgetedCurrency: input.budgetedCurrency,
