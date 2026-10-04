@@ -96,6 +96,30 @@ export function isRecommendationPending(recommendation: BudgetRecommendation): b
   return recommendation.status === 'pending' && recommendation.suggestedBudgetedAmount !== null;
 }
 
+// What a recommendation is about, in the definition's own currency: its
+// `amount`, or — for a statement remainder, whose amount is derived and stored
+// as 0 — the statement total the user typed (docs/data-model.md §5).
+type BudgetedDefinition = {
+  amount: number;
+  isStatementRemainder?: boolean;
+  statementTotal?: number | null;
+};
+
+export function budgetedFigure(definition: BudgetedDefinition): number {
+  return definition.isStatementRemainder === true
+    ? (definition.statementTotal ?? 0)
+    : definition.amount;
+}
+
+// The field Accept and Undo write the figure to: the same one budgetedFigure
+// reads, so a remainder's derived `amount` is never overwritten.
+export function budgetedFigurePatch(
+  definition: Pick<BudgetedDefinition, 'isStatementRemainder'>,
+  value: number,
+): { amount: number } | { statementTotal: number } {
+  return definition.isStatementRemainder === true ? { statementTotal: value } : { amount: value };
+}
+
 export type RecommendationAction = 'accepted' | 'dismissed';
 
 // What Undo restores: the definition's amount and recommendation exactly as
@@ -105,7 +129,8 @@ export type RecommendationSnapshot = {
   budgetRecommendation: BudgetRecommendation;
 };
 
-type RevertableDefinition = RecommendationSnapshot & { exchangeRateToDefault: number };
+type RevertableDefinition = RecommendationSnapshot &
+  BudgetedDefinition & { exchangeRateToDefault: number };
 
 // Undo is only safe if the definition still looks exactly like the action
 // left it. If anything moved it on since (a recompute, an edit from another
@@ -119,7 +144,7 @@ export function canRevertRecommendation(
   if (current.budgetRecommendation.status !== action) return false;
 
   if (action === 'dismissed') {
-    return current.amount === snapshot.amount;
+    return budgetedFigure(current) === snapshot.amount;
   }
 
   // Accept set amount = suggested / exchangeRateToDefault (see
@@ -128,5 +153,5 @@ export function canRevertRecommendation(
   const suggested = snapshot.budgetRecommendation.suggestedBudgetedAmount;
   if (suggested === null) return false;
   const acceptedAmount = suggested / current.exchangeRateToDefault;
-  return Math.abs(current.amount - acceptedAmount) < 1e-6;
+  return Math.abs(budgetedFigure(current) - acceptedAmount) < 1e-6;
 }

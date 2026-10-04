@@ -240,6 +240,10 @@ budgetRecommendation: {
 
 Recomputed client-side whenever a relevant instance is marked paid/edited/restored, and re-evaluated at read time against the live query result to catch drift missed by a stale cache (e.g. an edit made on another device before this device reconnects). `status: 'stale'` is set in bulk across every recurring expense when `users/{uid}.defaultCurrency` changes (§3), and cleared on next recompute.
 
+### Statement remainder
+
+A statement remainder (§5) has no amount of its own to budget — it is derived from `statementTotal` — so its recommendation is about the **statement total**, in the same `budgetRecommendation` field. The evidence is the group's real monthly totals: the sum of every active, paid `expenses` document with `recurringGroupId == the group` (members and the remainder's own instance), bucketed by the month of `paidDate`, over the last 6 **closed** months that had any payment (the current month is partial; months without payments are skipped, not counted as 0). Query: `where('recurringGroupId', '==', id), where('paid', '==', true)` — equality filters only, no composite index. The drift threshold below applies unchanged. Accepting writes `statementTotal` (the stored `amount` stays `0`).
+
 ### Drift threshold (FR-6b/6c)
 
 A recommendation is surfaced when **both** conditions hold:
@@ -445,3 +449,4 @@ Steps that don't happen automatically from `firestore.rules` or app code deploys
 - **1.9 (2026-10-03):** Gastos redesign (`.claude/design/pages/06-gastos.md`), fases 1–2. Added optional `fixedAmount`, `isStatementRemainder`, `statementTotal` and `recurrenceEnd` to `recurringExpenses` (§5), absent on older definitions; documented the statement remainder's derived amount and the money-rounding rule. No `firestore.rules` change and no migration.
 - **1.10 (2026-10-03):** Gastos redesign, fases 3–4. No schema change. Documented that an open recurring instance may carry an `amount` (§6) and that a statement remainder's open instance is kept in step with its group by `syncOpenRemainderInstances`.
 - **1.11 (2026-10-04):** Panel redesign, fase 3 (rules). No schema change. `firestore.rules`: `currency` and `exchangeRateToDefault` on `expenses`/`incomes` are now locked only once the record is paid (`rateIsOpenOrUnchanged`), instead of always — so the real rate can be stored when a payment is confirmed. Documented in §6 and §8.
+- **1.12 (2026-10-04):** Statement remainder recommendation. No schema, rules or index change. §9 documents that a remainder's `budgetRecommendation` is about its `statementTotal`, judged against the group's real monthly totals.

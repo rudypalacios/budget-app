@@ -7,7 +7,11 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { WithId } from '@/lib/firebase/firestore.types';
-import { isRecommendationPending, type RecommendationSnapshot } from '@/lib/budget-recommendation';
+import {
+  budgetedFigure,
+  isRecommendationPending,
+  type RecommendationSnapshot,
+} from '@/lib/budget-recommendation';
 import { formatCurrency } from '@/lib/format-currency';
 import {
   acceptBudgetRecommendation,
@@ -43,7 +47,10 @@ export function BudgetRecommendationBadge({ definition }: BudgetRecommendationBa
 
   const suggested = budgetRecommendation.suggestedBudgetedAmount;
   // Taken before the action so Undo can restore exactly this (fase 7).
-  const snapshot: RecommendationSnapshot = { amount: definition.amount, budgetRecommendation };
+  const snapshot: RecommendationSnapshot = {
+    amount: budgetedFigure(definition),
+    budgetRecommendation,
+  };
 
   // Writes aren't awaited (same reason as the Set budget sheet): Firestore
   // only resolves on server ack, which never comes offline, and the local
@@ -95,19 +102,26 @@ export function BudgetRecommendationBadge({ definition }: BudgetRecommendationBa
   return (
     <View style={[styles.box, { backgroundColor: theme.warningSurface }]}>
       <ThemedText type="small" themeColor="warning">
-        {t('recurringExpense.recommendation.message', {
-          average: formatCurrency(budgetRecommendation.suggestedBudgetedAmount, defaultCurrency),
-          // definition.amount is in this definition's own currency, not
-          // necessarily defaultCurrency — convert before formatting with
-          // defaultCurrency's convention, or a foreign-currency amount reads
-          // as a defaultCurrency figure it never was (the bug this comment
-          // now guards against — found live comparing a $20 bill against its
-          // correctly-converted Q155 average, which rendered as "Q 20.00").
-          budgeted: formatCurrency(
-            definition.amount * definition.exchangeRateToDefault,
-            defaultCurrency,
-          ),
-        })}
+        {t(
+          definition.isStatementRemainder
+            ? 'recurringExpense.recommendation.messageRemainder'
+            : 'recurringExpense.recommendation.message',
+          {
+            average: formatCurrency(budgetRecommendation.suggestedBudgetedAmount, defaultCurrency),
+            // definition.amount is in this definition's own currency, not
+            // necessarily defaultCurrency — convert before formatting with
+            // defaultCurrency's convention, or a foreign-currency amount reads
+            // as a defaultCurrency figure it never was (the bug this comment
+            // now guards against — found live comparing a $20 bill against its
+            // correctly-converted Q155 average, which rendered as "Q 20.00").
+            // For a statement remainder that is its statement total (its own
+            // amount is derived and stored as 0).
+            budgeted: formatCurrency(
+              budgetedFigure(definition) * definition.exchangeRateToDefault,
+              defaultCurrency,
+            ),
+          },
+        )}
       </ThemedText>
       <View style={styles.actions}>
         <Button

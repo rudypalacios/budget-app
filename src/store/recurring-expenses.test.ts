@@ -210,6 +210,139 @@ describe('recomputeBudgetRecommendation', () => {
   });
 });
 
+describe('statement remainder recommendation', () => {
+  function pastPayment(monthsAgo: number, amount: number) {
+    const now = new Date();
+    const paidDate = new Date(now.getFullYear(), now.getMonth() - monthsAgo, 10);
+    return {
+      lifecycleState: 'active',
+      paidDate: { toDate: () => paidDate },
+      amountInDefaultCurrency: amount,
+    };
+  }
+
+  const remainder = {
+    id: 'rem',
+    amount: 0,
+    currency: 'GTQ',
+    exchangeRateToDefault: 1,
+    isStatementRemainder: true,
+    statementTotal: 5000,
+    recurringGroupId: 'g1',
+    lifecycleState: 'active',
+    budgetRecommendation: EMPTY_BUDGET_RECOMMENDATION,
+  };
+
+  beforeEach(() => {
+    mockUpdateDoc.mockClear();
+    mockGetDocs.mockReset();
+  });
+
+  it("compares the statement total with the group's real monthly totals", async () => {
+    useRecurringExpensesStore.setState({ items: [remainder as never] });
+    // Two closed months of Q7,000 each (two payments in one of them).
+    mockGetDocs.mockResolvedValue([
+      pastPayment(1, 200),
+      pastPayment(1, 6800),
+      pastPayment(2, 7000),
+    ]);
+
+    await recomputeBudgetRecommendation('rem');
+
+    expect(mockGetDocs).toHaveBeenCalledWith(
+      'users/test-uid/expenses',
+      expect.objectContaining({
+        where: [
+          ['recurringGroupId', '==', 'g1'],
+          ['paid', '==', true],
+        ],
+      }),
+    );
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/rem',
+      expect.objectContaining({
+        budgetRecommendation: expect.objectContaining({
+          status: 'pending',
+          suggestedBudgetedAmount: 7000,
+        }),
+      }),
+    );
+  });
+
+  it('ignores trashed payments and the current month', async () => {
+    useRecurringExpensesStore.setState({ items: [remainder as never] });
+    mockGetDocs.mockResolvedValue([
+      pastPayment(1, 5000),
+      { ...pastPayment(2, 9000), lifecycleState: 'trashed' },
+      pastPayment(0, 100),
+    ]);
+
+    await recomputeBudgetRecommendation('rem');
+
+    expect(mockUpdateDoc).toHaveBeenCalledWith(
+      'users/test-uid/recurringExpenses/rem',
+      expect.objectContaining({
+        budgetRecommendation: expect.objectContaining({ status: 'none' }),
+      }),
+    );
+  });
+
+  it('does nothing for a remainder with no group or no statement total', async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        { ...remainder, recurringGroupId: null, id: 'a' } as never,
+        { ...remainder, statementTotal: null, id: 'b' } as never,
+      ],
+    });
+
+    await recomputeBudgetRecommendation('a');
+    await recomputeBudgetRecommendation('b');
+
+    expect(mockGetDocs).not.toHaveBeenCalled();
+    expect(mockUpdateDoc).not.toHaveBeenCalled();
+  });
+
+  const pending = {
+    ...EMPTY_BUDGET_RECOMMENDATION,
+    rollingAverageAmount: 7000,
+    suggestedBudgetedAmount: 7000,
+    status: 'pending' as const,
+  };
+
+  it('accepting writes the statement total and leaves the derived amount alone', async () => {
+    useRecurringExpensesStore.setState({
+      items: [{ ...remainder, budgetRecommendation: pending } as never],
+    });
+
+    await acceptBudgetRecommendation('rem');
+
+    const patch = mockUpdateDoc.mock.calls[0][1];
+    expect(patch.statementTotal).toBe(7000);
+    expect(patch).not.toHaveProperty('amount');
+    expect(patch.budgetRecommendation.status).toBe('accepted');
+  });
+
+  it('undoing an accept restores the statement total', async () => {
+    const snapshot = { amount: 5000, budgetRecommendation: pending };
+    useRecurringExpensesStore.setState({
+      items: [
+        {
+          ...remainder,
+          statementTotal: 7000,
+          budgetRecommendation: { ...pending, status: 'accepted' },
+        } as never,
+      ],
+    });
+
+    const reverted = await revertBudgetRecommendation('rem', snapshot, 'accepted');
+
+    expect(reverted).toBe(true);
+    const patch = mockUpdateDoc.mock.calls[0][1];
+    expect(patch.statementTotal).toBe(5000);
+    expect(patch).not.toHaveProperty('amount');
+  });
+});
+
 describe('acceptBudgetRecommendation', () => {
   it("converts the accepted (defaultCurrency) figure back into the definition's own currency", async () => {
     useRecurringExpensesStore.setState({

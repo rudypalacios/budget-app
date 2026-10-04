@@ -1,11 +1,13 @@
 import { createCollectionStore } from './create-collection-store';
 import {
+  budgetedFigurePatch,
   canRevertRecommendation,
   computeBudgetRecommendation,
   type RecommendationAction,
   type RecommendationSnapshot,
 } from '@/lib/budget-recommendation';
 import { firestoreClient } from '@/lib/firebase/firestore';
+import type { WithId } from '@/lib/firebase/firestore.types';
 import {
   archiveTransition,
   restoreTransition,
@@ -13,6 +15,7 @@ import {
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
 import { roundMoney } from '@/lib/money';
+import { monthlyGroupTotals } from '@/lib/statement-recommendation';
 import { toStoredRecurrenceEnd, type RecurrenceEndDates } from '@/lib/recurrence-end';
 import {
   findGroupRemainder,
@@ -158,6 +161,9 @@ export async function updateRecurringExpense(id: string, patch: RecurringExpense
   if (isRemainder) {
     stored.isStatementRemainder = true;
     stored.fixedAmount = false;
+    // A suggestion computed while it was an ordinary expense (from its own
+    // instances) means nothing for a statement total.
+    if (!wasRemainder) stored.budgetRecommendation = EMPTY_BUDGET_RECOMMENDATION;
     if (fields.amount !== undefined) {
       stored.statementTotal = roundMoney(fields.amount, currency);
       stored.amount = 0;
@@ -175,6 +181,16 @@ export async function updateRecurringExpense(id: string, patch: RecurringExpense
 
   await store.update(id, stored);
 
+  // Only an existing remainder: the store state recomputeBudgetRecommendation
+  // reads may not show a just-converted one yet (the listener lags the write).
+  if (wasRemainder && isRemainder && stored.statementTotal != null) {
+    const exchangeRateToDefault =
+      fields.exchangeRateToDefault ?? definition?.exchangeRateToDefault ?? 1;
+    await recomputeBudgetRecommendation(
+      id,
+      roundMoney(stored.statementTotal * exchangeRateToDefault, getDefaultCurrency()),
+    );
+  }
   if (!isRemainder && stored.amount !== undefined) {
     const exchangeRateToDefault =
       fields.exchangeRateToDefault ?? definition?.exchangeRateToDefault ?? 1;
@@ -228,6 +244,54 @@ export function purgeRecurringExpense(id: string) {
   return store.remove(id);
 }
 
+// Statement remainder (Panel fase 3a decision): the "budget" is the statement
+// total, the evidence is the sum the group actually paid per closed month
+// (src/lib/statement-recommendation.ts). Reads every paid expense of the
+// group — equality filters only, so no composite index — and keeps the active
+// ones; a group has a handful of members, so even years of history stay small.
+async function recomputeRemainderRecommendation(
+  uid: string,
+  definition: WithId<RecurringExpense>,
+  budgetedAmountInDefaultCurrencyOverride: number | undefined,
+): Promise<void> {
+  const groupId = definition.recurringGroupId;
+  const defaultCurrency = getDefaultCurrency();
+  const budgetedAmount =
+    budgetedAmountInDefaultCurrencyOverride ??
+    roundMoney(
+      (definition.statementTotal ?? 0) * definition.exchangeRateToDefault,
+      defaultCurrency,
+    );
+  // Without a group or a typed total there is nothing to compare.
+  if (!groupId || !(budgetedAmount > 0)) return;
+
+  const paid = await firestoreClient.getDocs<ExpenseRecord>(`users/${uid}/expenses`, {
+    where: [
+      ['recurringGroupId', '==', groupId],
+      ['paid', '==', true],
+    ],
+  });
+  const payments = paid.flatMap((expense) =>
+    expense.lifecycleState === 'active' && expense.paidDate
+      ? [
+          {
+            paidDate: expense.paidDate.toDate(),
+            amountInDefaultCurrency: expense.amountInDefaultCurrency,
+          },
+        ]
+      : [],
+  );
+
+  const budgetRecommendation = computeBudgetRecommendation({
+    paidInstanceAmounts: monthlyGroupTotals(payments, new Date(), defaultCurrency),
+    budgetedAmount,
+    now: new Date(),
+    previousStatus: definition.budgetRecommendation.status,
+    dismissedAtAverageAmount: definition.budgetRecommendation.dismissedAtAverageAmount,
+  });
+  await store.update(definition.id, { budgetRecommendation });
+}
+
 // FR-6a/data-model.md §9: recomputes the 6-month rolling average + drift
 // status from the definition's last 6 paid instances.
 // `budgetedAmountInDefaultCurrencyOverride` lets a caller that just wrote a
@@ -249,9 +313,16 @@ export async function recomputeBudgetRecommendation(
   if (!uid) return;
   const definition = store.useStore.getState().items.find((item) => item.id === id);
   if (!definition) return;
-  // The remainder's amount is derived, not a budget the user set, so there is
-  // nothing to compare an average against.
-  if (isStatementRemainder(definition)) return;
+  // The remainder's amount is derived: what can drift is its statement total,
+  // judged against what the group really cost each month.
+  if (isStatementRemainder(definition)) {
+    await recomputeRemainderRecommendation(
+      uid,
+      definition,
+      budgetedAmountInDefaultCurrencyOverride,
+    );
+    return;
+  }
 
   const paidInstances = await firestoreClient.getDocs<ExpenseRecord>(`users/${uid}/expenses`, {
     where: [
@@ -310,7 +381,11 @@ export function acceptBudgetRecommendation(id: string) {
   if (suggested === null) return Promise.resolve();
 
   return store.update(id, {
-    amount: roundMoney(suggested / definition.exchangeRateToDefault, definition.currency),
+    // For a statement remainder this is its statement total (amount stays 0).
+    ...budgetedFigurePatch(
+      definition,
+      roundMoney(suggested / definition.exchangeRateToDefault, definition.currency),
+    ),
     budgetRecommendation: { ...definition.budgetRecommendation, status: 'accepted' },
   });
 }
@@ -350,6 +425,9 @@ export function revertBudgetRecommendation(
     return Promise.resolve(false);
   }
   return store
-    .update(id, { amount: snapshot.amount, budgetRecommendation: snapshot.budgetRecommendation })
+    .update(id, {
+      ...budgetedFigurePatch(current, snapshot.amount),
+      budgetRecommendation: snapshot.budgetRecommendation,
+    })
     .then(() => true);
 }
