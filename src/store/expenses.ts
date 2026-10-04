@@ -10,10 +10,11 @@ import { instancePatchFor, type InstanceChange } from '@/lib/expense-instances';
 import type { RowEdit } from '@/lib/panel-edit';
 import { roundMoney } from '@/lib/money';
 import type { Settlement } from '@/lib/payment-confirmation';
+import { findGroupRemainder } from '@/lib/statement-remainder';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
 import { getDefaultCurrency } from './default-currency';
-import { recomputeBudgetRecommendation } from './recurring-expenses';
+import { recomputeBudgetRecommendation, useRecurringExpensesStore } from './recurring-expenses';
 import { useUserSettingsStore } from './user-settings';
 import type {
   ArchivableState,
@@ -41,9 +42,21 @@ export { toTimestamp };
 // own budgetedAmountOverride comment for the field that *isn't* safe that way).
 async function recomputeIfRecurringInstance(id: string) {
   const record = store.useStore.getState().items.find((item) => item.id === id);
-  if (record?.kind === 'recurringInstance') {
-    await recomputeBudgetRecommendation(record.recurringExpenseId);
+  if (!record) return;
+  // A payment inside a group also moves the statement remainder's evidence
+  // (the group's monthly total), whichever member it was.
+  const definitionIds = new Set<string>();
+  if (record.kind === 'recurringInstance') definitionIds.add(record.recurringExpenseId);
+  if (record.recurringGroupId) {
+    const remainder = findGroupRemainder(
+      record.recurringGroupId,
+      useRecurringExpensesStore.getState().items,
+    );
+    if (remainder) definitionIds.add(remainder.id);
   }
+  await Promise.all(
+    [...definitionIds].map((definitionId) => recomputeBudgetRecommendation(definitionId)),
+  );
 }
 
 export type NewExpenseInput = {

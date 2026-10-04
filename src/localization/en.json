@@ -413,6 +413,7 @@
     },
     "recommendation": {
       "message": "6-month avg {{average}} vs budgeted {{budgeted}}",
+      "messageRemainder": "6-month avg of the group {{average}} vs statement total {{budgeted}}",
       "accept": "Update budget",
       "dismiss": "Keep current",
       "accepted": "Budget for {{name}} updated to {{amount}} from next month.",

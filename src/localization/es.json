@@ -413,6 +413,7 @@
     },
     "recommendation": {
       "message": "Promedio 6 meses {{average}} vs presupuestado {{budgeted}}",
+      "messageRemainder": "Promedio de 6 meses del grupo {{average}} vs total del estado de cuenta {{budgeted}}",
       "accept": "Actualizar presupuesto",
       "dismiss": "Mantener actual",
       "accepted": "Presupuesto de {{name}} actualizado a {{amount}} desde el próximo mes.",

@@ -3,6 +3,7 @@
 const mockUpdateDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
 const mockAddDoc = jest.fn();
+const mockGetDocs = jest.fn();
 
 jest.mock('@/lib/firebase/firestore', () => ({
   firestoreClient: {
@@ -11,7 +12,7 @@ jest.mock('@/lib/firebase/firestore', () => ({
     setDoc: jest.fn(),
     addDoc: (...args: unknown[]) => mockAddDoc(...args),
     getDoc: jest.fn(),
-    getDocs: jest.fn(),
+    getDocs: (...args: unknown[]) => mockGetDocs(...args),
     batchUpdate: jest.fn(),
     subscribeDoc: jest.fn(),
     subscribeCollection: jest.fn().mockReturnValue(() => {}),
@@ -40,16 +41,20 @@ import {
   purgeExpense,
   restoreExpense,
   setExpenseGroupId,
+  setExpensePaid,
   settleExpense,
   subscribeExpenses,
   trashExpense,
   updateExpense,
   useExpensesStore,
 } from './expenses';
+import { subscribeRecurringExpenses, useRecurringExpensesStore } from './recurring-expenses';
 /* eslint-enable import/first */
 
 beforeAll(() => {
   subscribeExpenses('test-uid');
+  // recomputeBudgetRecommendation writes through the recurringExpenses store.
+  subscribeRecurringExpenses('test-uid');
 });
 
 beforeEach(() => {
@@ -259,5 +264,54 @@ describe('applyChangeToOpenInstance', () => {
     const [, patch] = mockUpdateDoc.mock.calls[0];
     // toTimestamp is a type-only cast: still a plain Date at runtime.
     expect(patch.date).toEqual(new Date(2026, 9, 5));
+  });
+});
+
+describe('recomputing the statement remainder when a group payment changes', () => {
+  it("re-evaluates the group's remainder when any member is paid", async () => {
+    useRecurringExpensesStore.setState({
+      items: [
+        {
+          id: 'rem',
+          isStatementRemainder: true,
+          statementTotal: 5000,
+          amount: 0,
+          currency: 'GTQ',
+          exchangeRateToDefault: 1,
+          recurringGroupId: 'g1',
+          lifecycleState: 'active',
+          budgetRecommendation: { status: 'none', dismissedAtAverageAmount: null },
+        } as never,
+      ],
+    });
+    useExpensesStore.setState({
+      items: [{ id: 'e1', kind: 'oneTime', recurringGroupId: 'g1' } as never],
+    });
+    mockGetDocs.mockReset();
+    mockGetDocs.mockResolvedValue([]);
+
+    await setExpensePaid('e1', true);
+
+    expect(mockGetDocs).toHaveBeenCalledWith(
+      'users/test-uid/expenses',
+      expect.objectContaining({
+        where: [
+          ['recurringGroupId', '==', 'g1'],
+          ['paid', '==', true],
+        ],
+      }),
+    );
+  });
+
+  it('does nothing extra for an expense outside any group', async () => {
+    useRecurringExpensesStore.setState({ items: [] });
+    useExpensesStore.setState({
+      items: [{ id: 'e2', kind: 'oneTime', recurringGroupId: null } as never],
+    });
+    mockGetDocs.mockReset();
+
+    await setExpensePaid('e2', true);
+
+    expect(mockGetDocs).not.toHaveBeenCalled();
   });
 });

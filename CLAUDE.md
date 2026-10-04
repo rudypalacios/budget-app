@@ -440,17 +440,14 @@ actually resolved.)_
   Dashboard counts everything unpaid, including overdue bills from earlier
   months. The Budget tab's ⓘ sheet explains it. Don't unify them.
 - **Statement remainder — open follow-ups** (Gastos redesign; paying a group
-  and reading `fixedAmount` landed with the Panel's fase 3a) — the remainder's
+  and reading `fixedAmount` landed with the Panel's fase 3a, its budget
+  recommendation with `feat/remainder-recommendation`) — the remainder's
   amount is derived from its group's other members, shown on the Expenses tab
   (`≈`, group total marked as an estimate) and written to each month's
-  instance. Still open: (a) the remainder has **no budget recommendation**
-  (`recomputeBudgetRecommendation` skips it): the plan is to compare its
-  `statementTotal` with the average of the group's real monthly totals and
-  suggest updating it, with the same 10 % + Q20 threshold as the recurring
-  bills; (c) `syncOpenRemainderInstances` works
+  instance. Still open: (a) `syncOpenRemainderInstances` works
   from the members' *templates*, not from this month's instances, so a member
   edited without "also apply to this month" can leave the remainder's
-  instance computed against its new template amount; (d) moving a Panel row
+  instance computed against its new template amount; (b) moving a Panel row
   into a group that has a remainder (the "Grupo…" picker) doesn't recompute
   that remainder's amount for this month.
 - **Dashboard only partly aligned with the Panel redesign** — fases 1-3a gave
@@ -594,6 +591,21 @@ unpaid, the fase 3 rules); an instance's locked `budgetedAmount` is never
 touched. Checked on the web build with a temporary preview page and Firebase
 blocked; not with real data, nor on iOS/Android. Still to do: "Agrupar" (fase 4).
 
+**Statement remainder — budget recommendation (2026-10-04)** on branch
+`feat/remainder-recommendation` (off `develop`; no schema, rules or index
+change). The remainder now gets the same recommendation as any recurring bill,
+about its **statement total** instead of its (derived, stored-as-0) amount: the
+evidence is the group's real monthly totals (everything paid in the group by
+`paidDate`, last 6 closed months, months without payments skipped —
+`src/lib/statement-recommendation.ts`), fed through the same
+`computeBudgetRecommendation` (robust average, 10 % and more than Q20). Accept
+writes `statementTotal` (never `amount`), Undo restores it
+(`budgetedFigure`/`budgetedFigurePatch`, `src/lib/budget-recommendation.ts`);
+the badge reads "group 6-month avg vs statement total". Recomputed when any
+payment in the group changes (`recomputeIfRecurringInstance`) and when its
+statement total is edited. Making an expense a remainder clears its old
+suggestion. Not exercised against the live project.
+
 **Panel (Dashboard) redesign, fase 3a — paying (2026-10-04)** on branch
 `feat/panel-fase-3a-pago` (fases 1, 2 and the rules are in `develop`). `ConfirmPaymentSheet`
 (`src/features/payments/`) replaces `ConfirmAmountModal`: it confirms a
@@ -612,7 +624,7 @@ budget (writes the definition). The statement total typed when paying the
 remainder is **not** saved on the definition: the real history lives in the
 paid instances. Checked on the web build with sample data and Firebase
 blocked; not with real data, nor on iOS/Android. Still to do: the edit sheet
-(3b), "Agrupar" (fase 4) and the remainder's budget recommendation.
+(3b) and "Agrupar" (fase 4).
 
 **Panel (Dashboard) redesign, fase 3 — rules first (2026-10-04)** on branch
 `feat/panel-fase-3-rules`: `firestore.rules` now lets `currency` and
