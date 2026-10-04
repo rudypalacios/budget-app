@@ -1,7 +1,7 @@
 # Firestore Data Model
 
 **Status:** Approved — Stage 1 deliverable (see `docs/SRS-presupuesto-app.md` §11)
-**Version:** 1.7
+**Version:** 1.13
 **Date:** 2026-09-08
 
 This document is the source of truth for the Firestore schema. It formalizes the collections, document shapes, and design decisions needed to satisfy the functional requirements in `docs/SRS-presupuesto-app.md` §6 (FR-1 through FR-20). TypeScript types (`src/types/firestore.ts`) and security rules (`firestore.rules`) are derived from this document, not the other way around — if they ever disagree, this document wins and the code should be updated to match.
@@ -79,7 +79,12 @@ Rationale for moving rate entry here instead of inline on every transaction form
 | `isSystemDefault` | `boolean` | seeded on account creation vs. user-created |
 | `lifecycleState` | `'active' \| 'archived'` | Active/Archived only — **no Trash**. Categories are referenced by id from historical expense/income records; a purge path risks orphaning history. Archiving (hide from pickers, stay referenceable) is sufficient. |
 | `monthlyBudget` | `number \| null` | in `defaultCurrency`, manually set (Stage 13, FR-6). Compared against actual spend — recurring instances **and** one-time expenses combined — on the Budget tab. The category-edit form pre-fills it with a suggestion (sum of that category's active `recurringExpenses` amounts, converted to `defaultCurrency`) when unset, but the value itself stays a plain editable number, not a live derivation — deliberately, since one-time spending isn't captured by that sum. |
+| `isAdjustment` | `boolean` (optional) | marks the one hidden category, document id `balance-adjustment`, that holds balance adjustments (FR-22). Absent = `false`, so existing documents need no migration. It is created with `lifecycleState: 'archived'` on purpose: every picker and list that shows only active categories already leaves it out, and the Settings → Categories and Archive screens skip it explicitly, since the user didn't archive it. `type: 'both'`, `monthlyBudget: null`. |
 | `createdAt` / `updatedAt` | `Timestamp` | |
+
+### Balance adjustments (FR-22)
+
+The Budget tab's *Overall balance* is every paid income minus every paid expense since the account began, with no opening balance, so spending the user never recorded makes it drift from their real account. A balance adjustment re-anchors it: the user types the real balance and the difference is saved as an **ordinary one-time `expenses` document** (real below app) or **`incomes` document** (real above app), `paid: true`, dated now, in the default currency with `exchangeRateToDefault: 1`, in the `isAdjustment` category above. There is no new record type and no field on `expenses`/`incomes`; the category is the only marker, so the existing sums (Overall balance, this month's paid/received) pick adjustments up without new formulas, while per-category budgets and suggestions ignore them because the category is archived. The "last adjustment" is the newest active record in that category. Editing changes the amount only (an expense can't become an income); deleting is the normal move to Trash, with Undo. No `firestore.rules` or index change.
 
 **Indexed on:** `(type, lifecycleState, order)` — populating dropdowns.
 
@@ -450,3 +455,4 @@ Steps that don't happen automatically from `firestore.rules` or app code deploys
 - **1.10 (2026-10-03):** Gastos redesign, fases 3–4. No schema change. Documented that an open recurring instance may carry an `amount` (§6) and that a statement remainder's open instance is kept in step with its group by `syncOpenRemainderInstances`.
 - **1.11 (2026-10-04):** Panel redesign, fase 3 (rules). No schema change. `firestore.rules`: `currency` and `exchangeRateToDefault` on `expenses`/`incomes` are now locked only once the record is paid (`rateIsOpenOrUnchanged`), instead of always — so the real rate can be stored when a payment is confirmed. Documented in §6 and §8.
 - **1.12 (2026-10-04):** Statement remainder recommendation. No schema, rules or index change. §9 documents that a remainder's `budgetRecommendation` is about its `statementTotal`, judged against the group's real monthly totals.
+- **1.13 (2026-10-04):** Balance adjustment (FR-22). One optional field, `isAdjustment`, on `categories` (§4) to mark the hidden category that holds adjustments. No change to `expenses`/`incomes`, `firestore.rules` or indexes — an adjustment is an ordinary paid expense or income in that category.

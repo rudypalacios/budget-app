@@ -112,13 +112,18 @@ export function collectArchivedRecords(
       statusDate: archivedDate(item),
       purgeAt: null,
     })),
-    ...categories.filter(isArchived).map((item) => ({
-      recordType: 'category' as const,
-      id: item.id,
-      name: item.name,
-      statusDate: item.updatedAt.toDate(),
-      purgeAt: null,
-    })),
+    // The hidden adjustment category is stored archived on purpose (see
+    // Category.isAdjustment); it isn't something the user archived, so it
+    // isn't theirs to restore from here.
+    ...categories
+      .filter((item) => isArchived(item) && !item.isAdjustment)
+      .map((item) => ({
+        recordType: 'category' as const,
+        id: item.id,
+        name: item.name,
+        statusDate: item.updatedAt.toDate(),
+        purgeAt: null,
+      })),
     ...recurringGroups.filter(isArchived).map((item) => ({
       recordType: 'recurringGroup' as const,
       id: item.id,

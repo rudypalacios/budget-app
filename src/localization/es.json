@@ -629,7 +629,46 @@
       "adjustTitle": "Ajustar presupuesto",
       "updated": "Presupuesto de {{name}} actualizado a {{amount}}."
     },
-    "adjustBudget": "Ajustar presupuesto"
+    "adjustBudget": "Ajustar presupuesto",
+    "adjustment": {
+      "link": "Ajustar balance al saldo real",
+      "linkHint": "¿No coincide con tu cuenta?",
+      "lastLink": "Último ajuste: {{date}}, {{amount}} · Editar",
+      "recordName": "Ajuste de saldo",
+      "categoryName": "Sin registrar",
+      "sheet": {
+        "title": "Ajustar saldo",
+        "appBalance": "Balance general de la app: {{amount}} (todo lo recibido menos todo lo pagado).",
+        "field": "¿Cuánto hay realmente en tu cuenta? ({{currency}})",
+        "differenceExpense": "Diferencia: {{amount}}",
+        "differenceExpenseHint": "Gastos que no registraste",
+        "differenceIncome": "Diferencia: {{amount}}",
+        "differenceIncomeHint": "Se registra como ingreso de ajuste",
+        "differenceNone": "Todo cuadra. No se guarda ningún ajuste.",
+        "explain": "Se guarda como un gasto en “Sin registrar”: baja el Balance general y el Saldo actual de este mes, pero no cuenta contra ningún presupuesto de categoría.",
+        "explainIncome": "Se guarda como un ingreso en “Sin registrar”: sube el Balance general y lo recibido este mes.",
+        "invalid": "Escribe un monto válido.",
+        "save": "Guardar ajuste",
+        "saved": "Balance ajustado: {{amount}}",
+        "saveFailed": "No se pudo guardar el ajuste."
+      },
+      "edit": {
+        "title": "Editar ajuste",
+        "subtitleExpense": "Gastos que no registraste · {{date}}",
+        "subtitleIncome": "Ingreso que no registraste · {{date}}",
+        "field": "Monto del ajuste ({{currency}})",
+        "newBalance": "Balance general quedaría en {{amount}}",
+        "directionHint": "Para pasar de gasto a ingreso, elimina este ajuste y crea otro.",
+        "invalid": "Escribe un monto mayor que cero.",
+        "delete": "Eliminar ajuste",
+        "save": "Guardar",
+        "updated": "Ajuste actualizado: {{amount}}",
+        "updateFailed": "No se pudo actualizar el ajuste.",
+        "deleted": "Ajuste eliminado",
+        "deleteFailed": "No se pudo eliminar el ajuste.",
+        "undoFailed": "No se pudo deshacer."
+      }
+    }
   },
   "history": {
     "title": "Historial",
