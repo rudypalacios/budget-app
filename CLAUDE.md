@@ -574,6 +574,22 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Statement remainder — budget recommendation (2026-10-04)** on branch
+`feat/remainder-recommendation` (off `develop`; no schema, rules or index
+change). The remainder now gets the same recommendation as any recurring bill,
+about its **statement total** instead of its (derived, stored-as-0) amount: the
+evidence is the group's real monthly totals (everything paid in the group by
+`paidDate`, last 6 closed months, months without payments skipped —
+`src/lib/statement-recommendation.ts`), fed through the same
+`computeBudgetRecommendation` (robust average, 10 % and more than Q20). Accept
+writes `statementTotal` (never `amount`), Undo restores it
+(`budgetedFigure`/`budgetedFigurePatch`, `src/lib/budget-recommendation.ts`);
+the badge reads "group 6-month avg vs statement total". Recomputed when any
+payment in the group changes (`recomputeIfRecurringInstance`) and when its
+statement total is edited. Making an expense a remainder clears its old
+suggestion. After the Panel's fase 3a (#60) merges, drop item (a) from the
+"Statement remainder" Known Issue. Not exercised against the live project.
+
 **Panel (Dashboard) redesign, fase 3 — rules first (2026-10-04)** on branch
 `feat/panel-fase-3-rules`: `firestore.rules` now lets `currency` and
 `exchangeRateToDefault` on `expenses`/`incomes` change **only while the record
