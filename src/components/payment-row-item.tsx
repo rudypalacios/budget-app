@@ -32,6 +32,9 @@ type PaymentRowItemProps = {
   // 'member' is a row inside a group's card: a round state control on the left
   // (pay / undo / reactivate) instead of the category icon, and no pay button.
   variant?: 'card' | 'member';
+  // The amount is still only an estimate (a variable recurring, or the
+  // statement remainder): shown with a leading "≈" (RN-PAN-F2).
+  isEstimate?: boolean;
 };
 
 // Panel redesign (fase 1, panel-v4 prototype §9): one row anatomy for a
@@ -49,6 +52,7 @@ export function PaymentRowItem({
   menuItems,
   onMenuOpen,
   variant = 'card',
+  isEstimate = false,
 }: PaymentRowItemProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -70,7 +74,7 @@ export function PaymentRowItem({
 
   // A settled row's amount is muted and exact; a pending foreign-currency
   // one shows its equivalent as an estimate (RN-PAN-F1).
-  const amountLine = `${isIncome ? '+' : '−'}${formatCurrency(row.amount, row.currency)}`;
+  const amountLine = `${isEstimate ? '≈ ' : ''}${isIncome ? '+' : '−'}${formatCurrency(row.amount, row.currency)}`;
   const convertedLine = isForeign
     ? `${isSettled ? '' : '≈ '}${formatCurrency(row.amountInDefaultCurrency, defaultCurrency)}`
     : null;

@@ -21,6 +21,8 @@ export type PaymentGroupCardProps = {
   expanded: boolean;
   onToggle: (groupId: string) => void;
   onOpenMenu: (groupId: string) => void;
+  // Pays every member still pending (RN-PAN-B11).
+  onPayAll: () => void;
   defaultCurrency: string;
   renderMember: (row: PaymentRow) => ReactNode;
 };
@@ -34,6 +36,7 @@ export function PaymentGroupCard({
   expanded,
   onToggle,
   onOpenMenu,
+  onPayAll,
   defaultCurrency,
   renderMember,
 }: PaymentGroupCardProps) {
@@ -141,6 +144,31 @@ export function PaymentGroupCard({
             ]}
           />
         </View>
+      )}
+
+      {expanded && summary.openCount > 0 && (
+        <Pressable
+          onPress={onPayAll}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.payAll,
+            { borderColor: theme.border },
+            pressed && { backgroundColor: theme.backgroundSelected },
+          ]}
+        >
+          <SymbolView
+            name={{ ios: 'checkmark.circle', android: 'done_all', web: 'done_all' }}
+            size={16}
+            tintColor={theme.text}
+          />
+          <ThemedText type="small">
+            {summary.openCount === summary.countedMembers
+              ? t('payments.groupPayAll')
+              : summary.openCount === 1
+                ? t('payments.groupPayRest')
+                : t('payments.groupPayN', { count: summary.openCount })}
+          </ThemedText>
+        </Pressable>
       )}
 
       {expanded &&
@@ -260,6 +288,15 @@ const styles = StyleSheet.create({
   fill: {
     height: 6,
     borderRadius: 3,
+  },
+  payAll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.one,
+    minHeight: MinTouchTarget,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Spacing.two,
   },
   divider: {
     marginVertical: Spacing.one,

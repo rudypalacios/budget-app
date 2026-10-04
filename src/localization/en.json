@@ -813,11 +813,6 @@
     "state": {
       "received": "received"
     },
-    "confirmAmount": {
-      "title": "Confirm amount for {{name}}",
-      "save": "Save",
-      "discard": "Discard"
-    },
     "summary": {
       "overdue": "{{count}} · {{amount}} overdue",
       "upcoming": "{{count}} · {{amount}} to pay",
@@ -861,7 +856,9 @@
       "renameDescription": "Changes the group's name",
       "editRecurring": "Edit recurring…",
       "editRecurringExpense": "Changes it from now on, in Expenses",
-      "editRecurringIncome": "Changes it from now on, in Income"
+      "editRecurringIncome": "Changes it from now on, in Income",
+      "payOther": "Pay another amount…",
+      "payOtherDescription": "Confirm an amount different from the usual one"
     },
     "movedToCompleted": "\"{{name}}\" moved to Completed.",
     "backToPending": "\"{{name}}\" is pending again.",
@@ -882,7 +879,35 @@
     "ungroupedToast": "\"{{name}}\" left the group this month.",
     "dissolvedToast": "Group \"{{name}}\" dissolved this month.",
     "showGroup": "Show {{name}}",
-    "hideGroup": "Hide {{name}}"
+    "hideGroup": "Hide {{name}}",
+    "confirm": {
+      "title": "Confirm payment",
+      "groupTitle": "Pay \"{{name}}\"",
+      "charged": "Charged in {{currency}}",
+      "received": "Received in {{currency}}",
+      "rate": "Exchange rate: {{rate}}",
+      "average": "6-month average: {{amount}}",
+      "markFixed": "It's fixed, don't ask again",
+      "fixedNote": "{{amount}} · fixed amount, paid directly",
+      "calculated": "Calculated: {{amount}} · total minus the other items",
+      "statementTotal": "Statement total ({{currency}})",
+      "remainingTotal": "Total left to pay ({{currency}})",
+      "rateWarning": "This payment's exchange rate ({{derived}}) is far from the configured one ({{estimated}}). Check the amounts.",
+      "invalid": "Check the amounts: they must be greater than 0.",
+      "residualTooSmall": "The statement total is less than the sum of the other items.",
+      "pay": "Pay {{charged}}",
+      "payForeign": "Pay {{native}} · {{charged}}",
+      "payPlain": "Pay",
+      "group": "Confirm and pay",
+      "saveAnyway": "Save anyway"
+    },
+    "paidMessage": "\"{{name}}\" paid.",
+    "receivedMessage": "\"{{name}}\" received.",
+    "groupPaidMessage_one": "\"{{name}}\": {{count}} payment recorded.",
+    "groupPaidMessage_other": "\"{{name}}\": {{count}} payments recorded.",
+    "groupPayAll": "Mark all as paid",
+    "groupPayRest": "Mark the remaining one as paid",
+    "groupPayN": "Mark the {{count}} remaining"
   },
   "recurringGroups": {
     "fieldLabel": "Group",
