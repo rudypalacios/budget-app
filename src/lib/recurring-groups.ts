@@ -18,10 +18,17 @@ export type GroupableItem = {
   categoryId: string;
   amountInDefaultCurrency: number;
   recurringGroupId: string | null;
+  // Only payment rows can be skipped; a recurring definition never is.
+  skipped?: boolean;
 };
 
+// A skipped member isn't paid this month, so it adds nothing to what the
+// group costs (RN-PAN-C2/D3).
 export function computeGroupSubtotal<T extends GroupableItem>(members: T[]): number {
-  return members.reduce((sum, member) => sum + member.amountInDefaultCurrency, 0);
+  return members.reduce(
+    (sum, member) => (member.skipped ? sum : sum + member.amountInDefaultCurrency),
+    0,
+  );
 }
 
 export type GroupBucketName = 'overdue' | 'upcoming' | 'completed';

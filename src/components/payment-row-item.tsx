@@ -1,6 +1,6 @@
 import IconRepeat from '@tabler/icons-react-native/IconRepeat';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -29,6 +29,9 @@ type PaymentRowItemProps = {
   menuItems: PaymentRowMenuItem[];
   // Fired as the ⋮ menu opens, so the screen can clear its message line.
   onMenuOpen?: () => void;
+  // 'member' is a row inside a group's card: a round state control on the left
+  // (pay / undo / reactivate) instead of the category icon, and no pay button.
+  variant?: 'card' | 'member';
 };
 
 // Panel redesign (fase 1, panel-v4 prototype §9): one row anatomy for a
@@ -45,6 +48,7 @@ export function PaymentRowItem({
   onUnskip,
   menuItems,
   onMenuOpen,
+  variant = 'card',
 }: PaymentRowItemProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -84,35 +88,52 @@ export function PaymentRowItem({
 
   const circleTone = isOverdue ? 'danger' : isIncome ? 'success' : 'neutral';
 
+  let leading: ReactNode;
+  if (variant === 'member') {
+    leading = (
+      <MemberControl
+        state={isSkipped ? 'skipped' : row.paid ? 'paid' : 'open'}
+        accessibilityLabel={
+          isSkipped
+            ? t('payments.reactivateLabel', { name: row.name })
+            : row.paid
+              ? t('payments.undoLabel', { name: row.name })
+              : `${t(isIncome ? 'payments.markReceived' : 'payments.markPaid')}: ${row.name}`
+        }
+        onPress={() => (isSkipped ? onUnskip?.(row) : onTogglePaid(row))}
+      />
+    );
+  } else if (isSettled) {
+    leading = (
+      <Pressable
+        onPress={() => (isSkipped ? onUnskip?.(row) : onTogglePaid(row))}
+        accessibilityRole="button"
+        accessibilityLabel={t(isSkipped ? 'payments.reactivateLabel' : 'payments.undoLabel', {
+          name: row.name,
+        })}
+        style={styles.settledControl}
+      >
+        <SymbolView
+          name={
+            isSkipped
+              ? { ios: 'forward.end', android: 'skip_next', web: 'skip_next' }
+              : { ios: 'checkmark', android: 'check', web: 'check' }
+          }
+          size={20}
+          tintColor={theme.textSecondary}
+        />
+      </Pressable>
+    );
+  } else {
+    leading = (
+      <CategoryIconCircle icon={category?.icon} name={categoryName || row.name} tone={circleTone} />
+    );
+  }
+
   return (
     <View>
       <View style={styles.top}>
-        {isSettled ? (
-          <Pressable
-            onPress={() => (isSkipped ? onUnskip?.(row) : onTogglePaid(row))}
-            accessibilityRole="button"
-            accessibilityLabel={t(isSkipped ? 'payments.reactivateLabel' : 'payments.undoLabel', {
-              name: row.name,
-            })}
-            style={styles.settledControl}
-          >
-            <SymbolView
-              name={
-                isSkipped
-                  ? { ios: 'forward.end', android: 'skip_next', web: 'skip_next' }
-                  : { ios: 'checkmark', android: 'check', web: 'check' }
-              }
-              size={20}
-              tintColor={theme.textSecondary}
-            />
-          </Pressable>
-        ) : (
-          <CategoryIconCircle
-            icon={category?.icon}
-            name={categoryName || row.name}
-            tone={circleTone}
-          />
-        )}
+        {leading}
 
         <View style={styles.name}>
           {/* Long names wrap onto more lines rather than truncating
@@ -171,7 +192,7 @@ export function PaymentRowItem({
         </Pressable>
       </View>
 
-      {!isSettled && (
+      {!isSettled && variant === 'card' && (
         <Pressable
           onPress={() => onTogglePaid(row)}
           accessibilityRole="button"
@@ -203,9 +224,61 @@ export function PaymentRowItem({
   );
 }
 
+// The round control on a group member's row (panel-v4 `.chk`/`.dot`): empty
+// = pending (tap to pay), green ✓ = paid (tap to undo), dashed ▶ = skipped
+// (tap to reactivate). The icon, not just the color, tells them apart.
+const ON_SUCCESS = '#173404';
+
+function MemberControl({
+  state,
+  accessibilityLabel,
+  onPress,
+}: {
+  state: 'open' | 'paid' | 'skipped';
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={styles.memberHit}
+    >
+      <View
+        style={[
+          styles.memberDot,
+          { borderColor: theme.textSecondary },
+          state === 'paid' && {
+            backgroundColor: theme.successFill,
+            borderColor: theme.successFill,
+          },
+          state === 'skipped' && { borderStyle: 'dashed' },
+        ]}
+      >
+        {state === 'paid' && (
+          <SymbolView
+            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+            size={16}
+            tintColor={ON_SUCCESS}
+          />
+        )}
+        {state === 'skipped' && (
+          <SymbolView
+            name={{ ios: 'forward.end', android: 'skip_next', web: 'skip_next' }}
+            size={14}
+            tintColor={theme.textSecondary}
+          />
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 // "Overdue by 15 days" / "Due today" / "In 6 days · 25 sep". The icon and
 // the wording carry the state; the color only reinforces it (RN-PAN-F4).
-function DueLine({ date, status }: { date: Date; status: DueStatus }) {
+export function DueLine({ date, status }: { date: Date; status: DueStatus }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
 
@@ -302,6 +375,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: MinTouchTarget / 2,
+  },
+  memberHit: {
+    width: MinTouchTarget,
+    height: MinTouchTarget,
+    marginLeft: -Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  memberDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   payButton: {
     flexDirection: 'row',

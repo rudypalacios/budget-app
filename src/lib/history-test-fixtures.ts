@@ -18,6 +18,7 @@ export function historyRow(overrides: Partial<PaymentRow> = {}): PaymentRow {
     skipped: false,
     skippedAt: null,
     recurringGroupId: null,
+    definitionId: null,
     ...overrides,
   };
 }

@@ -543,3 +543,17 @@ HTML.
 solo monto y fecha para instancias recurrentes) y **"Editar recurrente…"** (navegar a la
 definición y volver al Panel — P5). La fase 1 deja "Editar" abriendo la pantalla de edición
 actual y no ofrece "Editar recurrente…".
+
+### Ajustes a las fases tras la fase 2 (2026-10-04)
+
+- **"Marcar todo / los N restantes" pasa a la fase 3** (necesita `ConfirmPaymentSheet` en modo
+  grupo, RN-PAN-B11). En la fase 2 cada miembro se paga con su propio control.
+- **La hoja de edición (§9.3) pasa a la fase 3**: edita montos y tasas, que dependen del cambio de
+  rules. En la fase 2 "Editar" sigue abriendo la pantalla de edición actual; "Editar recurrente…"
+  ya navega a la definición (y vuelve al Panel con `goBack`).
+- **"Mover a grupo…" reutiliza `GroupPickerDialog`** (no la hoja del prototipo): mismo efecto
+  (solo este mes), cero código nuevo. El aviso ofrece [Mantener en los próximos] y [Deshacer].
+- **El resto del estado de cuenta no se mueve desde el Panel**: "Sacar del grupo" y "Mover a
+  grupo…" aparecen deshabilitados con el motivo.
+- **Pendiente heredado:** mover una instancia a un grupo que tiene un resto no recalcula el resto
+  de este mes (ya pasaba con el "Grupo…" anterior).

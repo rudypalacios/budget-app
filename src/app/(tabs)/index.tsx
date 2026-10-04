@@ -6,19 +6,23 @@ import { useSharedValue } from 'react-native-reanimated';
 
 import { ExpandChevron } from '@/components/category-budget-card';
 import { ConfirmAmountModal } from '@/components/confirm-amount-modal';
-import { GroupHeaderRow } from '@/components/group-header-row';
 import type { PaymentRowMenuItem } from '@/components/payment-row-menu';
 import { PaymentRowItem } from '@/components/payment-row-item';
 import { ScreenHeader } from '@/components/screen-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { Card } from '@/components/ui/card';
-import { Divider } from '@/components/ui/divider';
 import { Fab } from '@/components/ui/fab';
 import { GroupPickerDialog } from '@/components/ui/group-picker-dialog';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Spacing } from '@/constants/theme';
+import { PaymentGroupCard } from '@/features/payments/payment-group-card';
+import { PaymentGroupMenu } from '@/features/payments/payment-group-menu';
 import { PaymentSummaryStrip } from '@/features/payments/payment-summary-strip';
+import {
+  GroupManagementSheets,
+  type GroupSheet,
+} from '@/features/settings/group-management-sheets';
 import { usePaymentsDashboard } from '@/hooks/use-payments-dashboard';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,6 +30,7 @@ import { formatCurrency } from '@/lib/format-currency';
 import { entryTransition, summarizeDashboard, type SectionFigure } from '@/lib/payment-summary';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { DashboardBucket, GroupSection } from '@/lib/recurring-groups';
+import { isStatementRemainder } from '@/lib/statement-remainder';
 import { useCategoriesStore } from '@/store/categories';
 import {
   archiveExpense,
@@ -44,7 +49,9 @@ import {
   trashIncome,
   unarchiveIncome,
 } from '@/store/incomes';
+import { updateRecurringExpense, useRecurringExpensesStore } from '@/store/recurring-expenses';
 import { runRecurringGeneration } from '@/store/recurring-generation';
+import { useRecurringGroupsStore } from '@/store/recurring-groups';
 import { useSessionStore } from '@/store/session';
 import { showToast } from '@/store/toast';
 import { useUserSettingsStore } from '@/store/user-settings';
@@ -53,6 +60,12 @@ function editHref(row: PaymentRow): Href {
   return row.direction === 'expense'
     ? ({ pathname: '/expenses/[id]/edit', params: { id: row.id } } as Href)
     : ({ pathname: '/income/[id]/edit', params: { id: row.id } } as Href);
+}
+
+function definitionHref(row: PaymentRow): Href {
+  return row.direction === 'expense'
+    ? ({ pathname: '/recurring-expenses/[id]/edit', params: { id: row.definitionId } } as Href)
+    : ({ pathname: '/recurring-incomes/[id]/edit', params: { id: row.definitionId } } as Href);
 }
 
 // Paying a row also clears any skipped state — an occurrence you just paid
@@ -144,6 +157,8 @@ export default function PaymentsScreen() {
   const { overdue, upcoming, completed } = dashboard;
   const summary = useMemo(() => summarizeDashboard(dashboard, new Date()), [dashboard]);
   const categories = useCategoriesStore((state) => state.items);
+  const groups = useRecurringGroupsStore((state) => state.items);
+  const recurringDefinitions = useRecurringExpensesStore((state) => state.items);
   const defaultCurrency = useUserSettingsStore((state) => state.data?.defaultCurrency ?? 'GTQ');
   const uid = useSessionStore((state) => state.uid);
   const { refreshing, onRefresh } = usePullToRefresh(() => uid && runRecurringGeneration(uid));
@@ -157,6 +172,15 @@ export default function PaymentsScreen() {
   );
   // Stage 18 redo (FR-21) — the "Grupo…" row action's picker.
   const [groupPickerRow, setGroupPickerRow] = useState<PaymentRow | null>(null);
+  // Definitions whose amount is the statement remainder (derived from their
+  // group), found by id from a row's `definitionId`.
+  const remainderIds = useMemo(
+    () => new Set(recurringDefinitions.filter(isStatementRemainder).map((item) => item.id)),
+    [recurringDefinitions],
+  );
+  // The ⋮ menu of a group's card, and the rename sheet it leads to.
+  const [groupMenuId, setGroupMenuId] = useState<string | null>(null);
+  const [groupSheet, setGroupSheet] = useState<GroupSheet | null>(null);
   // Which group headers are expanded — collapsed by default so an open
   // group doesn't push the rest of the list down before the user asks for
   // it, same reasoning as category-budget-card.tsx's per-category accordion.
@@ -229,10 +253,68 @@ export default function PaymentsScreen() {
     });
   }
 
+  function onWriteFailed() {
+    showToast(t('recurringGroups.saveFailed'));
+  }
+
+  // RN-PAN-D6/D9: moving a row into a group, or taking it out (groupId null),
+  // is for this month only — it changes this row's membership, never its
+  // recurring definition's. A recurring row can then be made to stay in the
+  // group in future months (RN-PAN-D7), which does write the definition.
+  function handleMoveToGroup(row: PaymentRow, groupId: string | null) {
+    const previous = row.recurringGroupId;
+    if (groupId === previous) return;
+    setExpenseGroupId(row.id, groupId).catch(onWriteFailed);
+    const undo = {
+      label: t('common.undo'),
+      onPress: () => setExpenseGroupId(row.id, previous).catch(onWriteFailed),
+    };
+    if (groupId === null) {
+      showToast(t('payments.ungroupedToast', { name: row.name }), { actions: [undo] });
+      return;
+    }
+    const definitionId = row.definitionId;
+    const keepInFuture =
+      row.kind === 'recurringInstance' && definitionId !== null
+        ? [
+            {
+              label: t('payments.groupKeepAction'),
+              onPress: () => {
+                updateRecurringExpense(definitionId, { recurringGroupId: groupId }).catch(
+                  onWriteFailed,
+                );
+                showToast(t('payments.groupKept', { name: row.name }));
+              },
+            },
+          ]
+        : [];
+    showToast(t('payments.groupMovedToast', { name: row.name }), {
+      actions: [...keepInFuture, undo],
+    });
+  }
+
+  // RN-PAN-D8: dissolving a group takes every member out of it for this month.
+  // The group itself and the recurring definitions are untouched, so recurring
+  // members come back next month if the group is still their default.
+  function handleDissolve(section: GroupSection<PaymentRow>) {
+    section.members.forEach((member) => setExpenseGroupId(member.id, null).catch(onWriteFailed));
+    showToast(t('payments.dissolvedToast', { name: section.name }), {
+      actions: [
+        {
+          label: t('common.undo'),
+          onPress: () =>
+            section.members.forEach((member) =>
+              setExpenseGroupId(member.id, section.groupId).catch(onWriteFailed),
+            ),
+        },
+      ],
+    });
+  }
+
   // RN-PAN-E2: archiving/deleting from the Panel is for one-time rows only —
   // a recurring instance is skipped instead, and stopping the recurring
   // itself is the definition's job (Gastos/Ingresos).
-  function menuItemsFor(row: PaymentRow, entry: Entry): PaymentRowMenuItem[] {
+  function menuItemsFor(row: PaymentRow, entry: Entry, inGroup: boolean): PaymentRowMenuItem[] {
     const items: PaymentRowMenuItem[] = [
       { action: 'edit', onPress: () => router.push(editHref(row)) },
     ];
@@ -248,7 +330,19 @@ export default function PaymentsScreen() {
     }
     // Stage 18 redo (FR-21) — grouping is expense-only.
     if (row.direction === 'expense') {
-      items.push({ action: 'group', onPress: () => setGroupPickerRow(row) });
+      // The statement remainder's amount follows its group, so its membership
+      // is changed where the recurring lives, not one month at a time.
+      const isRemainder = row.definitionId !== null && remainderIds.has(row.definitionId);
+      const disabledReason = isRemainder ? t('payments.menu.remainderLocked') : undefined;
+      items.push(
+        inGroup
+          ? { action: 'ungroup', onPress: () => handleMoveToGroup(row, null), disabledReason }
+          : { action: 'group', onPress: () => setGroupPickerRow(row), disabledReason },
+      );
+    }
+    // The recurring itself — what changes from now on — lives in Gastos/Ingresos.
+    if (row.kind === 'recurringInstance' && row.definitionId !== null) {
+      items.push({ action: 'editRecurring', onPress: () => router.push(definitionHref(row)) });
     }
     if (row.kind === 'oneTime') {
       items.push(
@@ -259,16 +353,17 @@ export default function PaymentsScreen() {
     return items;
   }
 
-  function renderPaymentRow(row: PaymentRow, entry: Entry) {
+  function renderPaymentRow(row: PaymentRow, entry: Entry, inGroup = false) {
     return (
       <PaymentRowItem
         key={row.id}
         row={row}
+        variant={inGroup ? 'member' : 'card'}
         categories={categories}
         defaultCurrency={defaultCurrency}
         onTogglePaid={(target) => handleTogglePaid(target, entry)}
         onUnskip={(target) => handleUnskip(target, entry)}
-        menuItems={menuItemsFor(row, entry)}
+        menuItems={menuItemsFor(row, entry, inGroup)}
         onMenuOpen={() => setMessage(null)}
       />
     );
@@ -296,21 +391,18 @@ export default function PaymentsScreen() {
     const expanded = expandedGroupIds.has(section.groupId);
     const entry: Entry = { name: section.name, members: section.members };
     return (
-      <Card key={section.groupId} style={styles.card}>
-        <GroupHeaderRow
-          section={section}
-          expanded={expanded}
-          onToggleExpanded={toggleGroupExpanded}
-          defaultCurrency={defaultCurrency}
-        />
-        {expanded &&
-          section.members.map((member) => (
-            <View key={member.id}>
-              <Divider style={styles.divider} />
-              {renderPaymentRow(member, entry)}
-            </View>
-          ))}
-      </Card>
+      <PaymentGroupCard
+        key={section.groupId}
+        section={section}
+        expanded={expanded}
+        onToggle={toggleGroupExpanded}
+        onOpenMenu={(groupId) => {
+          setMessage(null);
+          setGroupMenuId(groupId);
+        }}
+        defaultCurrency={defaultCurrency}
+        renderMember={(member) => renderPaymentRow(member, entry, true)}
+      />
     );
   }
 
@@ -332,6 +424,12 @@ export default function PaymentsScreen() {
     );
   }
 
+  const menuSection =
+    groupMenuId === null
+      ? null
+      : ([...overdue.groups, ...upcoming.groups, ...completed.groups].find(
+          (section) => section.groupId === groupMenuId,
+        ) ?? null);
   const hasCompleted = completed.rows.length > 0 || completed.groups.length > 0;
 
   return (
@@ -410,9 +508,25 @@ export default function PaymentsScreen() {
           isOpen
           onClose={() => setGroupPickerRow(null)}
           value={groupPickerRow.recurringGroupId}
-          onSelect={(recurringGroupId) => setExpenseGroupId(groupPickerRow.id, recurringGroupId)}
+          onSelect={(recurringGroupId) => handleMoveToGroup(groupPickerRow, recurringGroupId)}
         />
       )}
+      {menuSection && (
+        <PaymentGroupMenu
+          groupName={menuSection.name}
+          onClose={() => setGroupMenuId(null)}
+          onRename={() => {
+            setGroupMenuId(null);
+            const group = groups.find((candidate) => candidate.id === menuSection.groupId);
+            if (group) setGroupSheet({ kind: 'rename', group });
+          }}
+          onDissolve={() => {
+            setGroupMenuId(null);
+            handleDissolve(menuSection);
+          }}
+        />
+      )}
+      <GroupManagementSheets sheet={groupSheet} onSheetChange={setGroupSheet} />
     </>
   );
 }
@@ -421,17 +535,11 @@ const styles = StyleSheet.create({
   section: {
     gap: Spacing.two,
   },
-  card: {
-    gap: Spacing.two,
-  },
   rowCard: {
     paddingVertical: Spacing.three - Spacing.half * 2,
   },
   settledCard: {
     backgroundColor: 'transparent',
-  },
-  divider: {
-    marginVertical: Spacing.one,
   },
   completedHeader: {
     flexDirection: 'row',

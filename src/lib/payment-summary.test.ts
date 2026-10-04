@@ -1,4 +1,4 @@
-import { dueStatus, entryTransition, summarizeDashboard } from './payment-summary';
+import { dueStatus, entryTransition, summarizeDashboard, summarizeGroup } from './payment-summary';
 import type { PaymentRow } from './payments-dashboard';
 import type { DashboardBucket, DashboardSections, GroupSection } from './recurring-groups';
 
@@ -21,6 +21,7 @@ function row(overrides: Partial<PaymentRow> = {}): PaymentRow {
     skipped: false,
     skippedAt: null,
     recurringGroupId: null,
+    definitionId: null,
     ...overrides,
   };
 }
@@ -232,5 +233,86 @@ describe('entryTransition', () => {
 
   it('flags a completed group that gets a member reopened', () => {
     expect(entryTransition([paid, skipped], 'paid', false)).toBe('reopened');
+  });
+});
+
+describe('summarizeGroup', () => {
+  const late = row({ id: 'late', date: new Date(2026, 8, 18), amountInDefaultCurrency: 50 });
+  const dueToday = row({ id: 'today', date: new Date(2026, 8, 19), amountInDefaultCurrency: 50 });
+  const soon = row({ id: 'soon', date: new Date(2026, 8, 25), amountInDefaultCurrency: 150 });
+  const paid = row({ id: 'paid', paid: true, amountInDefaultCurrency: 100 });
+  const skipped = row({ id: 'skipped', skipped: true, amountInDefaultCurrency: 999 });
+
+  it('totals the members, leaving skipped ones out, and counts paid of those that count', () => {
+    const summary = summarizeGroup([paid, soon, skipped], TODAY);
+
+    expect(summary.total).toBe(250);
+    expect(summary.pending).toBe(150);
+    expect(summary.paidCount).toBe(1);
+    expect(summary.countedMembers).toBe(2);
+    expect(summary.skippedCount).toBe(1);
+  });
+
+  it('shows progress only while some members are paid and others still open', () => {
+    expect(summarizeGroup([paid, soon], TODAY).progressPercent).toBe(40);
+    expect(summarizeGroup([soon, late], TODAY).progressPercent).toBeNull();
+    expect(summarizeGroup([paid, row({ id: 'p2', paid: true })], TODAY).progressPercent).toBeNull();
+  });
+
+  it('is completed once every member is paid or skipped', () => {
+    expect(summarizeGroup([paid, skipped], TODAY).isCompleted).toBe(true);
+    expect(summarizeGroup([paid, soon], TODAY).isCompleted).toBe(false);
+  });
+
+  it('a group of only skipped members is completed with a zero total', () => {
+    const summary = summarizeGroup([skipped, row({ id: 's2', skipped: true })], TODAY);
+
+    expect(summary).toMatchObject({
+      isCompleted: true,
+      total: 0,
+      paidCount: 0,
+      countedMembers: 0,
+      skippedCount: 2,
+      status: null,
+    });
+  });
+
+  it('reads as the nearest date when the open members share one', () => {
+    const summary = summarizeGroup(
+      [late, row({ id: 'late2', date: new Date(2026, 8, 18) })],
+      TODAY,
+    );
+
+    expect(summary.status).toEqual({
+      kind: 'nearest',
+      status: { kind: 'overdue', days: 1 },
+      date: new Date(2026, 8, 18),
+    });
+    expect(summary.isOverdue).toBe(true);
+  });
+
+  it('reads as the nearest date when nothing is overdue or due today', () => {
+    const later = row({ id: 'later', date: new Date(2026, 9, 3) });
+
+    expect(summarizeGroup([soon, later], TODAY).status).toEqual({
+      kind: 'nearest',
+      status: { kind: 'upcoming', days: 6 },
+      date: new Date(2026, 8, 25),
+    });
+  });
+
+  it('counts each state when dates differ and something is overdue or due today', () => {
+    expect(summarizeGroup([late, dueToday, soon], TODAY).status).toEqual({
+      kind: 'mixed',
+      overdue: 1,
+      today: 1,
+      upcoming: 1,
+    });
+  });
+
+  it('is not overdue when the only past-due member is paid', () => {
+    const paidLate = row({ id: 'pl', paid: true, date: new Date(2026, 8, 1) });
+
+    expect(summarizeGroup([paidLate, soon], TODAY).isOverdue).toBe(false);
   });
 });
