@@ -141,6 +141,8 @@ export type GroupSummary = {
   skippedCount: number;
   // The "M" of "N of M paid": members that are not skipped.
   countedMembers: number;
+  // Members still to pay (neither paid nor skipped).
+  openCount: number;
   // Only while some members are paid and others still open.
   progressPercent: number | null;
   isCompleted: boolean;
@@ -178,6 +180,7 @@ export function summarizeGroup(members: PaymentRow[], today: Date): GroupSummary
     paidCount,
     skippedCount: members.length - counted.length,
     countedMembers: counted.length,
+    openCount: open.length,
     progressPercent:
       paidCount > 0 && open.length > 0 && total > 0
         ? Math.round(((total - pending) / total) * 100)
@@ -191,4 +194,12 @@ export function summarizeGroup(members: PaymentRow[], today: Date): GroupSummary
 function nearestStatus(open: PaymentRow[], today: Date): GroupStatusSummary {
   const nearest = open.reduce((best, member) => (member.date < best.date ? member : best));
   return { kind: 'nearest', status: dueStatus(nearest.date, today), date: nearest.date };
+}
+
+// Whether paying `paidIds` (several members at once, e.g. a whole group)
+// leaves the entry with nothing pending — what "moved to Completed" means
+// when more than one member changes in a single action.
+export function completesEntry(members: PaymentRow[], paidIds: ReadonlySet<string>): boolean {
+  const wasPending = members.some(isPending);
+  return wasPending && members.every((member) => !isPending(member) || paidIds.has(member.id));
 }

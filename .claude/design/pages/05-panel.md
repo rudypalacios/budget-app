@@ -557,3 +557,16 @@ actual y no ofrece "Editar recurrente…".
   grupo…" aparecen deshabilitados con el motivo.
 - **Pendiente heredado:** mover una instancia a un grupo que tiene un resto no recalcula el resto
   de este mes (ya pasaba con el "Grupo…" anterior).
+
+### Fase 3a — decisiones adicionales (2026-10-04)
+
+- **El total del estado de cuenta que se escribe al pagar el resto no se guarda en la definición**
+  (`statementTotal`): el historial real vive en las instancias pagadas (el resto guarda su monto,
+  tasa y `paidDate` como cualquier pago; la suma del grupo de un mes es el total real de la
+  tarjeta). Cambiar `statementTotal` solo ocurre cuando el usuario acepta una **sugerencia**.
+- **Seguimiento: recomendación de presupuesto para el resto.** `recomputeBudgetRecommendation`
+  hoy lo excluye. Debe comparar `statementTotal` con el promedio robusto (6 meses) de los totales
+  reales mensuales del grupo, con el mismo umbral que los recurrentes (10 % **y** más de Q20),
+  y al aceptar escribir `statementTotal`. Rama aparte, sin cambios de esquema ni de rules.
+- **Una fila única en moneda extranjera ahora también pide confirmación en el Panel** (la tasa
+  se deriva al pagar). Las filas "Una vez" de la pestaña Gastos siguen pagándose de un toque.

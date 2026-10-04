@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { ExpandChevron } from '@/components/category-budget-card';
-import { ConfirmAmountModal } from '@/components/confirm-amount-modal';
 import type { PaymentRowMenuItem } from '@/components/payment-row-menu';
 import { PaymentRowItem } from '@/components/payment-row-item';
 import { ScreenHeader } from '@/components/screen-header';
@@ -19,6 +18,7 @@ import { Spacing } from '@/constants/theme';
 import { PaymentGroupCard } from '@/features/payments/payment-group-card';
 import { PaymentGroupMenu } from '@/features/payments/payment-group-menu';
 import { PaymentSummaryStrip } from '@/features/payments/payment-summary-strip';
+import { usePaymentFlow, type Entry } from '@/features/payments/use-payment-flow';
 import {
   GroupManagementSheets,
   type GroupSheet,
@@ -27,10 +27,15 @@ import { usePaymentsDashboard } from '@/hooks/use-payments-dashboard';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/format-currency';
-import { entryTransition, summarizeDashboard, type SectionFigure } from '@/lib/payment-summary';
+import { isEstimatedAmount } from '@/lib/payment-confirmation';
+import {
+  completesEntry,
+  entryTransition,
+  summarizeDashboard,
+  type SectionFigure,
+} from '@/lib/payment-summary';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { DashboardBucket, GroupSection } from '@/lib/recurring-groups';
-import { isStatementRemainder } from '@/lib/statement-remainder';
 import { useCategoriesStore } from '@/store/categories';
 import {
   archiveExpense,
@@ -49,7 +54,7 @@ import {
   trashIncome,
   unarchiveIncome,
 } from '@/store/incomes';
-import { updateRecurringExpense, useRecurringExpensesStore } from '@/store/recurring-expenses';
+import { updateRecurringExpense } from '@/store/recurring-expenses';
 import { runRecurringGeneration } from '@/store/recurring-generation';
 import { useRecurringGroupsStore } from '@/store/recurring-groups';
 import { useSessionStore } from '@/store/session';
@@ -68,29 +73,13 @@ function definitionHref(row: PaymentRow): Href {
     : ({ pathname: '/recurring-incomes/[id]/edit', params: { id: row.definitionId } } as Href);
 }
 
-// Paying a row also clears any skipped state — an occurrence you just paid
-// is, by definition, no longer one you're choosing not to pay this period
-// (data-model.md §12). Un-paying deliberately leaves skipped untouched.
-function togglePaid(row: PaymentRow) {
-  const nextPaid = !row.paid;
+// Undoes a payment: the row goes back to pending. Skipped is left alone,
+// as it always was. Paying lives in usePaymentFlow.
+function undoPayment(row: PaymentRow) {
   if (row.direction === 'expense') {
-    setExpensePaid(row.id, nextPaid);
-    if (nextPaid && row.skipped) setExpenseSkipped(row.id, false);
+    setExpensePaid(row.id, false);
   } else {
-    setIncomeReceived(row.id, nextPaid);
-    if (nextPaid && row.skipped) setIncomeSkipped(row.id, false);
-  }
-}
-
-// Same as togglePaid, but with a user-confirmed amount from
-// ConfirmAmountModal (recurring instances only — see handleTogglePaid).
-function confirmMarkPaid(row: PaymentRow, amount: number) {
-  if (row.direction === 'expense') {
-    setExpensePaid(row.id, true, amount);
-    if (row.skipped) setExpenseSkipped(row.id, false);
-  } else {
-    setIncomeReceived(row.id, true, amount);
-    if (row.skipped) setIncomeSkipped(row.id, false);
+    setIncomeReceived(row.id, false);
   }
 }
 
@@ -141,11 +130,6 @@ function restoreRow(row: PaymentRow) {
   }
 }
 
-// What an entry is for the "moved to Completed" message: a loose row on its
-// own, or a group and all of its members (whose state decides whether the
-// group as a whole moved).
-type Entry = { name: string; members: PaymentRow[] };
-
 function looseEntry(row: PaymentRow): Entry {
   return { name: row.name, members: [row] };
 }
@@ -158,26 +142,12 @@ export default function PaymentsScreen() {
   const summary = useMemo(() => summarizeDashboard(dashboard, new Date()), [dashboard]);
   const categories = useCategoriesStore((state) => state.items);
   const groups = useRecurringGroupsStore((state) => state.items);
-  const recurringDefinitions = useRecurringExpensesStore((state) => state.items);
   const defaultCurrency = useUserSettingsStore((state) => state.data?.defaultCurrency ?? 'GTQ');
   const uid = useSessionStore((state) => state.uid);
   const { refreshing, onRefresh } = usePullToRefresh(() => uid && runRecurringGeneration(uid));
   const scrollY = useSharedValue(0);
-  // Only recurring instances go through the confirm-amount modal — a
-  // one-time row's amount is already exact and not in question, so it keeps
-  // the instant one-tap toggle (see togglePaid). The entry travels with the
-  // row so the "moved to Completed" message can be worked out after confirming.
-  const [confirmTarget, setConfirmTarget] = useState<{ row: PaymentRow; entry: Entry } | null>(
-    null,
-  );
   // Stage 18 redo (FR-21) — the "Grupo…" row action's picker.
   const [groupPickerRow, setGroupPickerRow] = useState<PaymentRow | null>(null);
-  // Definitions whose amount is the statement remainder (derived from their
-  // group), found by id from a row's `definitionId`.
-  const remainderIds = useMemo(
-    () => new Set(recurringDefinitions.filter(isStatementRemainder).map((item) => item.id)),
-    [recurringDefinitions],
-  );
   // The ⋮ menu of a group's card, and the rename sheet it leads to.
   const [groupMenuId, setGroupMenuId] = useState<string | null>(null);
   const [groupSheet, setGroupSheet] = useState<GroupSheet | null>(null);
@@ -190,6 +160,7 @@ export default function PaymentsScreen() {
   // The line under the summary strip: replaced by each action's outcome and
   // cleared when a row's menu opens (RN-PAN §8).
   const [message, setMessage] = useState<string | null>(null);
+  const flow = usePaymentFlow({ defaultCurrency, onPaid: handlePaid });
 
   function toggleGroupExpanded(groupId: string) {
     setExpandedGroupIds((current) => {
@@ -216,14 +187,30 @@ export default function PaymentsScreen() {
     }
   }
 
+  // What the message line says once a payment is stored: that the entry is
+  // done, or how many payments went through.
+  function handlePaid(entry: Entry, rows: PaymentRow[]) {
+    if (completesEntry(entry.members, new Set(rows.map((row) => row.id)))) {
+      setMessage(t('payments.movedToCompleted', { name: entry.name }));
+    } else if (rows.length > 1) {
+      setMessage(t('payments.groupPaidMessage', { name: entry.name, count: rows.length }));
+    } else {
+      const [row] = rows;
+      setMessage(
+        t(row.direction === 'income' ? 'payments.receivedMessage' : 'payments.paidMessage', {
+          name: row.name,
+        }),
+      );
+    }
+  }
+
   function handleTogglePaid(row: PaymentRow, entry: Entry) {
-    const nextPaid = !row.paid;
-    if (nextPaid && row.kind === 'recurringInstance') {
-      setConfirmTarget({ row, entry });
+    if (row.paid) {
+      undoPayment(row);
+      announce(entry, row, false);
       return;
     }
-    togglePaid(row);
-    announce(entry, row, nextPaid);
+    flow.startPayment(row, entry);
   }
 
   function handleUnskip(row: PaymentRow, entry: Entry) {
@@ -318,6 +305,9 @@ export default function PaymentsScreen() {
     const items: PaymentRowMenuItem[] = [
       { action: 'edit', onPress: () => router.push(editHref(row)) },
     ];
+    if (flow.canPayOther(row)) {
+      items.push({ action: 'payOther', onPress: () => flow.startPayment(row, entry, true) });
+    }
     // Skip only makes sense on an unpaid recurring instance — one-time
     // records have no skipped field (data-model.md §12), and skipping
     // something already paid isn't a meaningful action.
@@ -332,7 +322,7 @@ export default function PaymentsScreen() {
     if (row.direction === 'expense') {
       // The statement remainder's amount follows its group, so its membership
       // is changed where the recurring lives, not one month at a time.
-      const isRemainder = row.definitionId !== null && remainderIds.has(row.definitionId);
+      const isRemainder = flow.isRemainder(row);
       const disabledReason = isRemainder ? t('payments.menu.remainderLocked') : undefined;
       items.push(
         inGroup
@@ -359,6 +349,7 @@ export default function PaymentsScreen() {
         key={row.id}
         row={row}
         variant={inGroup ? 'member' : 'card'}
+        isEstimate={isEstimatedAmount(row, flow.infoFor(row))}
         categories={categories}
         defaultCurrency={defaultCurrency}
         onTogglePaid={(target) => handleTogglePaid(target, entry)}
@@ -401,6 +392,12 @@ export default function PaymentsScreen() {
           setGroupMenuId(groupId);
         }}
         defaultCurrency={defaultCurrency}
+        onPayAll={() =>
+          flow.requestPayment(
+            section.members.filter((member) => !member.paid && !member.skipped),
+            entry,
+          )
+        }
         renderMember={(member) => renderPaymentRow(member, entry, true)}
       />
     );
@@ -488,21 +485,7 @@ export default function PaymentsScreen() {
         onPress={() => router.push('/payments/quick-expense')}
         scrollOffset={scrollY}
       />
-      {confirmTarget && (
-        <ConfirmAmountModal
-          key={confirmTarget.row.id}
-          isOpen
-          title={t('payments.confirmAmount.title', { name: confirmTarget.row.name })}
-          currency={confirmTarget.row.currency}
-          initialAmount={confirmTarget.row.amount}
-          onSave={(amount) => {
-            confirmMarkPaid(confirmTarget.row, amount);
-            announce(confirmTarget.entry, confirmTarget.row, true);
-            setConfirmTarget(null);
-          }}
-          onDiscard={() => setConfirmTarget(null)}
-        />
-      )}
+      {flow.sheet}
       {groupPickerRow && (
         <GroupPickerDialog
           isOpen
