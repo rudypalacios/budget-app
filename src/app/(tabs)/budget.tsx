@@ -236,18 +236,23 @@ export default function BudgetScreen() {
           </ThemedText>
         </View>
 
-        <Pressable
-          onPress={() => setIsAdjustOpen(true)}
-          accessibilityRole="button"
-          style={[styles.adjustLink, { backgroundColor: theme.tintSurface }]}
-        >
-          <ThemedText type="small" themeColor="tint">
-            {t('budget.adjustment.linkHint')}
-          </ThemedText>
-          <ThemedText type="smallBold" themeColor="tint">
-            {t('budget.adjustment.link')}
-          </ThemedText>
-        </Pressable>
+        {/* The blue call to action only shows while there is no adjustment:
+            once one exists, the "Last adjustment · Edit" link below takes its
+            place, and deleting the adjustment brings this back. */}
+        {!lastAdjustment && (
+          <Pressable
+            onPress={() => setIsAdjustOpen(true)}
+            accessibilityRole="button"
+            style={[styles.adjustLink, { backgroundColor: theme.tintSurface }]}
+          >
+            <ThemedText type="small" themeColor="tint">
+              {t('budget.adjustment.linkHint')}
+            </ThemedText>
+            <ThemedText type="smallBold" themeColor="tint">
+              {t('budget.adjustment.link')}
+            </ThemedText>
+          </Pressable>
+        )}
 
         {lastAdjustment && (
           <Pressable

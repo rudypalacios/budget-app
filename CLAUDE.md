@@ -597,7 +597,11 @@ History and as a completed row in the Panel, and count in History's monthly
 totals. Checked on the web build with a temporary preview page and Firebase
 blocked (both sheets, live difference); not with real data, nor on iOS/Android.
 Known limit: the real-balance field can't take a negative number (the shared
-amount input strips "-").
+amount input strips "-"). Owner review, round 1: the blue "Ajustar balance"
+link hides while an adjustment exists (the "Último ajuste · Editar" link takes
+its place) and returns once it is deleted — so a second adjustment means
+deleting the last one first; the edit sheet's notes sit flush with the field
+and closer together.
 
 **Panel (Dashboard) redesign, fase 4 — "Agrupar" mode (2026-10-04)** on branch
 `feat/panel-fase-4-agrupar` (fases 1–3b are in `develop`). The header's

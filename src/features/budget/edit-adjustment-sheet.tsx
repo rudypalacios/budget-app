@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { getCurrencySymbol } from '@/constants/currencies';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { balanceAfterEdit, type LastAdjustment } from '@/lib/balance-adjustment';
 import { parseAmountInput, sanitizeAmountInput } from '@/lib/currency-input';
 import { formatDayMonth } from '@/lib/format-date';
@@ -49,7 +48,6 @@ function EditAdjustmentForm({
   defaultCurrency,
 }: Omit<EditAdjustmentSheetProps, 'isOpen'>) {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   // An adjustment is always saved in the default currency with rate 1, so its
   // stored amount is already the figure the Overall balance moved by.
   const previousAmount = last.record.amountInDefaultCurrency;
@@ -123,8 +121,11 @@ function EditAdjustmentForm({
         error={error}
       />
 
-      {isValid && (
-        <View style={[styles.notice, { backgroundColor: theme.backgroundElement }]}>
+      {/* One tight group: the two lines belong together, so they sit closer
+          than the sheet's usual spacing between separate blocks, and flush
+          with the title and field (no inset box). */}
+      <View style={styles.notes}>
+        {isValid && (
           <ThemedText type="small" themeColor="textSecondary">
             {t('budget.adjustment.edit.newBalance', {
               amount: formatSignedCurrency(
@@ -139,12 +140,11 @@ function EditAdjustmentForm({
               ),
             })}
           </ThemedText>
-        </View>
-      )}
-
-      <ThemedText type="caption" themeColor="textSecondary">
-        {t('budget.adjustment.edit.directionHint')}
-      </ThemedText>
+        )}
+        <ThemedText type="caption" themeColor="textSecondary">
+          {t('budget.adjustment.edit.directionHint')}
+        </ThemedText>
+      </View>
 
       <View style={styles.buttons}>
         <Button
@@ -164,9 +164,8 @@ function EditAdjustmentForm({
 }
 
 const styles = StyleSheet.create({
-  notice: {
-    padding: Spacing.three,
-    borderRadius: 8,
+  notes: {
+    gap: Spacing.one,
   },
   buttons: {
     flexDirection: 'row',
