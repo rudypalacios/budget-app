@@ -1,185 +1,316 @@
+import IconRepeat from '@tabler/icons-react-native/IconRepeat';
+import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CategoryLabel } from '@/components/category-icon';
+import { CategoryIconCircle } from '@/components/category-icon';
+import { PaymentRowMenu, type PaymentRowMenuItem } from '@/components/payment-row-menu';
 import { ThemedText } from '@/components/themed-text';
-import { Chip } from '@/components/ui/chip';
-import { OverflowMenu, type OverflowMenuItem } from '@/components/ui/overflow-menu';
-import { Switch } from '@/components/ui/switch';
-import { Spacing } from '@/constants/theme';
+import { MinTouchTarget, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { formatCurrencyWithConversion } from '@/lib/format-currency';
-import { formatShortDate } from '@/lib/format-date';
+import { categoryDisplayName } from '@/lib/category-display';
+import { formatCurrency } from '@/lib/format-currency';
+import { formatDayMonth } from '@/lib/format-date';
 import type { WithId } from '@/lib/firebase/firestore.types';
+import { dueStatus, type DueStatus } from '@/lib/payment-summary';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { Category } from '@/types/firestore';
 
 type PaymentRowItemProps = {
   row: PaymentRow;
-  isOverdue: boolean;
   categories: WithId<Category>[];
   defaultCurrency: string;
+  // Marks a pending row paid/received, or undoes a settled one (the same
+  // callback both ways, as it was with the old Switch).
   onTogglePaid: (row: PaymentRow) => void;
-  overflowItems: OverflowMenuItem[];
+  // Reactivates a skipped row. Only the Dashboard ever shows skipped rows.
+  onUnskip?: (row: PaymentRow) => void;
+  menuItems: PaymentRowMenuItem[];
+  // Fired as the ⋮ menu opens, so the screen can clear its message line.
+  onMenuOpen?: () => void;
 };
 
-// Extracted out of (tabs)/index.tsx into a shared component (Expenses-
-// grouping follow-up) so the Expenses tab's "Una vez" section can render
-// its rows identically to the Dashboard's — same row markup, reused
-// wherever grouping needs to render a member row.
+// Panel redesign (fase 1, panel-v4 prototype §9): one row anatomy for a
+// pending row and a settled one, shared by the Dashboard and the Expenses
+// tab's "Una vez" rows (so they can't drift apart). Renders content only —
+// the card around it (border, danger outline, transparent when settled) is
+// the caller's, since the Dashboard gives each row its own card while the
+// Expenses tab stacks rows inside one.
 export function PaymentRowItem({
   row,
-  isOverdue,
   categories,
   defaultCurrency,
   onTogglePaid,
-  overflowItems,
+  onUnskip,
+  menuItems,
+  onMenuOpen,
 }: PaymentRowItemProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const category = categories.find((c) => c.id === row.categoryId);
-  const isCompleted = row.paid || row.skipped;
-  const paidLabel =
-    row.direction === 'income'
-      ? row.paid
-        ? t('payments.status.received')
-        : t('payments.status.expected')
-      : row.paid
-        ? t('payments.status.paid')
-        : t('payments.status.unpaid');
+  const category = categories.find((candidate) => candidate.id === row.categoryId);
+  const categoryName = category ? categoryDisplayName(category) : '';
+  const isIncome = row.direction === 'income';
+  const isSkipped = row.skipped && !row.paid;
+  const isSettled = row.paid || row.skipped;
+  const isForeign = row.currency !== defaultCurrency;
+  const status = dueStatus(row.date, new Date());
+  const isOverdue = !isSettled && status.kind === 'overdue';
+
+  function openMenu() {
+    onMenuOpen?.();
+    setIsMenuOpen(true);
+  }
+
+  // A settled row's amount is muted and exact; a pending foreign-currency
+  // one shows its equivalent as an estimate (RN-PAN-F1).
+  const amountLine = `${isIncome ? '+' : '−'}${formatCurrency(row.amount, row.currency)}`;
+  const convertedLine = isForeign
+    ? `${isSettled ? '' : '≈ '}${formatCurrency(row.amountInDefaultCurrency, defaultCurrency)}`
+    : null;
+
+  const statusText = isIncome ? t('payments.status.received') : t('payments.status.paid');
+  const settledLine = isSkipped
+    ? t('payments.skippedLine', { category: categoryName })
+    : row.paidDate
+      ? t('payments.doneLine', {
+          status: statusText,
+          date: formatDayMonth(row.paidDate, i18n.language),
+          category: categoryName,
+        })
+      : t('payments.doneLineNoDate', { status: statusText, category: categoryName });
+
+  const circleTone = isOverdue ? 'danger' : isIncome ? 'success' : 'neutral';
 
   return (
-    <View
-      style={[
-        styles.row,
-        // Overdue rows get a full-row danger tint (same translucent-wash
-        // convention as Chip's tone colors) so an overdue bill reads as
-        // urgent at a glance, not just via its "Unpaid" chip.
-        isOverdue && !isCompleted ? { backgroundColor: `${theme.danger}1A` } : null,
-      ]}
-    >
-      <View style={styles.rowMain}>
-        <ThemedText type="smallBold" style={[isCompleted && styles.completedText]}>
-          {row.name}{' '}
-          <ThemedText type="caption" themeColor="textSecondary">
-            {row.paid && row.paidDate
-              ? t('payments.dueWithPaid', {
-                  dueDate: formatShortDate(row.date),
-                  paidDate: formatShortDate(row.paidDate),
-                })
-              : t('payments.dueOnly', { dueDate: formatShortDate(row.date) })}
-          </ThemedText>
-        </ThemedText>
-        <View style={styles.rowMeta}>
-          <CategoryLabel category={category} />
-          {/* Recurring/Skipped are grouped in their own non-wrapping row so
-              they wrap as a single unit — category can drop to its own
-              line under a narrow width, but the two chips never split
-              apart from each other. */}
-          {(row.kind === 'recurringInstance' || row.skipped) && (
-            <View style={styles.tagsGroup}>
-              {row.kind === 'recurringInstance' && <Chip label={t('payments.recurringChip')} />}
-              {row.skipped && <Chip label={t('payments.skippedChip')} tone="warning" />}
-            </View>
+    <View>
+      <View style={styles.top}>
+        {isSettled ? (
+          <Pressable
+            onPress={() => (isSkipped ? onUnskip?.(row) : onTogglePaid(row))}
+            accessibilityRole="button"
+            accessibilityLabel={t(isSkipped ? 'payments.reactivateLabel' : 'payments.undoLabel', {
+              name: row.name,
+            })}
+            style={styles.settledControl}
+          >
+            <SymbolView
+              name={
+                isSkipped
+                  ? { ios: 'forward.end', android: 'skip_next', web: 'skip_next' }
+                  : { ios: 'checkmark', android: 'check', web: 'check' }
+              }
+              size={20}
+              tintColor={theme.textSecondary}
+            />
+          </Pressable>
+        ) : (
+          <CategoryIconCircle
+            icon={category?.icon}
+            name={categoryName || row.name}
+            tone={circleTone}
+          />
+        )}
+
+        <View style={styles.name}>
+          {/* Long names wrap onto more lines rather than truncating
+              (RN-PAN-F9). */}
+          <View style={styles.nameRow}>
+            <ThemedText
+              type="smallBold"
+              themeColor={isSettled ? 'textSecondary' : 'text'}
+              style={[styles.nameText, isSettled && styles.regularWeight]}
+            >
+              {row.name}
+            </ThemedText>
+            {row.kind === 'recurringInstance' && (
+              <View
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel={t('payments.recurringChip')}
+                style={styles.recurringIcon}
+              >
+                <IconRepeat size={14} color={theme.textSecondary} strokeWidth={2} />
+              </View>
+            )}
+          </View>
+          {isSettled ? (
+            <ThemedText type="caption">{settledLine}</ThemedText>
+          ) : (
+            <>
+              <DueLine date={row.date} status={status} />
+              <ThemedText type="caption">{categoryName}</ThemedText>
+            </>
           )}
         </View>
-      </View>
-      <View style={styles.rowAside}>
-        <View style={styles.amountLine}>
+
+        <View style={styles.amount}>
           <ThemedText
             type="smallBold"
-            // Skipped rows stay neutral ("white") — they're no longer a
-            // real income/expense for the period, so the red/green
-            // income-vs-expense coding doesn't apply; the Skipped chip
-            // above is what flags them.
-            themeColor={row.skipped ? 'text' : row.direction === 'income' ? 'success' : 'danger'}
-            style={[isCompleted && styles.completedText]}
+            themeColor={isSettled ? 'textSecondary' : isIncome ? 'success' : 'text'}
+            style={isSettled && styles.regularWeight}
           >
-            {row.direction === 'income' ? '+' : '-'}
-            {formatCurrencyWithConversion(
-              row.amount,
-              row.currency,
-              row.amountInDefaultCurrency,
-              defaultCurrency,
-            )}
+            {amountLine}
           </ThemedText>
-          <OverflowMenu
-            accessibilityLabel={t('common.actionsFor', { name: row.name })}
-            items={overflowItems}
-          />
+          {convertedLine !== null && <ThemedText type="caption">{convertedLine}</ThemedText>}
         </View>
-        <View style={styles.bottomLine}>
-          {isCompleted ? (
-            <ThemedText type="caption">{paidLabel}</ThemedText>
-          ) : (
-            <Chip label={paidLabel} tone="warning" />
-          )}
-          <Switch
-            value={row.paid}
-            onValueChange={() => onTogglePaid(row)}
-            accessibilityLabel={t('payments.markAs', {
-              name: row.name,
-              state:
-                row.direction === 'income'
-                  ? row.paid
-                    ? t('payments.state.expected')
-                    : t('payments.state.received')
-                  : row.paid
-                    ? t('payments.state.unpaid')
-                    : t('payments.state.paid'),
-            })}
+
+        <Pressable
+          onPress={openMenu}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.actionsFor', { name: row.name })}
+          style={styles.kebab}
+        >
+          <SymbolView
+            name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }}
+            size={20}
+            tintColor={theme.textSecondary}
           />
-        </View>
+        </Pressable>
       </View>
+
+      {!isSettled && (
+        <Pressable
+          onPress={() => onTogglePaid(row)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t(isIncome ? 'payments.markReceived' : 'payments.markPaid')}: ${row.name}`}
+          style={({ pressed }) => [
+            styles.payButton,
+            { borderColor: theme.border },
+            pressed && { backgroundColor: theme.backgroundSelected },
+          ]}
+        >
+          <SymbolView
+            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+            size={16}
+            tintColor={theme.text}
+          />
+          <ThemedText type="small">
+            {t(isIncome ? 'payments.markReceived' : 'payments.markPaid')}
+          </ThemedText>
+        </Pressable>
+      )}
+
+      <PaymentRowMenu
+        row={row}
+        items={menuItems}
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+      />
+    </View>
+  );
+}
+
+// "Overdue by 15 days" / "Due today" / "In 6 days · 25 sep". The icon and
+// the wording carry the state; the color only reinforces it (RN-PAN-F4).
+function DueLine({ date, status }: { date: Date; status: DueStatus }) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+
+  const text =
+    status.kind === 'overdue'
+      ? t('payments.due.overdue', { count: status.days })
+      : status.kind === 'today'
+        ? t('payments.due.today')
+        : t('payments.due.upcoming', {
+            count: status.days,
+            date: formatDayMonth(date, i18n.language),
+          });
+  const color =
+    status.kind === 'overdue'
+      ? theme.danger
+      : status.kind === 'today'
+        ? theme.warning
+        : theme.textSecondary;
+
+  return (
+    <View style={styles.dueLine}>
+      {status.kind === 'overdue' && (
+        <SymbolView
+          name={{ ios: 'exclamationmark.circle', android: 'error', web: 'error' }}
+          size={14}
+          tintColor={color}
+        />
+      )}
+      {status.kind === 'today' && (
+        <SymbolView
+          name={{ ios: 'clock', android: 'schedule', web: 'schedule' }}
+          size={14}
+          tintColor={color}
+        />
+      )}
+      <ThemedText type="caption" style={{ color }}>
+        {text}
+      </ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  top: {
     flexDirection: 'row',
-    // Top-aligned, not centered — the left column (rowMain) can grow
-    // taller than the right column (rowAside) once category/tags wrap
-    // onto extra lines, and rowAside should stay pinned to the top rather
-    // than vertically centering against that extra height.
-    alignItems: 'flex-start',
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.two,
-    borderRadius: Spacing.two,
+    alignItems: 'center',
     gap: Spacing.two,
   },
-  rowMain: {
+  name: {
     flex: 1,
+    minWidth: 0,
+    gap: Spacing.half,
+  },
+  // No flexWrap: the name's own Text wraps inside the row, so the ↻ stays
+  // beside the name instead of dropping onto a line of its own.
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: Spacing.one,
   },
-  rowMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: Spacing.two,
+  nameText: {
+    flexShrink: 1,
   },
-  tagsGroup: {
+  regularWeight: {
+    fontWeight: 400,
+  },
+  recurringIcon: {
+    // Lines up with the first line of the name.
+    marginTop: Spacing.half,
+  },
+  dueLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-  },
-  rowAside: {
     gap: Spacing.one,
+  },
+  amount: {
     alignItems: 'flex-end',
   },
-  amountLine: {
+  // 44px targets (a11y checklist) — the negative margin pulls the glyph back
+  // to the card's edge so the larger hit area doesn't push the layout.
+  kebab: {
+    width: MinTouchTarget,
+    height: MinTouchTarget,
+    marginRight: -Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: MinTouchTarget / 2,
+  },
+  settledControl: {
+    width: MinTouchTarget,
+    height: MinTouchTarget,
+    marginLeft: -Spacing.two,
+    marginVertical: -Spacing.one,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: MinTouchTarget / 2,
+  },
+  payButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-  },
-  bottomLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  completedText: {
-    opacity: 0.5,
-    textDecorationLine: 'line-through',
+    justifyContent: 'center',
+    gap: Spacing.one,
+    minHeight: MinTouchTarget,
+    marginTop: Spacing.two,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Spacing.two,
   },
 });

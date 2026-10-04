@@ -97,30 +97,46 @@ export function CategoryIcon({ icon, size = 16, color }: CategoryIconProps) {
   );
 }
 
+export type CategoryIconCircleTone = 'accent' | 'neutral' | 'success' | 'danger';
+
 export type CategoryIconCircleProps = {
   icon: string | null | undefined;
   // Shown as its initial when there's no icon at all.
   name: string;
   size?: number;
+  // Accent by default (Settings/Budget); the Panel's rows tint it by state —
+  // danger when overdue, success for income, neutral otherwise.
+  tone?: CategoryIconCircleTone;
 };
 
 // The icon in the prototype's accent circle (`.cic`): the drawn icon, a
 // legacy emoji, or the name's initial when there's no icon.
-export function CategoryIconCircle({ icon, name, size = 36 }: CategoryIconCircleProps) {
+export function CategoryIconCircle({
+  icon,
+  name,
+  size = 36,
+  tone = 'accent',
+}: CategoryIconCircleProps) {
   const theme = useTheme();
   const glyphSize = Math.round(size / 2);
+  const colors = {
+    accent: { background: theme.tintSurface, glyph: theme.tint },
+    neutral: { background: theme.backgroundSelected, glyph: theme.textSecondary },
+    success: { background: theme.successSurface, glyph: theme.success },
+    danger: { background: theme.dangerSurface, glyph: theme.danger },
+  }[tone];
 
   return (
     <View
       style={[
         styles.circle,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: theme.tintSurface },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.background },
       ]}
     >
       {isCategoryIconKey(icon) ? (
-        <CategoryIcon icon={icon} size={glyphSize} color={theme.tint} />
+        <CategoryIcon icon={icon} size={glyphSize} color={colors.glyph} />
       ) : (
-        <ThemedText type="smallBold" style={{ color: theme.tint }}>
+        <ThemedText type="smallBold" style={{ color: colors.glyph }}>
           {icon ?? (name.trim().charAt(0).toUpperCase() || '?')}
         </ThemedText>
       )}

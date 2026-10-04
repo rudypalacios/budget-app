@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { GroupHeaderRow } from '@/components/group-header-row';
+import type { PaymentRowMenuItem } from '@/components/payment-row-menu';
 import { PaymentRowItem } from '@/components/payment-row-item';
 import {
   RecurringDefinitionRowItem,
@@ -353,24 +354,15 @@ export default function ExpensesScreen() {
     });
   }
 
-  function oneTimeOverflowItems(row: PaymentRow): OverflowMenuItem[] {
+  function oneTimeMenuItems(row: PaymentRow): PaymentRowMenuItem[] {
     return [
       {
-        label: t('common.edit'),
+        action: 'edit',
         onPress: () => router.push({ pathname: '/expenses/[id]/edit', params: { id: row.id } }),
       },
-      {
-        label: t('recurringGroups.rowAction'),
-        onPress: () => setGroupPickerTarget({ kind: 'oneTime', row }),
-      },
-      {
-        label: t('common.archive'),
-        onPress: () => handleStopOneTime(row.id, row.name, 'archive'),
-      },
-      {
-        label: t('common.delete'),
-        onPress: () => handleStopOneTime(row.id, row.name, 'trash'),
-      },
+      { action: 'group', onPress: () => setGroupPickerTarget({ kind: 'oneTime', row }) },
+      { action: 'archive', onPress: () => handleStopOneTime(row.id, row.name, 'archive') },
+      { action: 'delete', onPress: () => handleStopOneTime(row.id, row.name, 'trash') },
     ];
   }
 
@@ -498,11 +490,10 @@ export default function ExpensesScreen() {
                     <View key={row.id}>
                       <PaymentRowItem
                         row={row}
-                        isOverdue={false}
                         categories={categories}
                         defaultCurrency={defaultCurrency}
                         onTogglePaid={handleMarkExpensePaid}
-                        overflowItems={oneTimeOverflowItems(row)}
+                        menuItems={oneTimeMenuItems(row)}
                       />
                       {index < oneTimeSections.rows.length - 1 && (
                         <Divider style={styles.divider} />
@@ -514,11 +505,10 @@ export default function ExpensesScreen() {
               {renderGroupSections(oneTimeSections.groups, (row) => (
                 <PaymentRowItem
                   row={row}
-                  isOverdue={false}
                   categories={categories}
                   defaultCurrency={defaultCurrency}
                   onTogglePaid={handleMarkExpensePaid}
-                  overflowItems={oneTimeOverflowItems(row)}
+                  menuItems={oneTimeMenuItems(row)}
                 />
               ))}
             </>

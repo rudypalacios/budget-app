@@ -179,6 +179,21 @@ Don't defer testing wholesale — split by volatility, not by "do it all at the 
   stabilized — these churn heavily during active design/layout iteration, so writing
   them early wastes effort re-writing them as things change.
 
+## Deploying Firestore rules and indexes
+Handled by `.github/workflows/deploy-firestore.yml`, the same way a migration
+runs before the app it supports: **never deploy by hand** from a laptop.
+- Runs on push to `develop` when `firestore.rules`, `firestore.indexes.json` or
+  `firebase.json` change, or manually (Actions → Run workflow).
+- Two chained jobs: **validate** (`npm run test:rules` on the emulator, then
+  `firebase deploy --dry-run` against the project) and, only if that passed,
+  **deploy**. Indexes missing from the file are never deleted (no `--force`).
+- Needs a `FIREBASE_SERVICE_ACCOUNT` secret (service-account JSON) in the
+  GitHub environment `production`. Minimum roles: Firebase Rules Admin, Cloud
+  Datastore Index Admin, Service Usage Consumer. If a run fails with a 403,
+  the log names the missing permission.
+- A rules change that the app depends on must reach `develop` (and finish
+  deploying) before the app code that needs it is released.
+
 ## Manual Verification Procedures
 Steps that can't be automated in CI (real device, real app-kill) but need to
 stay repeatable rather than re-derived from memory each time.
@@ -434,11 +449,12 @@ actually resolved.)_
   from the members' *templates*, not from this month's instances, so a member
   edited without "also apply to this month" can leave the remainder's
   instance computed against its new template amount.
-- **Dashboard not yet aligned with the Budget redesign** — it still marks
-  recurring rows with a "Recurrente" chip (Budget uses a ↻ icon) and uses a
-  `Switch` for paid (see the Switch/Checkbox entry below). Owner plans a
-  Dashboard redesign that adopts the icon and a checkbox; left as is until
-  then.
+- **Dashboard only partly aligned with the Panel redesign** — fase 1 gave the
+  loose rows, the summary strip, the section headers and the ⋮ menu the new
+  look (↻ icon, full-width "mark as paid" button, relative dates). Still on
+  the old look until the later phases: group headers and their members' list
+  (fase 2), the payment confirmation modal (fase 3) and the "Agrupar" mode
+  (fase 4).
 - **`ActionSheet` (`src/components/ui/action-sheet.tsx`, Presupuesto redesign
   fase 2) verified on web only** — the user currently only has web access
   (Vercel preview). Unverified on iOS/Android: the `KeyboardAvoidingView`
@@ -553,18 +569,33 @@ actually resolved.)_
   suggested budget
   (Tukey IQR) only flags an outlier month clearly once there are ~6 months
   of data; with fewer, a one-off spike can still pull it up.
-- **Dashboard's paid toggle is back to `Switch`, not `Checkbox`** (Stage 18
-  redo) — the abandoned parent/child design's later live-review rounds had
-  swapped this to a `Checkbox` (a deliberate visual preference, unrelated
-  to the parent/child data model itself) and reworked the row layout
-  around it. The full rollback restored the pre-Stage-18 `Switch`-based row
-  along with everything else; whether to reapply the `Checkbox` swap on
-  top of this redesign wasn't part of what the user asked for this round —
-  flagged here rather than silently deciding either way.
 
 ## Current stage
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
+
+**Panel (Dashboard) redesign, fase 1 built (2026-10-03)** on branch
+`claude/lucid-euler-77vwgi` (PR #56, which also carries the Firestore deploy
+workflow), pending the owner's review — spec in
+`.claude/design/pages/05-panel.md` (its §17 records the owner's decisions and
+the four-phase plan) + `prototypes/panel-v4.html`. Fase 1 = loose rows, summary
+strip, section headers and the ⋮ menu; no new payment logic. New:
+`src/lib/payment-summary.ts` (section totals/counts, the strip's figures,
+relative due status, "moved to Completed" transitions — unit tested),
+`src/components/payment-row-menu.tsx` (the ⋮ bottom sheet; callers only pass
+which actions apply), `src/features/payments/payment-summary-strip.tsx`.
+`PaymentRowItem` was rewritten (shared with the Expenses tab's "Una vez"
+rows) and now renders content only — the card around it is the caller's;
+`CategoryIconCircle` gained a `tone`. Behavior changes: archive/delete in the
+Panel is for one-time rows only (a recurring instance is skipped instead,
+RN-PAN-E2), skip/archive/delete show an Undo toast, Completados is
+collapsible, an overdue income in the strip reads "N days overdue". Not done
+yet, by design: the edit sheet and "Editar recurrente…" (not assigned to a
+phase), `≈` for variable recurring amounts and `fixedAmount` (fase 3), groups
+(fase 2), "Agrupar" (fase 4). The `?? 'GTQ'` settings fallback was left as is
+(same pattern in ten files). Checked on the web build with Playwright against
+sample rows, with Firebase blocked (no data written anywhere); not checked
+with real data, nor on iOS/Android.
 
 **Gastos (Expenses tab) redesign, fases 1–6 built (2026-10-03)** on branch
 `claude/budget-app-business-rules-b0al4b`, pending the owner's review — spec in

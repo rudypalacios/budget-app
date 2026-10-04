@@ -1,0 +1,116 @@
+name: Deploy Firestore rules and indexes
+
+# Rules/indexes go out the way a migration does: validated first, then applied,
+# and before the app build that depends on them. Two jobs, the second one only
+# runs if the first passed.
+#
+# Triggers:
+#  - push to develop that touches the Firestore files (the normal path), or
+#  - manual run (Actions → this workflow → Run workflow), for a re-deploy or
+#    to ship from another branch.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - firestore.rules
+      - firestore.indexes.json
+      - firebase.json
+      - .github/workflows/deploy-firestore.yml
+  workflow_dispatch:
+
+# Two deploys must never overlap, and a newer one must not cancel one that is
+# half-way through publishing.
+concurrency:
+  group: deploy-firestore
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FIREBASE_PROJECT: lighthouse-budget-app
+  # Written to a temp file by the "Authenticate" step; firebase-tools reads it
+  # through GOOGLE_APPLICATION_CREDENTIALS and never prints it.
+  CREDENTIALS_FILE: ${{ runner.temp }}/firebase-service-account.json
+
+jobs:
+  # Pass 1 — nothing is published. Rules tests run against the local emulator
+  # (no credentials), then a dry run asks Firebase itself to compile the rules
+  # and check the indexes file for this project.
+  validate:
+    name: Validate (tests + dry run)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The Firestore emulator needs a JDK; firebase-tools 14+ wants 21.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+
+      - name: Rules tests (emulator)
+        run: npm run test:rules
+
+      - name: Authenticate
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CREDENTIALS_FILE"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$CREDENTIALS_FILE" >> "$GITHUB_ENV"
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Dry run
+        run: npx firebase deploy --only firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT" --dry-run
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "$CREDENTIALS_FILE"
+
+  # Pass 2 — the real publish, only after pass 1 succeeded.
+  deploy:
+    name: Deploy
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Authenticate
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CREDENTIALS_FILE"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$CREDENTIALS_FILE" >> "$GITHUB_ENV"
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      # Non-interactive: indexes that exist in the project but not in the file
+      # are reported, not deleted (that would need --force, deliberately absent).
+      - name: Deploy rules and indexes
+        run: npx firebase deploy --only firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT" --non-interactive
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "$CREDENTIALS_FILE"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Firestore deploy"
+            echo "- Project: \`$FIREBASE_PROJECT\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Check the publish time in Firebase Console → Firestore → Rules."
+          } >> "$GITHUB_STEP_SUMMARY"
