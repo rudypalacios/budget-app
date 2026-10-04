@@ -29,9 +29,12 @@ permissions:
 
 env:
   FIREBASE_PROJECT: lighthouse-budget-app
-  # Written to a temp file by the "Authenticate" step; firebase-tools reads it
-  # through GOOGLE_APPLICATION_CREDENTIALS and never prints it.
-  CREDENTIALS_FILE: ${{ runner.temp }}/firebase-service-account.json
+  # The "Authenticate" step writes the service account to a temp file under
+  # $RUNNER_TEMP; firebase-tools reads it through GOOGLE_APPLICATION_CREDENTIALS
+  # and never prints it. (The `runner` context is not available in a
+  # workflow-level `env:`, which made the whole file invalid — the shell
+  # variable RUNNER_TEMP is.)
+  CREDENTIALS_FILE_NAME: firebase-service-account.json
 
 jobs:
   # Pass 1 — nothing is published. Rules tests run against the local emulator
@@ -62,8 +65,8 @@ jobs:
 
       - name: Authenticate
         run: |
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CREDENTIALS_FILE"
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$CREDENTIALS_FILE" >> "$GITHUB_ENV"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/$CREDENTIALS_FILE_NAME"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/$CREDENTIALS_FILE_NAME" >> "$GITHUB_ENV"
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
@@ -72,7 +75,7 @@ jobs:
 
       - name: Remove credentials
         if: always()
-        run: rm -f "$CREDENTIALS_FILE"
+        run: rm -f "$RUNNER_TEMP/$CREDENTIALS_FILE_NAME"
 
   # Pass 2 — the real publish, only after pass 1 succeeded.
   deploy:
@@ -92,8 +95,8 @@ jobs:
 
       - name: Authenticate
         run: |
-          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CREDENTIALS_FILE"
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$CREDENTIALS_FILE" >> "$GITHUB_ENV"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/$CREDENTIALS_FILE_NAME"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/$CREDENTIALS_FILE_NAME" >> "$GITHUB_ENV"
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
@@ -104,7 +107,7 @@ jobs:
 
       - name: Remove credentials
         if: always()
-        run: rm -f "$CREDENTIALS_FILE"
+        run: rm -f "$RUNNER_TEMP/$CREDENTIALS_FILE_NAME"
 
       - name: Summary
         run: |
