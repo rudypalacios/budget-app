@@ -139,6 +139,16 @@ the old numbering.)_
   group and of its other members — a group has no cascade behavior, since
   it holds no state to cascade.
 
+- FR-22: **Balance adjustment** — the Budget tab's Overall balance has no
+  opening balance, so unrecorded spending makes it drift from the user's real
+  account. From the summary card the user can state the real balance; the
+  difference is saved as an already-paid expense (real below app) or income
+  (real above app) in a hidden "Unrecorded" category, so the Overall balance
+  and this month's figures match, and it never counts against a category
+  budget or its suggestions.
+- FR-22a: The most recent adjustment can be edited (amount only) or deleted
+  from the same card; deleting goes to the Trash and offers Undo.
+
 ## 7. Non-Functional Requirements
 
 - NFR-1: **Offline-first** — no feature should require connectivity to function; sync is transparent.
@@ -248,6 +258,9 @@ These were discussed and deliberately deferred rather than overlooked — worth 
     shows one row per group with its members' combined total, expandable to
     the individual members, moving to "completed" only once every member is
     settled for the cycle.
+19. Balance adjustment (FR-22–FR-22a): reconcile the Budget tab's Overall
+    balance with the user's real account balance by saving the difference as
+    an adjustment expense/income, editable and deletable.
 
 ### Backlog — not yet scoped into a numbered stage
 

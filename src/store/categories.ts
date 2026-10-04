@@ -4,6 +4,7 @@ import { useIncomesStore } from './incomes';
 import { useRecurringExpensesStore } from './recurring-expenses';
 import { useRecurringIncomesStore } from './recurring-incomes';
 import { canDeleteCategory } from '@/lib/lifecycle-records';
+import { ADJUSTMENT_CATEGORY_ID } from '@/lib/balance-adjustment';
 import { newDocumentId } from '@/lib/document-id';
 import { trimName } from '@/lib/text-input';
 import type { Category } from '@/types/firestore';
@@ -99,6 +100,32 @@ export function createCategory(input: NewCategoryInput, onError: (error: unknown
   const id = newDocumentId();
   store.setAt(id, buildNewCategory(input)).catch(onError);
   return id;
+}
+
+// The hidden category that holds balance adjustments (data-model.md §4).
+// Created the first time the user reconciles their balance, written with a
+// fixed id so a repeat can't make a second one, and local-first like
+// createCategory so it works offline. Stored archived: every picker and list
+// that shows only active categories then leaves it out with no extra filter.
+// `name` is passed in because the store has no i18n; it's stored as typed,
+// like any user-created category name.
+export function ensureAdjustmentCategory(name: string, onError: (error: unknown) => void): string {
+  const exists = store.useStore.getState().items.some((item) => item.id === ADJUSTMENT_CATEGORY_ID);
+  if (exists) return ADJUSTMENT_CATEGORY_ID;
+  store
+    .setAt(ADJUSTMENT_CATEGORY_ID, {
+      name: trimName(name),
+      type: 'both',
+      color: null,
+      icon: null,
+      order: Date.now(),
+      isSystemDefault: true,
+      lifecycleState: 'archived',
+      monthlyBudget: null,
+      isAdjustment: true,
+    })
+    .catch(onError);
+  return ADJUSTMENT_CATEGORY_ID;
 }
 
 export function updateCategory(

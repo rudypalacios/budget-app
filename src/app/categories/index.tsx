@@ -110,7 +110,10 @@ export default function CategoriesScreen() {
       />
 
       {SECTIONS.map(({ state, titleKey }) => {
-        const inSection = categories.filter((category) => category.lifecycleState === state);
+        const inSection = categories.filter(
+          // The hidden adjustment category is archived by design, not by the user.
+          (category) => category.lifecycleState === state && !category.isAdjustment,
+        );
         if (inSection.length === 0) return null;
         return (
           <View key={state} style={styles.section}>

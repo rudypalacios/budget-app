@@ -14,6 +14,8 @@ import { Divider } from '@/components/ui/divider';
 import { IconButton } from '@/components/ui/icon-button';
 import { SectionHeader } from '@/components/ui/section-header';
 import { MinTouchTarget, Spacing, type ThemeColor } from '@/constants/theme';
+import { BalanceAdjustmentSheet } from '@/features/budget/balance-adjustment-sheet';
+import { EditAdjustmentSheet } from '@/features/budget/edit-adjustment-sheet';
 import { useTheme } from '@/hooks/use-theme';
 import {
   actualByCategory,
@@ -27,7 +29,9 @@ import {
   suggestCategoryBudget,
   type BudgetCategoryRow,
 } from '@/lib/budget-status';
+import { findLastAdjustment } from '@/lib/balance-adjustment';
 import { getCurrentCycleRange } from '@/lib/cycle';
+import { formatDayMonth } from '@/lib/format-date';
 import { formatSignedCurrency } from '@/lib/format-currency';
 import { useCategoriesStore } from '@/store/categories';
 import { useExpensesStore } from '@/store/expenses';
@@ -47,6 +51,8 @@ export default function BudgetScreen() {
   const defaultCurrency = useUserSettingsStore((state) => state.data?.defaultCurrency ?? 'GTQ');
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isNoBudgetOpen, setIsNoBudgetOpen] = useState(false);
+  const [isAdjustOpen, setIsAdjustOpen] = useState(false);
+  const [isEditAdjustmentOpen, setIsEditAdjustmentOpen] = useState(false);
   const theme = useTheme();
 
   // Same reason as the Expenses tab's identical effect: catches drift missed
@@ -64,6 +70,11 @@ export default function BudgetScreen() {
   const actualTotals = actualByCategory(expenses, cycleRange);
   const pendingTotals = pendingByCategory(expenses, cycleRange);
   const summary = computeBudgetSummary({ expenses, incomes, cycleRange });
+  const lastAdjustment = findLastAdjustment(
+    categories.find((category) => category.isAdjustment)?.id,
+    expenses,
+    incomes,
+  );
 
   const activeExpenseCategories = categories.filter(
     (category) =>
@@ -224,7 +235,60 @@ export default function BudgetScreen() {
             {formatSignedCurrency(summary.overall, defaultCurrency)}
           </ThemedText>
         </View>
+
+        <Pressable
+          onPress={() => setIsAdjustOpen(true)}
+          accessibilityRole="button"
+          style={[styles.adjustLink, { backgroundColor: theme.tintSurface }]}
+        >
+          <ThemedText type="small" themeColor="tint">
+            {t('budget.adjustment.linkHint')}
+          </ThemedText>
+          <ThemedText type="smallBold" themeColor="tint">
+            {t('budget.adjustment.link')}
+          </ThemedText>
+        </Pressable>
+
+        {lastAdjustment && (
+          <Pressable
+            onPress={() => setIsEditAdjustmentOpen(true)}
+            accessibilityRole="button"
+            style={styles.lastAdjustment}
+          >
+            <ThemedText type="caption" themeColor="tint" style={styles.underline}>
+              {t('budget.adjustment.lastLink', {
+                date: formatDayMonth(
+                  lastAdjustment.record.paidDate?.toDate() ?? new Date(),
+                  i18n.language,
+                ),
+                amount: formatSignedCurrency(
+                  lastAdjustment.kind === 'expense'
+                    ? -lastAdjustment.record.amountInDefaultCurrency
+                    : lastAdjustment.record.amountInDefaultCurrency,
+                  defaultCurrency,
+                  { showPlus: true },
+                ),
+              })}
+            </ThemedText>
+          </Pressable>
+        )}
       </Card>
+
+      <BalanceAdjustmentSheet
+        isOpen={isAdjustOpen}
+        onClose={() => setIsAdjustOpen(false)}
+        appBalance={summary.overall}
+        defaultCurrency={defaultCurrency}
+      />
+      {lastAdjustment && (
+        <EditAdjustmentSheet
+          isOpen={isEditAdjustmentOpen}
+          onClose={() => setIsEditAdjustmentOpen(false)}
+          last={lastAdjustment}
+          appBalance={summary.overall}
+          defaultCurrency={defaultCurrency}
+        />
+      )}
 
       <SectionHeader
         title={t('budget.categories')}
@@ -414,6 +478,22 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     marginVertical: Spacing.one,
+  },
+  adjustLink: {
+    gap: Spacing.half,
+    marginTop: Spacing.three,
+    padding: Spacing.two,
+    borderRadius: 8,
+    minHeight: MinTouchTarget,
+    justifyContent: 'center',
+  },
+  lastAdjustment: {
+    marginTop: Spacing.two,
+    minHeight: MinTouchTarget,
+    justifyContent: 'center',
+  },
+  underline: {
+    textDecorationLine: 'underline',
   },
   footerRow: {
     flexDirection: 'row',

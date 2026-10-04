@@ -629,7 +629,46 @@
       "adjustTitle": "Adjust budget",
       "updated": "Budget for {{name}} updated to {{amount}}."
     },
-    "adjustBudget": "Adjust budget"
+    "adjustBudget": "Adjust budget",
+    "adjustment": {
+      "link": "Adjust balance to real balance",
+      "linkHint": "Doesn't match your account?",
+      "lastLink": "Last adjustment: {{date}}, {{amount}} · Edit",
+      "recordName": "Balance adjustment",
+      "categoryName": "Unrecorded",
+      "sheet": {
+        "title": "Adjust balance",
+        "appBalance": "The app's Overall balance: {{amount}} (everything received minus everything paid).",
+        "field": "How much is really in your account? ({{currency}})",
+        "differenceExpense": "Difference: {{amount}}",
+        "differenceExpenseHint": "Spending you didn't record",
+        "differenceIncome": "Difference: {{amount}}",
+        "differenceIncomeHint": "Saved as an adjustment income",
+        "differenceNone": "Everything matches. No adjustment is saved.",
+        "explain": "Saved as an expense in “Unrecorded”: it lowers the Overall balance and this month's Current balance, but doesn't count against any category budget.",
+        "explainIncome": "Saved as an income in “Unrecorded”: it raises the Overall balance and what you received this month.",
+        "invalid": "Enter a valid amount.",
+        "save": "Save adjustment",
+        "saved": "Balance adjusted: {{amount}}",
+        "saveFailed": "Couldn't save the adjustment."
+      },
+      "edit": {
+        "title": "Edit adjustment",
+        "subtitleExpense": "Spending you didn't record · {{date}}",
+        "subtitleIncome": "Income you didn't record · {{date}}",
+        "field": "Adjustment amount ({{currency}})",
+        "newBalance": "Overall balance would be {{amount}}",
+        "directionHint": "To change from expense to income, delete this adjustment and create another.",
+        "invalid": "Enter an amount greater than zero.",
+        "delete": "Delete adjustment",
+        "save": "Save",
+        "updated": "Adjustment updated: {{amount}}",
+        "updateFailed": "Couldn't update the adjustment.",
+        "deleted": "Adjustment deleted",
+        "deleteFailed": "Couldn't delete the adjustment.",
+        "undoFailed": "Couldn't undo."
+      }
+    }
   },
   "history": {
     "title": "History",

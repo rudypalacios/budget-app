@@ -60,6 +60,12 @@ export interface Category {
   // since the point is catching total real spend (recurring + one-time)
   // exceeding what they expect, not re-deriving a number already known.
   monthlyBudget: number | null;
+  // Balance-adjustment feature (data-model.md §4): marks the one hidden
+  // category ("Sin registrar") that holds the expenses/incomes created when
+  // the user reconciles the app's Overall balance with their real account.
+  // It is stored archived so every picker and list that shows only active
+  // categories already leaves it out. Absent = false (no migration).
+  isAdjustment?: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

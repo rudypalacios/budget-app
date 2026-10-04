@@ -573,6 +573,32 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Balance adjustment (FR-22, Stage 19) — built (2026-10-04)** on branch
+`ccr-c853e9b1-ce33v1`, PR into `develop` pending the owner's review. The Budget
+tab's *Overall balance* has no opening balance, so unrecorded spending makes it
+drift from the real account. A link under it ("Ajustar balance al saldo real")
+opens `BalanceAdjustmentSheet` (`src/features/budget/`): the user types the real
+balance and the difference is saved as an already-paid one-time expense (real
+below app) or income (real above), in a hidden category. Mockup:
+`.claude/design/prototypes/ajuste-saldo-v1.html`. The only schema change is an
+optional `Category.isAdjustment` (`docs/data-model.md` §4): the hidden category
+(id `balance-adjustment`, "Sin registrar") is stored **archived**, so every
+picker and the Budget/History category logic already skip it; Settings →
+Categories and the Archive screen filter it explicitly. No new field on
+expenses/incomes, no `firestore.rules` or index change. The last adjustment is
+the newest active record in that category (`findLastAdjustment`); it can be
+edited (amount only — an expense can't become an income) or deleted (Trash,
+with Undo) from `EditAdjustmentSheet`. Pure logic in
+`src/lib/balance-adjustment.ts` (unit tested), writes in
+`src/store/balance-adjustment.ts` (not awaited, offline-first). Deviation from
+the mockup: the real Budget tab has no global "movements" list, so the edit
+entry point is the "Último ajuste · Editar" link only. Adjustments do show in
+History and as a completed row in the Panel, and count in History's monthly
+totals. Checked on the web build with a temporary preview page and Firebase
+blocked (both sheets, live difference); not with real data, nor on iOS/Android.
+Known limit: the real-balance field can't take a negative number (the shared
+amount input strips "-").
+
 **Panel (Dashboard) redesign, fase 4 — "Agrupar" mode (2026-10-04)** on branch
 `feat/panel-fase-4-agrupar` (fases 1–3b are in `develop`). The header's
 "Agrupar" button turns on a mode where the loose pending expenses get a checkbox
