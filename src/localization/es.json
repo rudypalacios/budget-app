@@ -814,11 +814,6 @@
     "state": {
       "received": "recibido"
     },
-    "confirmAmount": {
-      "title": "Confirmar monto de {{name}}",
-      "save": "Guardar",
-      "discard": "Descartar"
-    },
     "summary": {
       "overdue": "{{count}} · {{amount}} vencido",
       "upcoming": "{{count}} · {{amount}} por pagar",
@@ -862,7 +857,9 @@
       "renameDescription": "Cambia el nombre del grupo",
       "editRecurring": "Editar recurrente…",
       "editRecurringExpense": "Cambia lo de aquí en adelante, en Gastos",
-      "editRecurringIncome": "Cambia lo de aquí en adelante, en Ingresos"
+      "editRecurringIncome": "Cambia lo de aquí en adelante, en Ingresos",
+      "payOther": "Pagar otro monto…",
+      "payOtherDescription": "Confirma un monto distinto al de siempre"
     },
     "movedToCompleted": "«{{name}}» pasó a Completados.",
     "backToPending": "«{{name}}» volvió a pendientes.",
@@ -883,7 +880,35 @@
     "ungroupedToast": "«{{name}}» salió del grupo este mes.",
     "dissolvedToast": "Grupo «{{name}}» desarmado este mes.",
     "showGroup": "Mostrar {{name}}",
-    "hideGroup": "Ocultar {{name}}"
+    "hideGroup": "Ocultar {{name}}",
+    "confirm": {
+      "title": "Confirmar pago",
+      "groupTitle": "Pagar «{{name}}»",
+      "charged": "Cobrado en {{currency}}",
+      "received": "Recibido en {{currency}}",
+      "rate": "Tipo de cambio: {{rate}}",
+      "average": "Promedio 6 meses: {{amount}}",
+      "markFixed": "Es fijo, no volver a preguntar",
+      "fixedNote": "{{amount}} · monto fijo, se paga directo",
+      "calculated": "Calculado: {{amount}} · total menos los demás rubros",
+      "statementTotal": "Total del estado de cuenta ({{currency}})",
+      "remainingTotal": "Total que falta pagar ({{currency}})",
+      "rateWarning": "El tipo de cambio de este pago ({{derived}}) se aleja mucho del configurado ({{estimated}}). Revisa los montos.",
+      "invalid": "Revisa los montos: deben ser mayores que 0.",
+      "residualTooSmall": "El total del estado de cuenta es menor que la suma de los demás rubros.",
+      "pay": "Pagar {{charged}}",
+      "payForeign": "Pagar {{native}} · {{charged}}",
+      "payPlain": "Pagar",
+      "group": "Confirmar y pagar",
+      "saveAnyway": "Guardar de todos modos"
+    },
+    "paidMessage": "«{{name}}» pagado.",
+    "receivedMessage": "«{{name}}» recibido.",
+    "groupPaidMessage_one": "«{{name}}»: {{count}} pago registrado.",
+    "groupPaidMessage_other": "«{{name}}»: {{count}} pagos registrados.",
+    "groupPayAll": "Marcar todo como pagado",
+    "groupPayRest": "Marcar el restante como pagado",
+    "groupPayN": "Marcar los {{count}} restantes"
   },
   "recurringGroups": {
     "fieldLabel": "Grupo",

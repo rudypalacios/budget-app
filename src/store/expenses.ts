@@ -8,6 +8,7 @@ import {
 } from '@/lib/lifecycle-transitions';
 import { instancePatchFor, type InstanceChange } from '@/lib/expense-instances';
 import { roundMoney } from '@/lib/money';
+import type { Settlement } from '@/lib/payment-confirmation';
 import { findGroupRemainder } from '@/lib/statement-remainder';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
@@ -151,27 +152,27 @@ export async function updateExpense(id: string, patch: Partial<EditableExpenseFi
   }
 }
 
-// `amount` is only meaningful when marking paid (the Dashboard's
-// confirm-amount modal, recurring instances only — see
-// confirm-amount-modal.tsx) — it corrects the instance's amount in the same
-// write, rather than needing a separate updateExpense call.
-export async function setExpensePaid(id: string, paid: boolean, amount?: number) {
-  if (paid && amount !== undefined) {
-    const expense = store.useStore.getState().items.find((item) => item.id === id);
-    const exchangeRateToDefault = expense?.exchangeRateToDefault ?? 1;
-    const roundedAmount = roundMoney(amount, expense?.currency);
-    await store.update(id, {
-      paid,
-      paidDate: toTimestamp(new Date()),
-      amount: roundedAmount,
-      amountInDefaultCurrency: roundMoney(
-        roundedAmount * exchangeRateToDefault,
-        getDefaultCurrency(),
-      ),
-    });
-  } else {
-    await store.update(id, { paid, paidDate: paid ? toTimestamp(new Date()) : null });
-  }
+export async function setExpensePaid(id: string, paid: boolean) {
+  await store.update(id, { paid, paidDate: paid ? toTimestamp(new Date()) : null });
+  await recomputeIfRecurringInstance(id);
+}
+
+// Marks an expense paid with what was really charged (Panel redesign, fase 3):
+// the amount, its currency and the rate derived from the charge are stored
+// together, so they describe the same payment. `currency` and
+// `exchangeRateToDefault` are only writable while the record is unpaid
+// (firestore.rules, rateIsOpenOrUnchanged) — this is the one place that sets
+// them. The settlement comes from buildSettlement, already rounded.
+export async function settleExpense(id: string, settlement: Settlement) {
+  await store.update(id, {
+    paid: true,
+    paidDate: toTimestamp(new Date()),
+    amount: settlement.amount,
+    currency: settlement.currency,
+    exchangeRateToDefault: settlement.exchangeRateToDefault,
+    amountInDefaultCurrency: settlement.amountInDefaultCurrency,
+    rateSource: 'manual',
+  });
   await recomputeIfRecurringInstance(id);
 }
 

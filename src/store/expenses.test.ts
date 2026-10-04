@@ -42,6 +42,7 @@ import {
   restoreExpense,
   setExpenseGroupId,
   setExpensePaid,
+  settleExpense,
   subscribeExpenses,
   trashExpense,
   updateExpense,
@@ -201,17 +202,31 @@ describe('money rounding on save', () => {
       expect.objectContaining({ amount: 7.23, amountInDefaultCurrency: 56.19 }),
     );
   });
+});
 
-  it('rounds the amount confirmed when marking an instance paid', async () => {
+describe('settleExpense', () => {
+  it('writes the amount, currency, derived rate and equivalent together, and marks it paid', async () => {
     useExpensesStore.setState({
-      items: [{ id: 'e1', currency: 'GTQ', exchangeRateToDefault: 1 } as never],
+      items: [{ id: 'e1', currency: 'USD', exchangeRateToDefault: 7.77 } as never],
     });
 
-    await setExpensePaid('e1', true, 295.005);
+    await settleExpense('e1', {
+      amount: 13.88,
+      currency: 'USD',
+      exchangeRateToDefault: 108.5 / 13.88,
+      amountInDefaultCurrency: 108.5,
+    });
 
     expect(mockUpdateDoc).toHaveBeenCalledWith(
       'users/test-uid/expenses/e1',
-      expect.objectContaining({ amount: 295.01, amountInDefaultCurrency: 295.01 }),
+      expect.objectContaining({
+        paid: true,
+        amount: 13.88,
+        currency: 'USD',
+        exchangeRateToDefault: 108.5 / 13.88,
+        amountInDefaultCurrency: 108.5,
+        rateSource: 'manual',
+      }),
     );
   });
 });

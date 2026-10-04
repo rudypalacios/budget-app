@@ -439,22 +439,25 @@ actually resolved.)_
   due *this month* (it answers "am I within this month's budget"), while the
   Dashboard counts everything unpaid, including overdue bills from earlier
   months. The Budget tab's ⓘ sheet explains it. Don't unify them.
-- **Statement remainder: paying a group is still missing** (Gastos redesign) —
-  the remainder's amount is derived from its group's other members, shown on
-  the Expenses tab (`≈`, group total marked as an estimate) and written to
-  each month's instance. Still open: (a) **paying a group** (statement total
-  entered, remainder = total − the others, blocked when the total is below
-  the others) belongs to the Panel and doesn't exist yet; (b) the Panel doesn't
-  read `fixedAmount` for expenses yet; (c) `syncOpenRemainderInstances` works
+- **Statement remainder — open follow-ups** (Gastos redesign; paying a group
+  and reading `fixedAmount` landed with the Panel's fase 3a, its budget
+  recommendation with `feat/remainder-recommendation`) — the remainder's
+  amount is derived from its group's other members, shown on the Expenses tab
+  (`≈`, group total marked as an estimate) and written to each month's
+  instance. Still open: (a) `syncOpenRemainderInstances` works
   from the members' *templates*, not from this month's instances, so a member
   edited without "also apply to this month" can leave the remainder's
-  instance computed against its new template amount; (d) moving a Panel row
+  instance computed against its new template amount; (b) moving a Panel row
   into a group that has a remainder (the "Grupo…" picker) doesn't recompute
   that remainder's amount for this month.
-- **Dashboard only partly aligned with the Panel redesign** — fases 1-2 gave
-  the loose rows, the summary strip, the section headers, the ⋮ menus and the
-  group cards the new look. Still on the old look until the later phases: the
-  payment confirmation modal (fase 3) and the "Agrupar" mode (fase 4).
+- **Dashboard only partly aligned with the Panel redesign** — fases 1-3a gave
+  the rows, strip, section headers, ⋮ menus, group cards and the payment
+  sheet the new look. Still missing: the "Agrupar" mode (fase 4) and the edit
+  sheet (fase 3b).
+- **Paying a foreign-currency one-time expense from the Expenses tab keeps the
+  rate it was entered with** — only the Panel asks what was really charged
+  (Panel fase 3a); the "Una vez" rows on the Expenses tab still pay with a
+  single tap. Aligning them would mean the same sheet there.
 - **`ActionSheet` (`src/components/ui/action-sheet.tsx`, Presupuesto redesign
   fase 2) verified on web only** — the user currently only has web access
   (Vercel preview). Unverified on iOS/Android: the `KeyboardAvoidingView`
@@ -587,8 +590,27 @@ writes `statementTotal` (never `amount`), Undo restores it
 the badge reads "group 6-month avg vs statement total". Recomputed when any
 payment in the group changes (`recomputeIfRecurringInstance`) and when its
 statement total is edited. Making an expense a remainder clears its old
-suggestion. After the Panel's fase 3a (#60) merges, drop item (a) from the
-"Statement remainder" Known Issue. Not exercised against the live project.
+suggestion. Not exercised against the live project.
+
+**Panel (Dashboard) redesign, fase 3a — paying (2026-10-04)** on branch
+`feat/panel-fase-3a-pago` (fases 1, 2 and the rules are in `develop`). `ConfirmPaymentSheet`
+(`src/features/payments/`) replaces `ConfirmAmountModal`: it confirms a
+payment when the row is a foreign currency, a variable recurring or the
+statement remainder (`needsConfirmation`), derives the payment's own exchange
+rate from what was charged, warns when it is >15 % off the configured one, and
+in group mode works the remainder out from the typed statement total. All the
+arithmetic is in `src/lib/payment-confirmation.ts` (unit tested);
+`usePaymentFlow` decides direct-vs-sheet and does the writes (`settleExpense`/
+`settleIncome` store amount, currency, derived rate and `rateSource:
+'manual'` in one write — the amount parameter of `setExpensePaid`/
+`setIncomeReceived` is gone). The Panel now reads `fixedAmount` (`≈` on
+variable amounts), has "Pagar otro monto…", the group's "mark all/remaining"
+button, and "It's fixed, don't ask again" after 3 payments at exactly the
+budget (writes the definition). The statement total typed when paying the
+remainder is **not** saved on the definition: the real history lives in the
+paid instances. Checked on the web build with sample data and Firebase
+blocked; not with real data, nor on iOS/Android. Still to do: the edit sheet
+(3b) and "Agrupar" (fase 4).
 
 **Panel (Dashboard) redesign, fase 3 — rules first (2026-10-04)** on branch
 `feat/panel-fase-3-rules`: `firestore.rules` now lets `currency` and
@@ -600,7 +622,7 @@ is unpaid** (`rateIsOpenOrUnchanged`) — the Panel will derive the real rate
 emulator tests (`npm run test:rules`, 41/41) and documented in
 `docs/data-model.md` §6/§8 (v1.11). Merging to `develop` deploys the rules with
 `.github/workflows/deploy-firestore.yml`; the app code that depends on them
-(`ConfirmPaymentSheet`, branch `feat/panel-fase-3-pago`) must only be released
+(`ConfirmPaymentSheet`, branch `feat/panel-fase-3a-pago`) must only be released
 after that deploy finishes.
 
 **Panel (Dashboard) redesign, fase 2 built (2026-10-04)** on branch

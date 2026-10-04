@@ -1,4 +1,10 @@
-import { dueStatus, entryTransition, summarizeDashboard, summarizeGroup } from './payment-summary';
+import {
+  completesEntry,
+  dueStatus,
+  entryTransition,
+  summarizeDashboard,
+  summarizeGroup,
+} from './payment-summary';
 import type { PaymentRow } from './payments-dashboard';
 import type { DashboardBucket, DashboardSections, GroupSection } from './recurring-groups';
 
@@ -251,6 +257,7 @@ describe('summarizeGroup', () => {
     expect(summary.paidCount).toBe(1);
     expect(summary.countedMembers).toBe(2);
     expect(summary.skippedCount).toBe(1);
+    expect(summary.openCount).toBe(1);
   });
 
   it('shows progress only while some members are paid and others still open', () => {
@@ -314,5 +321,24 @@ describe('summarizeGroup', () => {
     const paidLate = row({ id: 'pl', paid: true, date: new Date(2026, 8, 1) });
 
     expect(summarizeGroup([paidLate, soon], TODAY).isOverdue).toBe(false);
+  });
+});
+
+describe('completesEntry', () => {
+  const open = row({ id: 'open' });
+  const open2 = row({ id: 'open2' });
+  const paid = row({ id: 'paid', paid: true });
+  const skipped = row({ id: 'skipped', skipped: true });
+
+  it('is true when every pending member is among the ones paid', () => {
+    expect(completesEntry([open, open2, paid, skipped], new Set(['open', 'open2']))).toBe(true);
+  });
+
+  it('is false while some pending member stays pending', () => {
+    expect(completesEntry([open, open2], new Set(['open']))).toBe(false);
+  });
+
+  it('is false for an entry that had nothing pending to begin with', () => {
+    expect(completesEntry([paid, skipped], new Set())).toBe(false);
   });
 });
