@@ -917,6 +917,21 @@
       "paidNote": "Pagado: solo se puede cambiar la fecha. Para corregir el monto, deshaz el pago primero.",
       "invalid": "Revisa los campos: los montos deben ser mayores que 0 y la fecha válida.",
       "saved": "«{{name}}» actualizado."
+    },
+    "groupMode": {
+      "toggle": "Agrupar",
+      "cancel": "Cancelar",
+      "nameLabel": "Nombre del grupo",
+      "namePlaceholder": "ej. Tarjeta de crédito",
+      "selected_one": "{{count}} seleccionada",
+      "selected_other": "{{count}} seleccionadas",
+      "create": "Crear grupo",
+      "tooFew": "Selecciona al menos 2 filas para agrupar.",
+      "noName": "Escribe un nombre para el grupo.",
+      "select": "Seleccionar {{name}}",
+      "created_one": "Grupo «{{name}}» creado con {{count}} fila este mes.",
+      "created_other": "Grupo «{{name}}» creado con {{count}} filas este mes.",
+      "kept": "Las filas recurrentes seguirán en «{{name}}» los próximos meses."
     }
   },
   "recurringGroups": {

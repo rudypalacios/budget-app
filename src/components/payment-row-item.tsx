@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryIconCircle } from '@/components/category-icon';
 import { PaymentRowMenu, type PaymentRowMenuItem } from '@/components/payment-row-menu';
 import { ThemedText } from '@/components/themed-text';
+import { Checkbox } from '@/components/ui/checkbox';
 import { MinTouchTarget, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { categoryDisplayName } from '@/lib/category-display';
@@ -35,6 +36,9 @@ type PaymentRowItemProps = {
   // The amount is still only an estimate (a variable recurring, or the
   // statement remainder): shown with a leading "≈" (RN-PAN-F2).
   isEstimate?: boolean;
+  // "Agrupar" mode (fase 4): a checkbox before the row to pick it for the new
+  // group. Only passed for the rows that can be grouped.
+  selection?: { checked: boolean; onChange: (checked: boolean) => void };
 };
 
 // Panel redesign (fase 1, panel-v4 prototype §9): one row anatomy for a
@@ -53,6 +57,7 @@ export function PaymentRowItem({
   onMenuOpen,
   variant = 'card',
   isEstimate = false,
+  selection,
 }: PaymentRowItemProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -137,6 +142,13 @@ export function PaymentRowItem({
   return (
     <View>
       <View style={styles.top}>
+        {selection && (
+          <Checkbox
+            checked={selection.checked}
+            onValueChange={selection.onChange}
+            accessibilityLabel={t('payments.groupMode.select', { name: row.name })}
+          />
+        )}
         {leading}
 
         <View style={styles.name}>
