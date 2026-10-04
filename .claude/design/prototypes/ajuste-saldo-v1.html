@@ -76,13 +76,14 @@ padding:11px 14px;border-radius:10px;display:flex;justify-content:space-between;
 .grid small{display:block;color:var(--text-muted);font-size:12px;min-height:32px}
 .grid b{font-weight:500;font-size:15px;white-space:nowrap}
 .neg{color:var(--text-danger)}
+.tlink{background:none;border:0;padding:0;margin-top:8px;font:inherit;font-size:12px;color:var(--text-accent);text-decoration:underline;cursor:pointer}
 .hint{font-size:12px;color:var(--text-muted);margin-top:8px}
 </style>
 </head>
 <body>
 <div class="intro">
 <h1>Ajuste de saldo — maqueta</h1>
-Tres pasos en la pestaña <b>Presupuesto</b>, sobre la tarjeta real de hoy. El paso 2 es interactivo: escribe tu saldo real y mira cómo cambia la diferencia.
+Cuatro pasos en la pestaña <b>Presupuesto</b>, sobre la tarjeta real de hoy. El paso 2 es interactivo: escribe tu saldo real y mira cómo cambia la diferencia.
 </div>
 
 <div class="stage">
@@ -171,7 +172,7 @@ Tres pasos en la pestaña <b>Presupuesto</b>, sobre la tarjeta real de hoy. El p
 </div>
 <hr>
 <div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,150.00</span></div>
-<div class="hint">Último ajuste: hoy, − Q 250.00</div>
+<button class="tlink" type="button">Último ajuste: hoy, − Q 250.00 · Editar</button>
 </div>
 <div class="card">
 <b>Movimientos de este mes</b>
@@ -181,7 +182,34 @@ Tres pasos en la pestaña <b>Presupuesto</b>, sobre la tarjeta real de hoy. El p
 </div>
 <div class="toast"><span>Balance ajustado: − Q 250.00</span><u>Deshacer</u></div>
 </div>
-<p class="caption">Queda visible y reversible. Los ajustes no entran en sugerencias de presupuesto ni en el promedio de 6 meses.</p>
+<p class="caption">El texto del último ajuste es un enlace que abre la edición (también se puede tocar la fila en Movimientos). Queda visible y reversible. Los ajustes no entran en sugerencias de presupuesto ni en el promedio de 6 meses.</p>
+</div>
+
+<!-- 4 -->
+<div class="col">
+<p class="step">4 · Editar un ajuste</p>
+<div class="phone">
+<div class="dim">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card"><div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,150.00</span></div></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet">
+<div class="grab"></div>
+<h2>Editar ajuste</h2>
+<div class="muted">Registrado hoy · “Sin registrar”</div>
+<label for="adj">Monto del ajuste</label>
+<input id="adj" class="input" inputmode="decimal" value="-250">
+<div id="adjDiff" class="diff zero"></div>
+<div class="hint">Negativo = gastos que no registraste. Positivo = ingreso no registrado.</div>
+<div class="btns">
+<button class="btn" type="button" style="color:var(--text-danger)">Eliminar ajuste</button>
+<button class="btn primary" type="button">Guardar</button>
+</div>
+</div>
+</div>
+<p class="caption">Editas el monto del ajuste (no “lo que hay en la cuenta”), así sigue siendo correcto aunque hayas registrado otros movimientos después. Eliminar lo deshace por completo.</p>
 </div>
 
 </div>
@@ -200,6 +228,14 @@ function update(){
   else { diff.className='diff pos'; diff.innerHTML='Diferencia: + '+fmt(d)+'<small>Se registra como ingreso de ajuste</small>'; }
 }
 input.addEventListener('input', update); update();
+const adj=document.getElementById('adj'), adjDiff=document.getElementById('adjDiff');
+function updateAdj(){
+  const v=parseFloat(String(adj.value).replace(',', '.'));
+  if(Number.isNaN(v)){adjDiff.textContent='Escribe un monto';return;}
+  const overall=2400+v;
+  adjDiff.innerHTML='Balance general quedaría en <b>'+fmt(overall)+'</b>';
+}
+adj.addEventListener('input',updateAdj);updateAdj();
 </script>
 </body>
 </html>
