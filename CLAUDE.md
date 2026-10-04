@@ -448,13 +448,13 @@ actually resolved.)_
   read `fixedAmount` for expenses yet; (c) `syncOpenRemainderInstances` works
   from the members' *templates*, not from this month's instances, so a member
   edited without "also apply to this month" can leave the remainder's
-  instance computed against its new template amount.
-- **Dashboard only partly aligned with the Panel redesign** — fase 1 gave the
-  loose rows, the summary strip, the section headers and the ⋮ menu the new
-  look (↻ icon, full-width "mark as paid" button, relative dates). Still on
-  the old look until the later phases: group headers and their members' list
-  (fase 2), the payment confirmation modal (fase 3) and the "Agrupar" mode
-  (fase 4).
+  instance computed against its new template amount; (d) moving a Panel row
+  into a group that has a remainder (the "Grupo…" picker) doesn't recompute
+  that remainder's amount for this month.
+- **Dashboard only partly aligned with the Panel redesign** — fases 1-2 gave
+  the loose rows, the summary strip, the section headers, the ⋮ menus and the
+  group cards the new look. Still on the old look until the later phases: the
+  payment confirmation modal (fase 3) and the "Agrupar" mode (fase 4).
 - **`ActionSheet` (`src/components/ui/action-sheet.tsx`, Presupuesto redesign
   fase 2) verified on web only** — the user currently only has web access
   (Vercel preview). Unverified on iOS/Android: the `KeyboardAvoidingView`
@@ -586,6 +586,23 @@ emulator tests (`npm run test:rules`, 41/41) and documented in
 `.github/workflows/deploy-firestore.yml`; the app code that depends on them
 (`ConfirmPaymentSheet`, branch `feat/panel-fase-3-pago`) must only be released
 after that deploy finishes.
+
+**Panel (Dashboard) redesign, fase 2 built (2026-10-04)** on branch
+`claude/lucid-euler-77vwgi` (fase 1 is merged), pending merge — groups on the
+Dashboard, per `.claude/design/pages/05-panel.md` (§17 lists the adjustments
+to the phases). New: `summarizeGroup` (`src/lib/payment-summary.ts`: total
+without skipped members, "N of M paid · K skipped", progress, state summary),
+`PaymentGroupCard` + `PaymentGroupMenu` (`src/features/payments/`),
+`PaymentRowItem variant="member"` (round pay/undo/reactivate control), and
+`PaymentRow.definitionId`. `computeGroupSubtotal` now leaves skipped members
+out (also on the Expenses tab, where nothing is ever skipped). Group ⋮ menu:
+rename (reuses `GroupManagementSheets`) and "dissolve this month"; member
+menu: "remove from group" (this month only; disabled for a statement
+remainder) and "Edit recurring…"; moving a row into a group offers "keep in
+future months" (writes the definition) and Undo. Moved to fase 3: the group's
+"mark all/remaining paid" button and the edit sheet (both need the payment
+sheet and the rules change). Verified on the web build with sample groups
+and Firebase blocked; not with real data, nor on iOS/Android.
 
 **Panel (Dashboard) redesign, fase 1 built (2026-10-03)** on branch
 `claude/lucid-euler-77vwgi` (PR #56, which also carries the Firestore deploy

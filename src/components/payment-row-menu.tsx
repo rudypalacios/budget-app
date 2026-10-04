@@ -6,11 +6,15 @@ import { ActionSheetItem } from '@/components/ui/action-sheet-item';
 import { Divider } from '@/components/ui/divider';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 
-export type PaymentRowMenuAction = 'edit' | 'skip' | 'unskip' | 'group' | 'archive' | 'delete';
+export type PaymentRowMenuAction =
+  'edit' | 'skip' | 'unskip' | 'group' | 'ungroup' | 'editRecurring' | 'archive' | 'delete';
 
 export type PaymentRowMenuItem = {
   action: PaymentRowMenuAction;
   onPress: () => void;
+  // Keeps the action visible but unavailable, saying why in its description
+  // (e.g. the statement remainder can't leave its group from the Panel).
+  disabledReason?: string;
 };
 
 export type PaymentRowMenuProps = {
@@ -30,14 +34,16 @@ const ICONS: Record<PaymentRowMenuAction, SymbolViewProps['name']> = {
   skip: { ios: 'forward.end', android: 'skip_next', web: 'skip_next' },
   unskip: { ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' },
   group: { ios: 'folder.badge.plus', android: 'create_new_folder', web: 'create_new_folder' },
+  ungroup: { ios: 'folder.badge.minus', android: 'folder_off', web: 'folder_off' },
+  editRecurring: { ios: 'repeat', android: 'repeat', web: 'repeat' },
   archive: { ios: 'archivebox', android: 'archive', web: 'archive' },
   delete: { ios: 'trash', android: 'delete', web: 'delete' },
 };
 
 // Everyday actions first, then — after a separator — the ones that take the
 // row out of the list.
-const ACTION_ORDER: PaymentRowMenuAction[] = ['edit', 'skip', 'unskip', 'group'];
-const REMOVAL_ORDER: PaymentRowMenuAction[] = ['archive', 'delete'];
+const ACTION_ORDER: PaymentRowMenuAction[] = ['edit', 'skip', 'unskip', 'group', 'ungroup'];
+const REMOVAL_ORDER: PaymentRowMenuAction[] = ['editRecurring', 'archive', 'delete'];
 
 export function PaymentRowMenu({ row, items, isOpen, onClose }: PaymentRowMenuProps) {
   const { t } = useTranslation();
@@ -47,6 +53,18 @@ export function PaymentRowMenu({ row, items, isOpen, onClose }: PaymentRowMenuPr
     skip: { label: t('payments.menu.skip'), description: t('payments.menu.skipDescription') },
     unskip: { label: t('payments.menu.unskip'), description: t('payments.menu.unskipDescription') },
     group: { label: t('recurringGroups.rowAction') },
+    ungroup: {
+      label: t('payments.menu.ungroup'),
+      description: t('payments.menu.ungroupDescription'),
+    },
+    editRecurring: {
+      label: t('payments.menu.editRecurring'),
+      description: t(
+        row.direction === 'income'
+          ? 'payments.menu.editRecurringIncome'
+          : 'payments.menu.editRecurringExpense',
+      ),
+    },
     archive: { label: t('common.archive'), description: t('payments.menu.archiveDescription') },
     delete: { label: t('common.delete'), description: t('payments.menu.deleteDescription') },
   };
@@ -60,7 +78,8 @@ export function PaymentRowMenu({ row, items, isOpen, onClose }: PaymentRowMenuPr
           key={action}
           icon={ICONS[action]}
           label={labels[action].label}
-          description={labels[action].description}
+          description={item.disabledReason ?? labels[action].description}
+          disabled={item.disabledReason !== undefined}
           tone={action === 'delete' ? 'danger' : 'default'}
           onPress={() => {
             // Close first: the action may navigate away or open another

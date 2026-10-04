@@ -35,6 +35,10 @@ export type PaymentRow = {
   // Stage 18 redo (FR-21, data-model.md §11) — recurringGroups/{id}
   // membership. Expenses only; always null on an income row.
   recurringGroupId: string | null;
+  // The recurring definition this row is an instance of; null for a one-time
+  // record. Lets the Panel reach "the recurring itself" (edit it, make a
+  // group its default) from one month's instance.
+  definitionId: string | null;
 };
 
 // Factored out of buildPaymentRows so the Expenses tab's "Una vez" section
@@ -59,6 +63,7 @@ export function expenseToPaymentRow(expense: WithId<ExpenseRecord>): PaymentRow 
     skippedAt:
       expense.kind === 'recurringInstance' && expense.skippedAt ? expense.skippedAt.toDate() : null,
     recurringGroupId: expense.recurringGroupId,
+    definitionId: expense.kind === 'recurringInstance' ? expense.recurringExpenseId : null,
   };
 }
 
@@ -91,6 +96,7 @@ export function buildPaymentRows(
     skippedAt:
       income.kind === 'recurringInstance' && income.skippedAt ? income.skippedAt.toDate() : null,
     recurringGroupId: null,
+    definitionId: income.kind === 'recurringInstance' ? income.recurringIncomeId : null,
   }));
 
   return [...expenseRows, ...incomeRows];

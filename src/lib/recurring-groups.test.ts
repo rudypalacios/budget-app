@@ -42,6 +42,7 @@ function paymentRow(overrides: Partial<PaymentRow> = {}): PaymentRow {
     skipped: false,
     skippedAt: null,
     recurringGroupId: 'g1',
+    definitionId: null,
     ...overrides,
   };
 }
@@ -73,6 +74,15 @@ describe('computeGroupSubtotal', () => {
 
   it('returns 0 for no members', () => {
     expect(computeGroupSubtotal([])).toBe(0);
+  });
+
+  it('leaves skipped members out', () => {
+    const members = [
+      paymentRow({ id: 'a', amountInDefaultCurrency: 50 }),
+      paymentRow({ id: 'b', amountInDefaultCurrency: 120, skipped: true }),
+    ];
+
+    expect(computeGroupSubtotal(members)).toBe(50);
   });
 });
 

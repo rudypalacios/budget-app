@@ -122,3 +122,73 @@ export function entryTransition(
   if (resolvedBefore && !resolvedAfter) return 'reopened';
   return null;
 }
+
+// What the Panel's group header shows, all worked out from the group's
+// members for the current month (RN-PAN-D1/D3/F5): a group has no state of
+// its own.
+export type GroupStatusSummary =
+  // One due date among the open members (or none overdue/due today): just
+  // the nearest one, worded like a loose row.
+  | { kind: 'nearest'; status: DueStatus; date: Date }
+  // Several dates with something overdue or due today: a count per state.
+  | { kind: 'mixed'; overdue: number; today: number; upcoming: number };
+
+export type GroupSummary = {
+  // Skipped members left out (RN-PAN-C2).
+  total: number;
+  pending: number;
+  paidCount: number;
+  skippedCount: number;
+  // The "M" of "N of M paid": members that are not skipped.
+  countedMembers: number;
+  // Only while some members are paid and others still open.
+  progressPercent: number | null;
+  isCompleted: boolean;
+  isOverdue: boolean;
+  // Null when nothing is open.
+  status: GroupStatusSummary | null;
+};
+
+export function summarizeGroup(members: PaymentRow[], today: Date): GroupSummary {
+  const counted = members.filter((member) => !member.skipped);
+  const open = members.filter(isPending);
+  const paidCount = counted.filter((member) => member.paid).length;
+  const total = sumDefaultCurrency(counted);
+  const pending = sumDefaultCurrency(open);
+
+  const statuses = open.map((member) => dueStatus(member.date, today));
+  const overdue = statuses.filter((status) => status.kind === 'overdue').length;
+  const dueToday = statuses.filter((status) => status.kind === 'today').length;
+  const upcoming = statuses.length - overdue - dueToday;
+  const distinctDates = new Set(statuses.map((status) => `${status.kind}:${status.days}`)).size;
+
+  let status: GroupStatusSummary | null = null;
+  if (statuses.length > 0) {
+    // RN-PAN-F5: a single date, or nothing overdue/due today, reads as the
+    // nearest one; otherwise a count per state.
+    status =
+      distinctDates <= 1 || (overdue === 0 && dueToday === 0)
+        ? nearestStatus(open, today)
+        : { kind: 'mixed', overdue, today: dueToday, upcoming };
+  }
+
+  return {
+    total,
+    pending,
+    paidCount,
+    skippedCount: members.length - counted.length,
+    countedMembers: counted.length,
+    progressPercent:
+      paidCount > 0 && open.length > 0 && total > 0
+        ? Math.round(((total - pending) / total) * 100)
+        : null,
+    isCompleted: open.length === 0,
+    isOverdue: overdue > 0,
+    status,
+  };
+}
+
+function nearestStatus(open: PaymentRow[], today: Date): GroupStatusSummary {
+  const nearest = open.reduce((best, member) => (member.date < best.date ? member : best));
+  return { kind: 'nearest', status: dueStatus(nearest.date, today), date: nearest.date };
+}
