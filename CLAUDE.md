@@ -601,6 +601,19 @@ paid instances. Checked on the web build with sample data and Firebase
 blocked; not with real data, nor on iOS/Android. Still to do: the edit sheet
 (3b), "Agrupar" (fase 4) and the remainder's budget recommendation.
 
+**Panel (Dashboard) redesign, fase 3 — rules first (2026-10-04)** on branch
+`feat/panel-fase-3-rules`: `firestore.rules` now lets `currency` and
+`exchangeRateToDefault` on `expenses`/`incomes` change **only while the record
+is unpaid** (`rateIsOpenOrUnchanged`) — the Panel will derive the real rate
+(charged / native amount) when a payment is confirmed (decision #1 in
+`.claude/design/pages/05-panel.md` §17). Once paid they are locked as before
+(FR-16), and an undo can't change them in the same write. Covered by new
+emulator tests (`npm run test:rules`, 41/41) and documented in
+`docs/data-model.md` §6/§8 (v1.11). Merging to `develop` deploys the rules with
+`.github/workflows/deploy-firestore.yml`; the app code that depends on them
+(`ConfirmPaymentSheet`, branch `feat/panel-fase-3-pago`) must only be released
+after that deploy finishes.
+
 **Panel (Dashboard) redesign, fase 2 built (2026-10-04)** on branch
 `claude/lucid-euler-77vwgi` (fase 1 is merged), pending merge — groups on the
 Dashboard, per `.claude/design/pages/05-panel.md` (§17 lists the adjustments

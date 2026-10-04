@@ -202,14 +202,55 @@ describe('expenses: field immutability (FR-16, data-model.md §8)', () => {
     await assertSucceeds(setDoc(doc(ownerDb(), path), baseDoc));
   });
 
-  test('changing exchangeRateToDefault on update is rejected', async () => {
-    await seed(path, baseDoc);
+  // Once paid, an expense's rate and currency are final (FR-16); while it is
+  // unpaid they can still be set — that is how the Panel records the real rate
+  // when a payment is confirmed.
+  const paidDoc = { ...baseDoc, paid: true, paidDate: new Date(), amount: 200 };
+
+  test('changing exchangeRateToDefault on a paid expense is rejected', async () => {
+    await seed(path, paidDoc);
     await assertFails(updateDoc(doc(ownerDb(), path), { exchangeRateToDefault: 2 }));
   });
 
-  test('changing currency on update is rejected (Stage 11 — locked alongside exchangeRateToDefault)', async () => {
-    await seed(path, baseDoc);
+  test('changing currency on a paid expense is rejected (locked alongside exchangeRateToDefault)', async () => {
+    await seed(path, paidDoc);
     await assertFails(updateDoc(doc(ownerDb(), path), { currency: 'USD' }));
+  });
+
+  test('changing the rate while unpaid succeeds', async () => {
+    await seed(path, baseDoc);
+    await assertSucceeds(updateDoc(doc(ownerDb(), path), { exchangeRateToDefault: 7.817 }));
+  });
+
+  test('changing the currency while unpaid succeeds', async () => {
+    await seed(path, baseDoc);
+    await assertSucceeds(updateDoc(doc(ownerDb(), path), { currency: 'USD' }));
+  });
+
+  test('paying and fixing the real rate in the same write succeeds', async () => {
+    await seed(path, baseDoc);
+    await assertSucceeds(
+      updateDoc(doc(ownerDb(), path), {
+        paid: true,
+        paidDate: new Date(),
+        amount: 13.88,
+        exchangeRateToDefault: 7.817,
+        amountInDefaultCurrency: 108.5,
+        rateSource: 'manual',
+      }),
+    );
+  });
+
+  test('undoing a payment cannot change the rate in the same write', async () => {
+    await seed(path, paidDoc);
+    await assertFails(
+      updateDoc(doc(ownerDb(), path), { paid: false, paidDate: null, exchangeRateToDefault: 2 }),
+    );
+  });
+
+  test('undoing a payment alone succeeds and keeps the rate', async () => {
+    await seed(path, paidDoc);
+    await assertSucceeds(updateDoc(doc(ownerDb(), path), { paid: false, paidDate: null }));
   });
 
   test('changing budgetedAmount on update is rejected', async () => {
@@ -267,14 +308,36 @@ describe('incomes: field immutability (FR-16) and paid/unpaid parity (FR-5c)', (
     purgeAt: null,
   };
 
-  test('changing exchangeRateToDefault on update is rejected', async () => {
-    await seed(path, baseDoc);
+  // Same rule as expenses: final once received, open while still expected.
+  const receivedDoc = { ...baseDoc, paid: true, paidDate: new Date() };
+
+  test('changing exchangeRateToDefault on a received income is rejected', async () => {
+    await seed(path, receivedDoc);
     await assertFails(updateDoc(doc(ownerDb(), path), { exchangeRateToDefault: 2 }));
   });
 
-  test('changing currency on update is rejected (Stage 11 — locked alongside exchangeRateToDefault)', async () => {
-    await seed(path, baseDoc);
+  test('changing currency on a received income is rejected (locked alongside exchangeRateToDefault)', async () => {
+    await seed(path, receivedDoc);
     await assertFails(updateDoc(doc(ownerDb(), path), { currency: 'USD' }));
+  });
+
+  test('changing the rate while still expected succeeds', async () => {
+    await seed(path, baseDoc);
+    await assertSucceeds(updateDoc(doc(ownerDb(), path), { exchangeRateToDefault: 7.817 }));
+  });
+
+  test('receiving and fixing the real rate in the same write succeeds', async () => {
+    await seed(path, baseDoc);
+    await assertSucceeds(
+      updateDoc(doc(ownerDb(), path), {
+        paid: true,
+        paidDate: new Date(),
+        amount: 650,
+        exchangeRateToDefault: 7.7,
+        amountInDefaultCurrency: 5005,
+        rateSource: 'manual',
+      }),
+    );
   });
 
   test('changing recurringIncomeId on update is rejected', async () => {

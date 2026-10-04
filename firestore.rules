@@ -17,6 +17,18 @@ service cloud.firestore {
       return !(field in request.resource.data.diff(resource.data).affectedKeys());
     }
 
+    // currency + exchangeRateToDefault describe one fact: what a unit of the
+    // record's currency was worth in the default currency. They are only
+    // final once the record is settled — the Panel derives the real rate
+    // when a payment is confirmed (charged amount / native amount), and an
+    // unpaid foreign estimate can be corrected before that. Judged on the
+    // stored document, so a paid record stays locked (FR-16), and so does an
+    // undo: un-paying must not change them in the same write.
+    function rateIsOpenOrUnchanged() {
+      return resource.data.paid == false
+        || (unchanged('currency') && unchanged('exchangeRateToDefault'));
+    }
+
     function isLifecycleEnum(state) {
       return state in ['active', 'archived', 'trashed'];
     }
@@ -115,6 +127,8 @@ service cloud.firestore {
       // alongside exchangeRateToDefault (Stage 11) since the two are only
       // meaningful together — changing one without the other would leave a
       // record's stored rate describing the wrong currency pair.
+      // Both stay editable while the record is unpaid (rateIsOpenOrUnchanged,
+      // Panel redesign fase 3) and lock for good once it is paid.
       // kind and recurringExpenseId are locked too: allowing either to
       // change post-creation would let an instance be silently reparented
       // to a different recurring definition, corrupting the rolling-average
@@ -124,8 +138,7 @@ service cloud.firestore {
         allow create: if isOwner(uid) && isValidNewLifecycle();
         allow update: if isOwner(uid)
           && isValidLifecycleTransition()
-          && unchanged('currency')
-          && unchanged('exchangeRateToDefault')
+          && rateIsOpenOrUnchanged()
           && unchanged('budgetedAmount')
           && unchanged('budgetedCurrency')
           && unchanged('kind')
@@ -142,8 +155,7 @@ service cloud.firestore {
         allow create: if isOwner(uid) && isValidNewLifecycle();
         allow update: if isOwner(uid)
           && isValidLifecycleTransition()
-          && unchanged('currency')
-          && unchanged('exchangeRateToDefault')
+          && rateIsOpenOrUnchanged()
           && unchanged('kind')
           && unchanged('recurringIncomeId');
         allow delete: if isOwner(uid) && resource.data.lifecycleState == 'trashed';
