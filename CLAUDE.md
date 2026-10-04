@@ -604,6 +604,15 @@ deleting the last one first; the edit sheet's notes sit flush with the field
 and closer together. Round 2: the blue box is collapsible — collapsed it shows
 only the question ("¿No coincide con tu cuenta?") with a chevron, and tapping
 it reveals the action line that opens the sheet; less space above it too.
+Round 3 (after merging PR #64): a +Q 19,816.50 adjustment, made to bring an
+Overall balance of −Q 7,853.26 up to the real Q 11,963.24, showed up as
+"received this month". Adjustments now move **only the Overall balance**:
+`computeBudgetSummary` leaves the adjustment category out of every monthly
+figure (received, paid, current balance, still to pay/receive, projected) and
+keeps it in `overall`; the sheet's explanation says so. This reverses the
+approved mockup's "Pagado/Saldo actual change too" for expense adjustments as
+well — one rule for both directions. Left as is: the projected balance still
+starts from the month's current balance, not from the Overall balance.
 
 **Panel (Dashboard) redesign, fase 4 — "Agrupar" mode (2026-10-04)** on branch
 `feat/panel-fase-4-agrupar` (fases 1–3b are in `develop`). The header's

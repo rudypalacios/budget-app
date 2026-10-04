@@ -144,8 +144,9 @@ the old numbering.)_
   account. From the summary card the user can state the real balance; the
   difference is saved as an already-paid expense (real below app) or income
   (real above app) in a hidden "Unrecorded" category, so the Overall balance
-  and this month's figures match, and it never counts against a category
-  budget or its suggestions.
+  matches. It corrects only that accumulated balance: it never counts in any
+  month's received/paid figures, nor against a category budget or its
+  suggestions.
 - FR-22a: The most recent adjustment can be edited (amount only) or deleted
   from the same card; deleting goes to the Trash and offers Undo.
 

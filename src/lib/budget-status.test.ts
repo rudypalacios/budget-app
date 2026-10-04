@@ -13,6 +13,7 @@ import {
   suggestCategoryBudget,
   type BudgetCategoryRow,
 } from './budget-status';
+import { ADJUSTMENT_CATEGORY_ID } from './balance-adjustment';
 import { getCurrentCycleRange } from './cycle';
 import type { WithId } from '@/lib/firebase/firestore.types';
 import type {
@@ -673,6 +674,50 @@ describe('computeBudgetSummary', () => {
     expect(summary.incomePending).toBeCloseTo(6755.48, 2);
     expect(summary.projected).toBeCloseTo(-2599.2, 2);
     expect(summary.overall).toBeCloseTo(-14500.89, 2);
+  });
+
+  describe('balance adjustments (FR-22)', () => {
+    const base = computeBudgetSummary({ expenses, incomes, cycleRange: CYCLE_RANGE });
+
+    it('an income adjustment moves only the overall balance', () => {
+      const adjustment = oneTimeIncome({
+        id: 'adj-income',
+        categoryId: ADJUSTMENT_CATEGORY_ID,
+        amountInDefaultCurrency: 19816.5,
+        paid: true,
+        paidDate: fakeTimestamp(IN_CYCLE_DATE),
+      });
+      const summary = computeBudgetSummary({
+        expenses,
+        incomes: [...incomes, adjustment],
+        cycleRange: CYCLE_RANGE,
+      });
+
+      expect(summary.received).toBe(base.received);
+      expect(summary.settled).toBe(base.settled);
+      expect(summary.projected).toBe(base.projected);
+      expect(summary.overall).toBeCloseTo(base.overall + 19816.5, 2);
+    });
+
+    it('an expense adjustment moves only the overall balance', () => {
+      const adjustment = oneTimeExpense({
+        id: 'adj-expense',
+        categoryId: ADJUSTMENT_CATEGORY_ID,
+        amountInDefaultCurrency: 250,
+        paid: true,
+        paidDate: fakeTimestamp(IN_CYCLE_DATE),
+      });
+      const summary = computeBudgetSummary({
+        expenses: [...expenses, adjustment],
+        incomes,
+        cycleRange: CYCLE_RANGE,
+      });
+
+      expect(summary.paid).toBe(base.paid);
+      expect(summary.settled).toBe(base.settled);
+      expect(summary.projected).toBe(base.projected);
+      expect(summary.overall).toBeCloseTo(base.overall - 250, 2);
+    });
   });
 
   it('stillToPay matches the pre-refactor stillToPayThisMonth filter exactly', () => {
