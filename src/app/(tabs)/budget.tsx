@@ -52,6 +52,7 @@ export default function BudgetScreen() {
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isNoBudgetOpen, setIsNoBudgetOpen] = useState(false);
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
+  const [isAdjustHintOpen, setIsAdjustHintOpen] = useState(false);
   const [isEditAdjustmentOpen, setIsEditAdjustmentOpen] = useState(false);
   const theme = useTheme();
 
@@ -240,18 +241,32 @@ export default function BudgetScreen() {
             once one exists, the "Last adjustment · Edit" link below takes its
             place, and deleting the adjustment brings this back. */}
         {!lastAdjustment && (
-          <Pressable
-            onPress={() => setIsAdjustOpen(true)}
-            accessibilityRole="button"
-            style={[styles.adjustLink, { backgroundColor: theme.tintSurface }]}
-          >
-            <ThemedText type="small" themeColor="tint">
-              {t('budget.adjustment.linkHint')}
-            </ThemedText>
-            <ThemedText type="smallBold" themeColor="tint">
-              {t('budget.adjustment.link')}
-            </ThemedText>
-          </Pressable>
+          <View style={[styles.adjustBox, { backgroundColor: theme.tintSurface }]}>
+            {/* Collapsed: only the question, to keep the card short. Tapping
+                it reveals the action line, which is what opens the sheet. */}
+            <Pressable
+              onPress={() => setIsAdjustHintOpen((value) => !value)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isAdjustHintOpen }}
+              style={styles.adjustHeader}
+            >
+              <ThemedText type="small" themeColor="tint">
+                {t('budget.adjustment.linkHint')}
+              </ThemedText>
+              <ExpandChevron expanded={isAdjustHintOpen} color={theme.tint} />
+            </Pressable>
+            {isAdjustHintOpen && (
+              <Pressable
+                onPress={() => setIsAdjustOpen(true)}
+                accessibilityRole="button"
+                style={styles.adjustAction}
+              >
+                <ThemedText type="smallBold" themeColor="tint">
+                  {t('budget.adjustment.link')}
+                </ThemedText>
+              </Pressable>
+            )}
+          </View>
         )}
 
         {lastAdjustment && (
@@ -484,12 +499,22 @@ const styles = StyleSheet.create({
   rowDivider: {
     marginVertical: Spacing.one,
   },
-  adjustLink: {
-    gap: Spacing.half,
-    marginTop: Spacing.three,
-    padding: Spacing.two,
+  adjustBox: {
+    marginTop: Spacing.two,
     borderRadius: 8,
+    overflow: 'hidden',
+  },
+  adjustHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.two,
     minHeight: MinTouchTarget,
+  },
+  adjustAction: {
+    paddingHorizontal: Spacing.two,
+    paddingBottom: Spacing.two,
+    minHeight: MinTouchTarget - Spacing.two,
     justifyContent: 'center',
   },
   lastAdjustment: {

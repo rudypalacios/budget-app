@@ -601,7 +601,9 @@ amount input strips "-"). Owner review, round 1: the blue "Ajustar balance"
 link hides while an adjustment exists (the "Último ajuste · Editar" link takes
 its place) and returns once it is deleted — so a second adjustment means
 deleting the last one first; the edit sheet's notes sit flush with the field
-and closer together.
+and closer together. Round 2: the blue box is collapsible — collapsed it shows
+only the question ("¿No coincide con tu cuenta?") with a chevron, and tapping
+it reveals the action line that opens the sheet; less space above it too.
 
 **Panel (Dashboard) redesign, fase 4 — "Agrupar" mode (2026-10-04)** on branch
 `feat/panel-fase-4-agrupar` (fases 1–3b are in `develop`). The header's
