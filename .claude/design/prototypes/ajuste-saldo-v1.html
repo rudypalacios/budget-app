@@ -70,13 +70,19 @@ background:transparent;color:var(--text-primary);cursor:pointer}
 .toast{position:absolute;left:14px;right:14px;bottom:18px;background:var(--text-primary);color:var(--surface-0);
 padding:11px 14px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
 .toast u{cursor:pointer;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}
+.grid>div{padding:0 8px;border-left:.5px solid var(--border)}
+.grid>div:first-child{padding-left:0;border-left:0}
+.grid small{display:block;color:var(--text-muted);font-size:12px;min-height:32px}
+.grid b{font-weight:500;font-size:15px;white-space:nowrap}
+.neg{color:var(--text-danger)}
 .hint{font-size:12px;color:var(--text-muted);margin-top:8px}
 </style>
 </head>
 <body>
 <div class="intro">
 <h1>Ajuste de saldo — maqueta</h1>
-Tres pasos en la pestaña <b>Presupuesto</b>. El paso 2 es interactivo: escribe tu saldo real y mira cómo cambia la diferencia.
+Tres pasos en la pestaña <b>Presupuesto</b>, sobre la tarjeta real de hoy. El paso 2 es interactivo: escribe tu saldo real y mira cómo cambia la diferencia.
 </div>
 
 <div class="stage">
@@ -89,12 +95,22 @@ Tres pasos en la pestaña <b>Presupuesto</b>. El paso 2 es interactivo: escribe 
 <div class="sub">octubre 2026</div>
 
 <div class="card">
-<div class="row"><span class="muted">Ingresos recibidos</span><span>Q 5,000.00</span></div>
-<div class="row"><span class="muted">Gastos pagados</span><span>− Q 3,800.00</span></div>
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Recibido</small><b class="ok">Q 5,000.00</b></div>
+<div><small>Pagado</small><b class="neg">Q 3,800.00</b></div>
+<div><small>Saldo actual</small><b class="ok">Q 1,200.00</b></div>
+</div>
 <hr>
-<div class="row"><span>Te queda para gastar</span><span class="big ok">Q 1,200.00</span></div>
+<div class="grid">
+<div><small>Falta pagar</small><b class="neg">−Q 900.00</b></div>
+<div><small>Falta recibir</small><b class="ok">+Q 500.00</b></div>
+<div><small>Saldo proyectado</small><b class="ok">Q 800.00</b></div>
+</div>
+<hr>
+<div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,400.00</span></div>
 <button class="link" type="button">
-<span>↻</span><span><b>¿No coincide con lo que tienes?</b><br>Ajustar saldo real</span>
+<span>↻</span><span><b>¿No coincide con tu cuenta?</b><br>Ajustar balance al saldo real</span>
 </button>
 </div>
 
@@ -104,7 +120,7 @@ Tres pasos en la pestaña <b>Presupuesto</b>. El paso 2 es interactivo: escribe 
 <div class="row"><b>Transporte</b><span class="muted">Q 300 / Q 400</span></div>
 </div>
 </div>
-<p class="caption">El enlace vive en la tarjeta donde aparece la cifra que se desfasa.</p>
+<p class="caption">Tarjeta real de hoy. El enlace va justo bajo “Balance general”, la cifra que no incluye saldo inicial.</p>
 </div>
 
 <!-- 2 -->
@@ -114,17 +130,17 @@ Tres pasos en la pestaña <b>Presupuesto</b>. El paso 2 es interactivo: escribe 
 <div class="dim">
 <div class="title">Presupuesto</div>
 <div class="sub">octubre 2026</div>
-<div class="card"><div class="row"><span>Te queda para gastar</span><span class="big ok">Q 1,200.00</span></div></div>
+<div class="card"><div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,400.00</span></div></div>
 </div>
 <div class="scrim"></div>
 <div class="sheet">
 <div class="grab"></div>
 <h2>Ajustar saldo</h2>
-<div class="muted">La app calcula que te quedan <b>Q 1,200.00</b>.</div>
-<label for="real">¿Cuánto tienes realmente?</label>
-<input id="real" class="input" inputmode="decimal" value="950">
+<div class="muted">Balance general de la app: <b>Q 2,400.00</b><br>(todo lo recibido menos todo lo pagado).</div>
+<label for="real">¿Cuánto hay realmente en tu cuenta?</label>
+<input id="real" class="input" inputmode="decimal" value="2150">
 <div id="diff" class="diff"></div>
-<div class="hint">Se guarda como un gasto en “Sin registrar”. No cuenta contra el presupuesto de ninguna categoría.</div>
+<div class="hint">Se guarda como un gasto en “Sin registrar”: baja el Balance general y el Saldo actual de este mes, pero no cuenta contra ningún presupuesto de categoría.</div>
 <div class="btns">
 <button class="btn" type="button">Cancelar</button>
 <button class="btn primary" type="button">Guardar ajuste</button>
@@ -141,10 +157,20 @@ Tres pasos en la pestaña <b>Presupuesto</b>. El paso 2 es interactivo: escribe 
 <div class="title">Presupuesto</div>
 <div class="sub">octubre 2026</div>
 <div class="card">
-<div class="row"><span class="muted">Ingresos recibidos</span><span>Q 5,000.00</span></div>
-<div class="row"><span class="muted">Gastos pagados</span><span>− Q 4,050.00</span></div>
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Recibido</small><b class="ok">Q 5,000.00</b></div>
+<div><small>Pagado</small><b class="neg">Q 4,050.00</b></div>
+<div><small>Saldo actual</small><b class="ok">Q 950.00</b></div>
+</div>
 <hr>
-<div class="row"><span>Te queda para gastar</span><span class="big ok">Q 950.00</span></div>
+<div class="grid">
+<div><small>Falta pagar</small><b class="neg">−Q 900.00</b></div>
+<div><small>Falta recibir</small><b class="ok">+Q 500.00</b></div>
+<div><small>Saldo proyectado</small><b class="ok">Q 550.00</b></div>
+</div>
+<hr>
+<div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,150.00</span></div>
 <div class="hint">Último ajuste: hoy, − Q 250.00</div>
 </div>
 <div class="card">
@@ -153,7 +179,7 @@ Tres pasos en la pestaña <b>Presupuesto</b>. El paso 2 es interactivo: escribe 
 <div class="mv"><div>Supermercado<small>3 oct</small></div><div>− Q 180.00</div></div>
 <div class="mv"><div>Electricidad ↻<small>1 oct</small></div><div>− Q 420.00</div></div>
 </div>
-<div class="toast"><span>Saldo ajustado: − Q 250.00</span><u>Deshacer</u></div>
+<div class="toast"><span>Balance ajustado: − Q 250.00</span><u>Deshacer</u></div>
 </div>
 <p class="caption">Queda visible y reversible. Los ajustes no entran en sugerencias de presupuesto ni en el promedio de 6 meses.</p>
 </div>
@@ -161,7 +187,7 @@ Tres pasos en la pestaña <b>Presupuesto</b>. El paso 2 es interactivo: escribe 
 </div>
 
 <script>
-const calculated = 1200;
+const calculated = 2400;
 const fmt = n => 'Q ' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const input = document.getElementById('real');
 const diff = document.getElementById('diff');
