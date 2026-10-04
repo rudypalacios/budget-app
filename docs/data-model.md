@@ -1,7 +1,7 @@
 # Firestore Data Model
 
 **Status:** Approved — Stage 1 deliverable (see `docs/SRS-presupuesto-app.md` §11)
-**Version:** 1.13
+**Version:** 1.14
 **Date:** 2026-09-08
 
 This document is the source of truth for the Firestore schema. It formalizes the collections, document shapes, and design decisions needed to satisfy the functional requirements in `docs/SRS-presupuesto-app.md` §6 (FR-1 through FR-20). TypeScript types (`src/types/firestore.ts`) and security rules (`firestore.rules`) are derived from this document, not the other way around — if they ever disagree, this document wins and the code should be updated to match.
@@ -84,7 +84,7 @@ Rationale for moving rate entry here instead of inline on every transaction form
 
 ### Balance adjustments (FR-22)
 
-The Budget tab's *Overall balance* is every paid income minus every paid expense since the account began, with no opening balance, so spending the user never recorded makes it drift from their real account. A balance adjustment re-anchors it: the user types the real balance and the difference is saved as an **ordinary one-time `expenses` document** (real below app) or **`incomes` document** (real above app), `paid: true`, dated now, in the default currency with `exchangeRateToDefault: 1`, in the `isAdjustment` category above. There is no new record type and no field on `expenses`/`incomes`; the category is the only marker, so the existing sums (Overall balance, this month's paid/received) pick adjustments up without new formulas, while per-category budgets and suggestions ignore them because the category is archived. The "last adjustment" is the newest active record in that category. Editing changes the amount only (an expense can't become an income); deleting is the normal move to Trash, with Undo. No `firestore.rules` or index change.
+The Budget tab's *Overall balance* is every paid income minus every paid expense since the account began, with no opening balance, so spending the user never recorded makes it drift from their real account. A balance adjustment re-anchors it: the user types the real balance and the difference is saved as an **ordinary one-time `expenses` document** (real below app) or **`incomes` document** (real above app), `paid: true`, dated now, in the default currency with `exchangeRateToDefault: 1`, in the `isAdjustment` category above. There is no new record type and no field on `expenses`/`incomes`; the category is the only marker. An adjustment corrects the accumulated **Overall balance** only: `computeBudgetSummary` leaves records of that category out of every monthly figure (received, paid, current balance, still to pay/receive, projected balance) and keeps them in `overall`, because an adjustment usually stands for history the app never recorded, not for money that moved this month. Per-category budgets and suggestions ignore them because the category is archived. The "last adjustment" is the newest active record in that category. Editing changes the amount only (an expense can't become an income); deleting is the normal move to Trash, with Undo. No `firestore.rules` or index change.
 
 **Indexed on:** `(type, lifecycleState, order)` — populating dropdowns.
 
@@ -456,3 +456,4 @@ Steps that don't happen automatically from `firestore.rules` or app code deploys
 - **1.11 (2026-10-04):** Panel redesign, fase 3 (rules). No schema change. `firestore.rules`: `currency` and `exchangeRateToDefault` on `expenses`/`incomes` are now locked only once the record is paid (`rateIsOpenOrUnchanged`), instead of always — so the real rate can be stored when a payment is confirmed. Documented in §6 and §8.
 - **1.12 (2026-10-04):** Statement remainder recommendation. No schema, rules or index change. §9 documents that a remainder's `budgetRecommendation` is about its `statementTotal`, judged against the group's real monthly totals.
 - **1.13 (2026-10-04):** Balance adjustment (FR-22). One optional field, `isAdjustment`, on `categories` (§4) to mark the hidden category that holds adjustments. No change to `expenses`/`incomes`, `firestore.rules` or indexes — an adjustment is an ordinary paid expense or income in that category.
+- **1.14 (2026-10-04):** Balance adjustment, follow-up. No schema change. §4 documents that adjustments count only in the Overall balance, not in any month's figures (a large income adjustment had made "received this month" show the whole correction).

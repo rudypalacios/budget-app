@@ -1,3 +1,4 @@
+import { ADJUSTMENT_CATEGORY_ID } from './balance-adjustment';
 import { getCurrentCycleRange, isWithinCycle, type CycleRange } from './cycle';
 import { robustAverage } from './estimate';
 import type { ExpenseRecord, IncomeRecord } from '@/types/firestore';
@@ -257,10 +258,18 @@ export type BudgetSummary = {
 // Same formulas as budget.tsx's summary card, extracted so they're testable
 // against the prototype's dataset — see §4, these are not to be reinterpreted.
 export function computeBudgetSummary({
-  expenses,
-  incomes,
+  expenses: allExpenses,
+  incomes: allIncomes,
   cycleRange,
 }: BudgetSummaryInput): BudgetSummary {
+  // A balance adjustment (FR-22) corrects the accumulated Overall balance, not
+  // any one month: it usually stands for history the app never recorded, so
+  // counting it as "received/paid this month" would make that month's figures
+  // wrong. Every monthly figure below leaves adjustments out; only `overall`
+  // keeps them.
+  const expenses = allExpenses.filter((expense) => expense.categoryId !== ADJUSTMENT_CATEGORY_ID);
+  const incomes = allIncomes.filter((income) => income.categoryId !== ADJUSTMENT_CATEGORY_ID);
+
   const received = incomes
     .filter(
       (income) =>
@@ -292,10 +301,10 @@ export function computeBudgetSummary({
 
   const projected = settled + incomePending - stillToPay;
 
-  const allTimeIncomeReceived = incomes
+  const allTimeIncomeReceived = allIncomes
     .filter((income) => income.paid && income.lifecycleState === 'active')
     .reduce((sum, income) => sum + income.amountInDefaultCurrency, 0);
-  const allTimeExpensesPaid = expenses
+  const allTimeExpensesPaid = allExpenses
     .filter((expense) => expense.paid && expense.lifecycleState === 'active')
     .reduce((sum, expense) => sum + expense.amountInDefaultCurrency, 0);
   const overall = allTimeIncomeReceived - allTimeExpensesPaid;
