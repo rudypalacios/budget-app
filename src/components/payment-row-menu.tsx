@@ -7,7 +7,15 @@ import { Divider } from '@/components/ui/divider';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 
 export type PaymentRowMenuAction =
-  'edit' | 'skip' | 'unskip' | 'group' | 'ungroup' | 'editRecurring' | 'archive' | 'delete';
+  | 'edit'
+  | 'payOther'
+  | 'skip'
+  | 'unskip'
+  | 'group'
+  | 'ungroup'
+  | 'editRecurring'
+  | 'archive'
+  | 'delete';
 
 export type PaymentRowMenuItem = {
   action: PaymentRowMenuAction;
@@ -31,6 +39,7 @@ export type PaymentRowMenuProps = {
 // can't drift apart.
 const ICONS: Record<PaymentRowMenuAction, SymbolViewProps['name']> = {
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
+  payOther: { ios: 'checkmark', android: 'check', web: 'check' },
   skip: { ios: 'forward.end', android: 'skip_next', web: 'skip_next' },
   unskip: { ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' },
   group: { ios: 'folder.badge.plus', android: 'create_new_folder', web: 'create_new_folder' },
@@ -42,7 +51,14 @@ const ICONS: Record<PaymentRowMenuAction, SymbolViewProps['name']> = {
 
 // Everyday actions first, then — after a separator — the ones that take the
 // row out of the list.
-const ACTION_ORDER: PaymentRowMenuAction[] = ['edit', 'skip', 'unskip', 'group', 'ungroup'];
+const ACTION_ORDER: PaymentRowMenuAction[] = [
+  'edit',
+  'payOther',
+  'skip',
+  'unskip',
+  'group',
+  'ungroup',
+];
 const REMOVAL_ORDER: PaymentRowMenuAction[] = ['editRecurring', 'archive', 'delete'];
 
 export function PaymentRowMenu({ row, items, isOpen, onClose }: PaymentRowMenuProps) {
@@ -50,6 +66,10 @@ export function PaymentRowMenu({ row, items, isOpen, onClose }: PaymentRowMenuPr
 
   const labels: Record<PaymentRowMenuAction, { label: string; description?: string }> = {
     edit: { label: t('common.edit') },
+    payOther: {
+      label: t('payments.menu.payOther'),
+      description: t('payments.menu.payOtherDescription'),
+    },
     skip: { label: t('payments.menu.skip'), description: t('payments.menu.skipDescription') },
     unskip: { label: t('payments.menu.unskip'), description: t('payments.menu.unskipDescription') },
     group: { label: t('recurringGroups.rowAction') },

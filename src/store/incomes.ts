@@ -6,6 +6,7 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import type { Settlement } from '@/lib/payment-confirmation';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
 import { clampDueDay } from './recurring-schedule';
@@ -101,22 +102,22 @@ export function updateIncome(id: string, patch: Partial<EditableIncomeFields>) {
   });
 }
 
-// `amount` is only meaningful when marking received (the Dashboard's
-// confirm-amount modal, recurring instances only — see
-// confirm-amount-modal.tsx) — it corrects the instance's amount in the same
-// write, rather than needing a separate updateIncome call.
-export function setIncomeReceived(id: string, paid: boolean, amount?: number) {
-  if (paid && amount !== undefined) {
-    const income = store.useStore.getState().items.find((item) => item.id === id);
-    const exchangeRateToDefault = income?.exchangeRateToDefault ?? 1;
-    return store.update(id, {
-      paid,
-      paidDate: toTimestamp(new Date()),
-      amount,
-      amountInDefaultCurrency: amount * exchangeRateToDefault,
-    });
-  }
+export function setIncomeReceived(id: string, paid: boolean) {
   return store.update(id, { paid, paidDate: paid ? toTimestamp(new Date()) : null });
+}
+
+// Marks an income received with what really came in — see settleExpense for
+// why the amount, currency and derived rate are written together.
+export function settleIncome(id: string, settlement: Settlement) {
+  return store.update(id, {
+    paid: true,
+    paidDate: toTimestamp(new Date()),
+    amount: settlement.amount,
+    currency: settlement.currency,
+    exchangeRateToDefault: settlement.exchangeRateToDefault,
+    amountInDefaultCurrency: settlement.amountInDefaultCurrency,
+    rateSource: 'manual',
+  });
 }
 
 // Recurring-instance only (Stage 8, Payments Dashboard) — see
