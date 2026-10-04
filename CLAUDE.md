@@ -574,6 +574,19 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Panel (Dashboard) redesign, fase 3 — rules first (2026-10-04)** on branch
+`feat/panel-fase-3-rules`: `firestore.rules` now lets `currency` and
+`exchangeRateToDefault` on `expenses`/`incomes` change **only while the record
+is unpaid** (`rateIsOpenOrUnchanged`) — the Panel will derive the real rate
+(charged / native amount) when a payment is confirmed (decision #1 in
+`.claude/design/pages/05-panel.md` §17). Once paid they are locked as before
+(FR-16), and an undo can't change them in the same write. Covered by new
+emulator tests (`npm run test:rules`, 41/41) and documented in
+`docs/data-model.md` §6/§8 (v1.11). Merging to `develop` deploys the rules with
+`.github/workflows/deploy-firestore.yml`; the app code that depends on them
+(`ConfirmPaymentSheet`, branch `feat/panel-fase-3-pago`) must only be released
+after that deploy finishes.
+
 **Panel (Dashboard) redesign, fase 1 built (2026-10-03)** on branch
 `claude/lucid-euler-77vwgi` (PR #56, which also carries the Firestore deploy
 workflow), pending the owner's review — spec in
