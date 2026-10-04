@@ -907,7 +907,16 @@
     "groupPaidMessage_other": "«{{name}}»: {{count}} pagos registrados.",
     "groupPayAll": "Marcar todo como pagado",
     "groupPayRest": "Marcar el restante como pagado",
-    "groupPayN": "Marcar los {{count}} restantes"
+    "groupPayN": "Marcar los {{count}} restantes",
+    "edit": {
+      "title": "Editar",
+      "titleInstance": "Editar este mes",
+      "dueDate": "Vence",
+      "instanceNote": "Este cambio aplica solo a este mes. Para cambiarlo de ahora en adelante, edita el recurrente.",
+      "paidNote": "Pagado: solo se puede cambiar la fecha. Para corregir el monto, deshaz el pago primero.",
+      "invalid": "Revisa los campos: los montos deben ser mayores que 0 y la fecha válida.",
+      "saved": "«{{name}}» actualizado."
+    }
   },
   "recurringGroups": {
     "fieldLabel": "Grupo",

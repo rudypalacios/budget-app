@@ -570,3 +570,13 @@ actual y no ofrece "Editar recurrente…".
   y al aceptar escribir `statementTotal`. Rama aparte, sin cambios de esquema ni de rules.
 - **Una fila única en moneda extranjera ahora también pide confirmación en el Panel** (la tasa
   se deriva al pagar). Las filas "Una vez" de la pestaña Gastos siguen pagándose de un toque.
+
+### Fase 3b — decisiones adicionales (2026-10-04)
+
+- **"Editar" abre `EditRowSheet`** (§9.3) en lugar de la pantalla de edición. Campos según
+  `editableFields`: único → todo; instancia recurrente → monto (y Q si extranjera) y fecha; pagada →
+  solo la fecha. Para una instancia, la hoja trae la nota "Este cambio aplica solo a este mes…" y el
+  botón "Editar recurrente…".
+- **La tasa solo se reescribe si el monto cambió**: una fila extranjera sin tocar conserva su tasa
+  guardada en vez de re-derivarla (evita deriva por redondeo).
+- La fecha editada es la de **vencimiento** (`date`), no `paidDate`.

@@ -6,6 +6,7 @@ import {
   trashTransition,
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
+import type { RowEdit } from '@/lib/panel-edit';
 import type { Settlement } from '@/lib/payment-confirmation';
 import { toTimestamp } from '@/lib/timestamp';
 import { trimName } from '@/lib/text-input';
@@ -99,6 +100,26 @@ export function updateIncome(id: string, patch: Partial<EditableIncomeFields>) {
   return store.update(id, {
     ...trimmedPatch,
     amountInDefaultCurrency: trimmedPatch.amount * exchangeRateToDefault,
+  });
+}
+
+// Panel edit sheet (fase 3b) — see src/lib/panel-edit.ts for what may change.
+// The settlement is only present when the amount really changed; it carries the
+// rate derived from what was charged, writable only while the record is unpaid
+// (firestore.rules, rateIsOpenOrUnchanged). budgetedAmount is never touched.
+export async function editIncome(id: string, edit: RowEdit) {
+  const { settlement } = edit;
+  await store.update(id, {
+    date: toTimestamp(edit.date),
+    ...(edit.name !== undefined && { name: trimName(edit.name) }),
+    ...(edit.categoryId !== undefined && { categoryId: edit.categoryId }),
+    ...(settlement && {
+      amount: settlement.amount,
+      currency: settlement.currency,
+      exchangeRateToDefault: settlement.exchangeRateToDefault,
+      amountInDefaultCurrency: settlement.amountInDefaultCurrency,
+      rateSource: 'manual' as const,
+    }),
   });
 }
 

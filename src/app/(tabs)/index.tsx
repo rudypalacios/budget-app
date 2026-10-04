@@ -15,6 +15,7 @@ import { Fab } from '@/components/ui/fab';
 import { GroupPickerDialog } from '@/components/ui/group-picker-dialog';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Spacing } from '@/constants/theme';
+import { EditRowSheet } from '@/features/payments/edit-row-sheet';
 import { PaymentGroupCard } from '@/features/payments/payment-group-card';
 import { PaymentGroupMenu } from '@/features/payments/payment-group-menu';
 import { PaymentSummaryStrip } from '@/features/payments/payment-summary-strip';
@@ -34,11 +35,13 @@ import {
   summarizeDashboard,
   type SectionFigure,
 } from '@/lib/payment-summary';
+import type { RowEdit } from '@/lib/panel-edit';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { DashboardBucket, GroupSection } from '@/lib/recurring-groups';
 import { useCategoriesStore } from '@/store/categories';
 import {
   archiveExpense,
+  editExpense,
   restoreExpense,
   setExpenseGroupId,
   setExpensePaid,
@@ -48,6 +51,7 @@ import {
 } from '@/store/expenses';
 import {
   archiveIncome,
+  editIncome,
   restoreIncome,
   setIncomeReceived,
   setIncomeSkipped,
@@ -60,12 +64,6 @@ import { useRecurringGroupsStore } from '@/store/recurring-groups';
 import { useSessionStore } from '@/store/session';
 import { showToast } from '@/store/toast';
 import { useUserSettingsStore } from '@/store/user-settings';
-
-function editHref(row: PaymentRow): Href {
-  return row.direction === 'expense'
-    ? ({ pathname: '/expenses/[id]/edit', params: { id: row.id } } as Href)
-    : ({ pathname: '/income/[id]/edit', params: { id: row.id } } as Href);
-}
 
 function definitionHref(row: PaymentRow): Href {
   return row.direction === 'expense'
@@ -148,6 +146,8 @@ export default function PaymentsScreen() {
   const scrollY = useSharedValue(0);
   // Stage 18 redo (FR-21) — the "Grupo…" row action's picker.
   const [groupPickerRow, setGroupPickerRow] = useState<PaymentRow | null>(null);
+  // Panel fase 3b — the row whose edit sheet is open.
+  const [editRow, setEditRow] = useState<PaymentRow | null>(null);
   // The ⋮ menu of a group's card, and the rename sheet it leads to.
   const [groupMenuId, setGroupMenuId] = useState<string | null>(null);
   const [groupSheet, setGroupSheet] = useState<GroupSheet | null>(null);
@@ -240,6 +240,16 @@ export default function PaymentsScreen() {
     });
   }
 
+  // Panel fase 3b: saves what the edit sheet worked out. The store write is
+  // not awaited (offline-first); a real rejection shows the error toast.
+  function handleSaveEdit(row: PaymentRow, edit: RowEdit) {
+    const write =
+      row.direction === 'expense' ? editExpense(row.id, edit) : editIncome(row.id, edit);
+    write.catch(onWriteFailed);
+    setEditRow(null);
+    showToast(t('payments.edit.saved', { name: edit.name ?? row.name }));
+  }
+
   function onWriteFailed() {
     showToast(t('recurringGroups.saveFailed'));
   }
@@ -302,9 +312,7 @@ export default function PaymentsScreen() {
   // a recurring instance is skipped instead, and stopping the recurring
   // itself is the definition's job (Gastos/Ingresos).
   function menuItemsFor(row: PaymentRow, entry: Entry, inGroup: boolean): PaymentRowMenuItem[] {
-    const items: PaymentRowMenuItem[] = [
-      { action: 'edit', onPress: () => router.push(editHref(row)) },
-    ];
+    const items: PaymentRowMenuItem[] = [{ action: 'edit', onPress: () => setEditRow(row) }];
     if (flow.canPayOther(row)) {
       items.push({ action: 'payOther', onPress: () => flow.startPayment(row, entry, true) });
     }
@@ -486,6 +494,24 @@ export default function PaymentsScreen() {
         scrollOffset={scrollY}
       />
       {flow.sheet}
+      {editRow && (
+        <EditRowSheet
+          key={editRow.id}
+          row={editRow}
+          categories={categories}
+          defaultCurrency={defaultCurrency}
+          onSave={(edit) => handleSaveEdit(editRow, edit)}
+          onEditRecurring={
+            editRow.kind === 'recurringInstance' && editRow.definitionId !== null
+              ? () => {
+                  setEditRow(null);
+                  router.push(definitionHref(editRow));
+                }
+              : undefined
+          }
+          onClose={() => setEditRow(null)}
+        />
+      )}
       {groupPickerRow && (
         <GroupPickerDialog
           isOpen
