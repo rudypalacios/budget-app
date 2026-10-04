@@ -12,9 +12,8 @@ import { useRecurringExpensesStore } from '@/store/recurring-expenses';
 import {
   addRecurringGroup,
   archiveRecurringGroup,
-  purgeRecurringGroup,
+  deleteRecurringGroup,
   renameRecurringGroup,
-  trashRecurringGroup,
   unarchiveRecurringGroup,
 } from '@/store/recurring-groups';
 import { showToast } from '@/store/toast';
@@ -84,19 +83,8 @@ export function GroupManagementSheets({ sheet, onSheetChange }: GroupManagementS
     showToast(t('recurringGroups.nowActive', { name: group.name }));
   }
 
-  // firestore.rules only allow deleting a group that's already 'trashed',
-  // so this queues the trash update and then the delete. Both are queued
-  // locally in order and reach the server in that order, so neither needs
-  // awaiting — the delete sees the trashed state — and the pair survives
-  // the app being closed while offline.
   function handleDelete(group: WithId<RecurringGroup>) {
-    Promise.resolve()
-      .then(() => {
-        const trashed = trashRecurringGroup(group.id);
-        const purged = purgeRecurringGroup(group.id);
-        return Promise.all([trashed, purged]);
-      })
-      .catch(onWriteFailed);
+    deleteRecurringGroup(group.id).catch(onWriteFailed);
     close();
     showToast(t('recurringGroups.deleted', { name: group.name }));
   }

@@ -917,6 +917,21 @@
       "paidNote": "Paid: only the date can change. To correct the amount, undo the payment first.",
       "invalid": "Check the fields: the amounts must be greater than 0 and the date valid.",
       "saved": "\"{{name}}\" updated."
+    },
+    "groupMode": {
+      "toggle": "Group",
+      "cancel": "Cancel",
+      "nameLabel": "Group name",
+      "namePlaceholder": "e.g. Credit card",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "create": "Create group",
+      "tooFew": "Select at least 2 rows to group.",
+      "noName": "Write a name for the group.",
+      "select": "Select {{name}}",
+      "created_one": "Group \"{{name}}\" created with {{count}} row this month.",
+      "created_other": "Group \"{{name}}\" created with {{count}} rows this month.",
+      "kept": "Recurring rows will stay in \"{{name}}\" in future months."
     }
   },
   "recurringGroups": {

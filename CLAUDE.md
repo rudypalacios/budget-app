@@ -450,9 +450,6 @@ actually resolved.)_
   instance computed against its new template amount; (b) moving a Panel row
   into a group that has a remainder (the "Grupo…" picker) doesn't recompute
   that remainder's amount for this month.
-- **Dashboard only partly aligned with the Panel redesign** — fases 1-3a gave
-  the rows, strip, section headers, ⋮ menus, group cards, the payment
-  sheet and the edit sheet the new look. Still missing: the "Agrupar" mode (fase 4).
 - **Paying a foreign-currency one-time expense from the Expenses tab keeps the
   rate it was entered with** — only the Panel asks what was really charged
   (Panel fase 3a); the "Una vez" rows on the Expenses tab still pay with a
@@ -575,6 +572,22 @@ actually resolved.)_
 ## Current stage
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
+
+**Panel (Dashboard) redesign, fase 4 — "Agrupar" mode (2026-10-04)** on branch
+`feat/panel-fase-4-agrupar` (fases 1–3b are in `develop`). The header's
+"Agrupar" button turns on a mode where the loose pending expenses get a checkbox
+(`isSelectableForGrouping`, `src/lib/group-mode.ts`: never income, settled rows,
+rows already in a group or the statement remainder) and `GroupModeBar` shows the
+new group's name, the count and "Crear grupo". Creating needs 2+ rows and a name
+(`validateGroupCreation`), makes the `RecurringGroup` (new local-first
+`createRecurringGroup`, so it works offline) and moves the rows into it **this
+month only** (RN-PAN-D14); the toast offers "Mantener en los próximos" (writes
+the recurring definitions' default group) and Undo, which also removes the group
+(new `deleteRecurringGroup`, the trash+purge pair the Recurring groups screen
+already used, now shared). The Panel redesign is complete with this phase.
+Checked on the web build with a temporary preview page (bar + selectable rows)
+and Firebase blocked; the create/undo flow is only unit-tested at the logic
+level, not exercised end to end, nor on iOS/Android.
 
 **Panel (Dashboard) redesign, fase 3b — edit sheet (2026-10-04)** on branch
 `feat/panel-fase-3b-hoja-edicion` (fase 3a is in `develop`). "Editar" on a Panel row now opens

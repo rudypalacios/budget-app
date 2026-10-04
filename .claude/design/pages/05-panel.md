@@ -580,3 +580,12 @@ actual y no ofrece "Editar recurrente…".
 - **La tasa solo se reescribe si el monto cambió**: una fila extranjera sin tocar conserva su tasa
   guardada en vez de re-derivarla (evita deriva por redondeo).
 - La fecha editada es la de **vencimiento** (`date`), no `paidDate`.
+
+### Fase 4 — decisiones adicionales (2026-10-04)
+
+- **Casillas** solo en filas **sueltas**, de gasto, pendientes y que no sean el resto del estado de
+  cuenta; una fila que ya está en un grupo se mueve con "Grupo…".
+- **Deshacer** también elimina el grupo recién creado (y revierte "Mantener en los próximos" si ya se
+  había pulsado).
+- `createRecurringGroup` es local-first (id en el cliente), como `createCategory`: el modo funciona sin
+  conexión.

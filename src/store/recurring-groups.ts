@@ -1,4 +1,5 @@
 import { createCollectionStore } from './create-collection-store';
+import { newDocumentId } from '@/lib/document-id';
 import {
   archiveTransition,
   restoreTransition,
@@ -14,8 +15,8 @@ const store = createCollectionStore<RecurringGroup>('recurringGroups');
 export const useRecurringGroupsStore = store.useStore;
 export const subscribeRecurringGroups = store.subscribe;
 
-export function addRecurringGroup(name: string) {
-  const doc: Omit<RecurringGroup, 'createdAt' | 'updatedAt'> = {
+function buildNewGroup(name: string): Omit<RecurringGroup, 'createdAt' | 'updatedAt'> {
+  return {
     name: trimName(name),
     lifecycleState: 'active',
     trashedFromState: null,
@@ -23,7 +24,20 @@ export function addRecurringGroup(name: string) {
     trashedAt: null,
     purgeAt: null,
   };
-  return store.add(doc);
+}
+
+export function addRecurringGroup(name: string) {
+  return store.add(buildNewGroup(name));
+}
+
+// Like addRecurringGroup, but hands back the id at once instead of after the
+// server confirms (the Panel's "Agrupar" mode assigns rows to the group right
+// away, offline included — FR-10). A write that is really rejected is reported
+// through `onError`, since by then the caller has moved on.
+export function createRecurringGroup(name: string, onError: (error: unknown) => void): string {
+  const id = newDocumentId();
+  store.setAt(id, buildNewGroup(name)).catch(onError);
+  return id;
 }
 
 export function renameRecurringGroup(id: string, name: string) {
@@ -68,4 +82,14 @@ export function restoreRecurringGroup(id: string) {
 
 export function purgeRecurringGroup(id: string) {
   return store.remove(id);
+}
+
+// Permanent delete in one step: rules only allow a purge from the trashed
+// state, so the pair is issued together without awaiting the first (the
+// local cache already reflects it), which also survives going offline.
+export function deleteRecurringGroup(id: string): Promise<unknown> {
+  // Inside a promise so a missing group rejects instead of throwing.
+  return Promise.resolve().then(() =>
+    Promise.all([trashRecurringGroup(id), purgeRecurringGroup(id)]),
+  );
 }

@@ -10,11 +10,13 @@ import { PaymentRowItem } from '@/components/payment-row-item';
 import { ScreenHeader } from '@/components/screen-header';
 import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Fab } from '@/components/ui/fab';
 import { GroupPickerDialog } from '@/components/ui/group-picker-dialog';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Spacing } from '@/constants/theme';
+import { GroupModeBar } from '@/features/payments/group-mode-bar';
 import { EditRowSheet } from '@/features/payments/edit-row-sheet';
 import { PaymentGroupCard } from '@/features/payments/payment-group-card';
 import { PaymentGroupMenu } from '@/features/payments/payment-group-menu';
@@ -35,6 +37,11 @@ import {
   summarizeDashboard,
   type SectionFigure,
 } from '@/lib/payment-summary';
+import {
+  isSelectableForGrouping,
+  validateGroupCreation,
+  type GroupCreationError,
+} from '@/lib/group-mode';
 import type { RowEdit } from '@/lib/panel-edit';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { DashboardBucket, GroupSection } from '@/lib/recurring-groups';
@@ -58,9 +65,13 @@ import {
   trashIncome,
   unarchiveIncome,
 } from '@/store/incomes';
-import { updateRecurringExpense } from '@/store/recurring-expenses';
+import { updateRecurringExpense, useRecurringExpensesStore } from '@/store/recurring-expenses';
 import { runRecurringGeneration } from '@/store/recurring-generation';
-import { useRecurringGroupsStore } from '@/store/recurring-groups';
+import {
+  createRecurringGroup,
+  deleteRecurringGroup,
+  useRecurringGroupsStore,
+} from '@/store/recurring-groups';
 import { useSessionStore } from '@/store/session';
 import { showToast } from '@/store/toast';
 import { useUserSettingsStore } from '@/store/user-settings';
@@ -146,6 +157,12 @@ export default function PaymentsScreen() {
   const scrollY = useSharedValue(0);
   // Stage 18 redo (FR-21) — the "Grupo…" row action's picker.
   const [groupPickerRow, setGroupPickerRow] = useState<PaymentRow | null>(null);
+  // Panel fase 4 — "Agrupar" mode: the picked rows, the new group's name and
+  // the first thing that stops creating it.
+  const [isGroupMode, setIsGroupMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [newGroupName, setNewGroupName] = useState('');
+  const [groupError, setGroupError] = useState<GroupCreationError | null>(null);
   // Panel fase 3b — the row whose edit sheet is open.
   const [editRow, setEditRow] = useState<PaymentRow | null>(null);
   // The ⋮ menu of a group's card, and the rename sheet it leads to.
@@ -351,7 +368,92 @@ export default function PaymentsScreen() {
     return items;
   }
 
-  function renderPaymentRow(row: PaymentRow, entry: Entry, inGroup = false) {
+  // Panel fase 4 ("Agrupar", RN-PAN-D14): the rows that can be picked are the
+  // loose pending expenses; the group is created and they join it for this
+  // month only. Recurring ones can then be kept in it in future months.
+  const looseRows = [...overdue.rows, ...upcoming.rows];
+
+  function exitGroupMode() {
+    setIsGroupMode(false);
+    setSelectedIds(new Set());
+    setNewGroupName('');
+    setGroupError(null);
+  }
+
+  function toggleGroupMode() {
+    setMessage(null);
+    if (isGroupMode) exitGroupMode();
+    else setIsGroupMode(true);
+  }
+
+  function toggleSelected(rowId: string, checked: boolean) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked) next.add(rowId);
+      else next.delete(rowId);
+      return next;
+    });
+    setGroupError(null);
+  }
+
+  function handleCreateGroup() {
+    const chosen = looseRows.filter((row) => selectedIds.has(row.id));
+    const error = validateGroupCreation(chosen.length, newGroupName);
+    if (error !== null) {
+      setGroupError(error);
+      return;
+    }
+    const name = newGroupName.trim();
+    const groupId = createRecurringGroup(name, onWriteFailed);
+    chosen.forEach((row) => setExpenseGroupId(row.id, groupId).catch(onWriteFailed));
+    exitGroupMode();
+
+    const recurringDefinitionIds = chosen.flatMap((row) =>
+      row.kind === 'recurringInstance' && row.definitionId !== null ? [row.definitionId] : [],
+    );
+    // What each definition's default group was, to put it back on Undo.
+    let previousDefaults: [string, string | null][] | null = null;
+    const keepInFuture =
+      recurringDefinitionIds.length > 0
+        ? [
+            {
+              label: t('payments.groupKeepAction'),
+              onPress: () => {
+                const definitions = useRecurringExpensesStore.getState().items;
+                previousDefaults = recurringDefinitionIds.map((id) => [
+                  id,
+                  definitions.find((definition) => definition.id === id)?.recurringGroupId ?? null,
+                ]);
+                recurringDefinitionIds.forEach((id) =>
+                  updateRecurringExpense(id, { recurringGroupId: groupId }).catch(onWriteFailed),
+                );
+                showToast(t('payments.groupMode.kept', { name }));
+              },
+            },
+          ]
+        : [];
+    const undo = {
+      label: t('common.undo'),
+      onPress: () => {
+        chosen.forEach((row) => setExpenseGroupId(row.id, null).catch(onWriteFailed));
+        previousDefaults?.forEach(([id, previous]) =>
+          updateRecurringExpense(id, { recurringGroupId: previous }).catch(onWriteFailed),
+        );
+        // The group was made by this action, so Undo takes it away too.
+        deleteRecurringGroup(groupId).catch(onWriteFailed);
+      },
+    };
+    showToast(t('payments.groupMode.created', { name, count: chosen.length }), {
+      actions: [...keepInFuture, undo],
+    });
+  }
+
+  function renderPaymentRow(
+    row: PaymentRow,
+    entry: Entry,
+    inGroup = false,
+    selection?: { checked: boolean; onChange: (checked: boolean) => void },
+  ) {
     return (
       <PaymentRowItem
         key={row.id}
@@ -364,6 +466,7 @@ export default function PaymentsScreen() {
         onUnskip={(target) => handleUnskip(target, entry)}
         menuItems={menuItemsFor(row, entry, inGroup)}
         onMenuOpen={() => setMessage(null)}
+        selection={selection}
       />
     );
   }
@@ -381,7 +484,17 @@ export default function PaymentsScreen() {
           isSettled && styles.settledCard,
         ]}
       >
-        {renderPaymentRow(row, looseEntry(row))}
+        {renderPaymentRow(
+          row,
+          looseEntry(row),
+          false,
+          isGroupMode && isSelectableForGrouping(row, flow.isRemainder(row))
+            ? {
+                checked: selectedIds.has(row.id),
+                onChange: (checked) => toggleSelected(row.id, checked),
+              }
+            : undefined,
+        )}
       </Card>
     );
   }
@@ -441,6 +554,25 @@ export default function PaymentsScreen() {
     <>
       <ScreenScroll refreshing={refreshing} onRefresh={onRefresh} scrollOffset={scrollY}>
         <ScreenHeader title={t('payments.title')} />
+        <View style={styles.groupToggle}>
+          <Button
+            label={isGroupMode ? t('payments.groupMode.cancel') : t('payments.groupMode.toggle')}
+            variant="secondary"
+            onPress={toggleGroupMode}
+          />
+        </View>
+        {isGroupMode && (
+          <GroupModeBar
+            name={newGroupName}
+            onNameChange={(name) => {
+              setNewGroupName(name);
+              setGroupError(null);
+            }}
+            selectedCount={selectedIds.size}
+            error={groupError}
+            onCreate={handleCreateGroup}
+          />
+        )}
 
         <PaymentSummaryStrip summary={summary} defaultCurrency={defaultCurrency} />
         {message !== null && (
@@ -541,6 +673,9 @@ export default function PaymentsScreen() {
 }
 
 const styles = StyleSheet.create({
+  groupToggle: {
+    alignItems: 'flex-end',
+  },
   section: {
     gap: Spacing.two,
   },
