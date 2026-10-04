@@ -907,7 +907,16 @@
     "groupPaidMessage_other": "\"{{name}}\": {{count}} payments recorded.",
     "groupPayAll": "Mark all as paid",
     "groupPayRest": "Mark the remaining one as paid",
-    "groupPayN": "Mark the {{count}} remaining"
+    "groupPayN": "Mark the {{count}} remaining",
+    "edit": {
+      "title": "Edit",
+      "titleInstance": "Edit this month",
+      "dueDate": "Due date",
+      "instanceNote": "This change only applies to this month. To change it from now on, edit the recurring.",
+      "paidNote": "Paid: only the date can change. To correct the amount, undo the payment first.",
+      "invalid": "Check the fields: the amounts must be greater than 0 and the date valid.",
+      "saved": "\"{{name}}\" updated."
+    }
   },
   "recurringGroups": {
     "fieldLabel": "Group",

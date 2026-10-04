@@ -7,6 +7,7 @@ import {
   unarchiveTransition,
 } from '@/lib/lifecycle-transitions';
 import { instancePatchFor, type InstanceChange } from '@/lib/expense-instances';
+import type { RowEdit } from '@/lib/panel-edit';
 import { roundMoney } from '@/lib/money';
 import type { Settlement } from '@/lib/payment-confirmation';
 import { toTimestamp } from '@/lib/timestamp';
@@ -137,6 +138,27 @@ export async function updateExpense(id: string, patch: Partial<EditableExpenseFi
   if (patch.amount !== undefined || patch.paid !== undefined) {
     await recomputeIfRecurringInstance(id);
   }
+}
+
+// Panel edit sheet (fase 3b) — see src/lib/panel-edit.ts for what may change.
+// The settlement is only present when the amount really changed; it carries the
+// rate derived from what was charged, writable only while the record is unpaid
+// (firestore.rules, rateIsOpenOrUnchanged). budgetedAmount is never touched.
+export async function editExpense(id: string, edit: RowEdit) {
+  const { settlement } = edit;
+  await store.update(id, {
+    date: toTimestamp(edit.date),
+    ...(edit.name !== undefined && { name: trimName(edit.name) }),
+    ...(edit.categoryId !== undefined && { categoryId: edit.categoryId }),
+    ...(settlement && {
+      amount: settlement.amount,
+      currency: settlement.currency,
+      exchangeRateToDefault: settlement.exchangeRateToDefault,
+      amountInDefaultCurrency: settlement.amountInDefaultCurrency,
+      rateSource: 'manual' as const,
+    }),
+  });
+  if (settlement) await recomputeIfRecurringInstance(id);
 }
 
 export async function setExpensePaid(id: string, paid: boolean) {

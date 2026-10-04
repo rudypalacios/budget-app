@@ -454,9 +454,8 @@ actually resolved.)_
   into a group that has a remainder (the "Grupo…" picker) doesn't recompute
   that remainder's amount for this month.
 - **Dashboard only partly aligned with the Panel redesign** — fases 1-3a gave
-  the rows, strip, section headers, ⋮ menus, group cards and the payment
-  sheet the new look. Still missing: the "Agrupar" mode (fase 4) and the edit
-  sheet (fase 3b).
+  the rows, strip, section headers, ⋮ menus, group cards, the payment
+  sheet and the edit sheet the new look. Still missing: the "Agrupar" mode (fase 4).
 - **Paying a foreign-currency one-time expense from the Expenses tab keeps the
   rate it was entered with** — only the Panel asks what was really charged
   (Panel fase 3a); the "Una vez" rows on the Expenses tab still pay with a
@@ -579,6 +578,23 @@ actually resolved.)_
 ## Current stage
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
+
+**Panel (Dashboard) redesign, fase 3b — edit sheet (2026-10-04)** on branch
+`feat/panel-fase-3b-edicion`, stacked on `feat/panel-fase-3a-pago` (PR #60; rebase
+onto `develop` once it is squash-merged). "Editar" on a Panel row now opens
+`EditRowSheet` (`src/features/payments/`) instead of the old edit screen
+(`/expenses/[id]/edit` and `/income/[id]/edit` stay for Gastos/Ingresos). What
+may change is in `src/lib/panel-edit.ts` (unit tested): a one-time row, all of
+its fields; a recurring instance, amount and date only (name and category are the
+definition's) plus a note and an "Edit recurring…" button; a **paid** row, the
+date only (decision #2 — to fix an amount, undo the payment first). A foreign row
+also edits the charged amount, which follows the native one until typed and gives
+the derived rate; the rate is rewritten only when the amount really changed.
+`editExpense`/`editIncome` write it (the rate fields are writable only while
+unpaid, the fase 3 rules); an instance's locked `budgetedAmount` is never
+touched. Checked on the web build with a temporary preview page and Firebase
+blocked; not with real data, nor on iOS/Android. Still to do: "Agrupar" (fase 4)
+and the remainder's budget recommendation.
 
 **Panel (Dashboard) redesign, fase 3a — paying (2026-10-04)** on branch
 `feat/panel-fase-3a-pago` (fases 1, 2 and the rules are in `develop`). `ConfirmPaymentSheet`
