@@ -1,0 +1,165 @@
+rules_version = '2';
+
+// Source of truth for this schema: docs/data-model.md
+// Every collection lives under users/{uid} (NFR-7): ownership is enforced
+// once here and inherited by every nested match block below.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // True if `field` is not among the keys changed by this update (FR-16:
+    // exchange rates and budget snapshots must never drift after the fact).
+    function unchanged(field) {
+      return !(field in request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // currency + exchangeRateToDefault describe one fact: what a unit of the
+    // record's currency was worth in the default currency. They are only
+    // final once the record is settled — the Panel derives the real rate
+    // when a payment is confirmed (charged amount / native amount), and an
+    // unpaid foreign estimate can be corrected before that. Judged on the
+    // stored document, so a paid record stays locked (FR-16), and so does an
+    // undo: un-paying must not change them in the same write.
+    function rateIsOpenOrUnchanged() {
+      return resource.data.paid == false
+        || (unchanged('currency') && unchanged('exchangeRateToDefault'));
+    }
+
+    function isLifecycleEnum(state) {
+      return state in ['active', 'archived', 'trashed'];
+    }
+
+    // Applies to create: only checks the new document's own consistency,
+    // since `resource` (the prior document) doesn't exist yet on create.
+    function isValidNewLifecycle() {
+      let after = request.resource.data;
+      return isLifecycleEnum(after.lifecycleState)
+        && (after.lifecycleState != 'trashed' || (
+          after.trashedAt is timestamp &&
+          after.purgeAt is timestamp &&
+          after.trashedFromState in ['active', 'archived']
+        ));
+    }
+
+    // Applies to update: enforces the archive/trash state machine (FR-4a-4e)
+    // - entering 'trashed' must carry trashedAt/purgeAt/trashedFromState
+    // - leaving 'trashed' must restore exactly to trashedFromState and clear
+    //   the trash metadata, so a client bug can't invent an arbitrary target
+    //   state or leave stale trash fields behind after a restore
+    function isValidLifecycleTransition() {
+      let after = request.resource.data;
+      let before = resource.data;
+      return isLifecycleEnum(after.lifecycleState)
+        && (after.lifecycleState != 'trashed' || (
+          after.trashedAt is timestamp &&
+          after.purgeAt is timestamp &&
+          after.trashedFromState in ['active', 'archived']
+        ))
+        && (before.lifecycleState != 'trashed' || after.lifecycleState == 'trashed' || (
+          after.lifecycleState == before.trashedFromState &&
+          after.trashedAt == null &&
+          after.purgeAt == null &&
+          after.trashedFromState == null
+        ));
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // Categories: Active/Archived only, no Trash (docs/data-model.md §4) —
+      // purging one would orphan categoryId references in historical records.
+      match /categories/{categoryId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.lifecycleState in ['active', 'archived'];
+        allow update: if isOwner(uid)
+          && request.resource.data.lifecycleState in ['active', 'archived'];
+        allow delete: if isOwner(uid);
+      }
+
+      // Currencies configured for use in transaction forms (Stage 11
+      // redesign, docs/data-model.md §3a) — plain owner-only CRUD, no
+      // lifecycle state machine needed. Safe to hard-delete: unlike
+      // categories, nothing references a currency doc by ID, since every
+      // expense/income/recurring definition snapshots its own currency +
+      // rate directly at write time.
+      match /currencies/{code} {
+        allow read, create, update, delete: if isOwner(uid);
+      }
+
+      match /recurringExpenses/{id} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNewLifecycle();
+        allow update: if isOwner(uid) && isValidLifecycleTransition();
+        // Permanent delete only from Trash (FR-4b/4c) — archived/active
+        // definitions must go through trash first, never deleted directly.
+        allow delete: if isOwner(uid) && resource.data.lifecycleState == 'trashed';
+      }
+
+      match /recurringIncomes/{id} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNewLifecycle();
+        allow update: if isOwner(uid) && isValidLifecycleTransition();
+        allow delete: if isOwner(uid) && resource.data.lifecycleState == 'trashed';
+      }
+
+      // Named containers an expense (recurring or one-time) can belong to
+      // (Stage 18 redo, docs/data-model.md §11) — holds no amount/date/paid
+      // state of its own, so no field-locking beyond the standard lifecycle
+      // state machine every other definition-like collection already uses.
+      match /recurringGroups/{id} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNewLifecycle();
+        allow update: if isOwner(uid) && isValidLifecycleTransition();
+        allow delete: if isOwner(uid) && resource.data.lifecycleState == 'trashed';
+      }
+
+      // expenses: one-time expenses + recurring expense instances.
+      // currency, exchangeRateToDefault, and budgetedAmount/budgetedCurrency
+      // are snapshotted once (generation time or entry time) and must never
+      // be rewritten afterward (FR-16, data-model.md §8) — only the
+      // recurring *definition*'s live template currency/amount/rate is
+      // editable, not an already-written record. currency is locked
+      // alongside exchangeRateToDefault (Stage 11) since the two are only
+      // meaningful together — changing one without the other would leave a
+      // record's stored rate describing the wrong currency pair.
+      // Both stay editable while the record is unpaid (rateIsOpenOrUnchanged,
+      // Panel redesign fase 3) and lock for good once it is paid.
+      // kind and recurringExpenseId are locked too: allowing either to
+      // change post-creation would let an instance be silently reparented
+      // to a different recurring definition, corrupting the rolling-average
+      // query in docs/data-model.md §9 without any visible error.
+      match /expenses/{id} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNewLifecycle();
+        allow update: if isOwner(uid)
+          && isValidLifecycleTransition()
+          && rateIsOpenOrUnchanged()
+          && unchanged('budgetedAmount')
+          && unchanged('budgetedCurrency')
+          && unchanged('kind')
+          && unchanged('recurringExpenseId');
+        allow delete: if isOwner(uid) && resource.data.lifecycleState == 'trashed';
+      }
+
+      // incomes: one-time income + recurring income instances.
+      // No budgetedAmount/budgetedCurrency fields on this collection
+      // (docs/data-model.md §6) — currency, exchange rate, kind, and
+      // recurringIncomeId are locked for the same reasons as expenses above.
+      match /incomes/{id} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidNewLifecycle();
+        allow update: if isOwner(uid)
+          && isValidLifecycleTransition()
+          && rateIsOpenOrUnchanged()
+          && unchanged('kind')
+          && unchanged('recurringIncomeId');
+        allow delete: if isOwner(uid) && resource.data.lifecycleState == 'trashed';
+      }
+    }
+  }
+}

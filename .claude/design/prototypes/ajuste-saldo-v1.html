@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Ajuste de saldo (v1)</title>
+<style>
+:root{
+--surface-0:#faf9f5;--surface-1:#f0eee6;--surface-2:#ffffff;
+--text-primary:#141413;--text-secondary:#5e5d59;--text-muted:#87867f;
+--text-danger:#a32d2d;--text-success:#3b6d11;--text-warning:#854f0b;--text-accent:#185fa5;
+--bg-danger:#fcebeb;--bg-success:#eaf3de;--bg-accent:#e6f1fb;--bg-warning:#faeeda;
+--border:rgba(20,20,19,.12);--border-strong:rgba(20,20,19,.25);
+--fill-accent:#185fa5;--on-accent:#ffffff;--scrim:rgba(20,20,19,.45);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--surface-0:#1a1a19;--surface-1:#262624;--surface-2:#30302e;
+--text-primary:#faf9f5;--text-secondary:#b0aea5;--text-muted:#8a8880;
+--text-danger:#f09595;--text-success:#97c459;--text-warning:#ef9f27;--text-accent:#85b7eb;
+--bg-danger:#501313;--bg-success:#27500a;--bg-accent:#0c447c;--bg-warning:#412402;
+--border:rgba(250,249,245,.14);--border-strong:rgba(250,249,245,.28);
+--fill-accent:#85b7eb;--on-accent:#042c53;--scrim:rgba(0,0,0,.6);
+}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-1);color:var(--text-primary);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
+h1{font-size:18px;font-weight:500;margin:0 0 4px}
+.intro{max-width:1100px;margin:0 auto;padding:20px 16px 0;color:var(--text-secondary)}
+.stage{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:20px 16px 40px}
+.col{width:340px}
+.step{font-size:12px;color:var(--text-muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.caption{font-size:12px;color:var(--text-secondary);margin:8px 2px 0}
+.phone{position:relative;height:640px;overflow:hidden;background:var(--surface-0);
+border:1px solid var(--border-strong);border-radius:28px;padding:16px 14px}
+.title{font-size:22px;font-weight:500;margin:6px 2px 2px}
+.sub{color:var(--text-muted);margin:0 2px 12px}
+.card{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}
+.muted{color:var(--text-secondary)}
+.big{font-size:24px;font-weight:500}
+.ok{color:var(--text-success)}
+.danger{color:var(--text-danger)}
+hr{border:0;border-top:.5px solid var(--border);margin:10px 0}
+.link{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:8px;
+background:var(--bg-accent);color:var(--text-accent);font-size:13px;border:0;width:100%;text-align:left;font:inherit;cursor:pointer}
+.link b{font-weight:500}
+.chip{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg-warning);color:var(--text-warning)}
+.mv{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:.5px solid var(--border)}
+.mv small{display:block;color:var(--text-muted);font-size:12px}
+.dim{opacity:.35;pointer-events:none}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface-2);border-radius:20px 20px 0 0;
+padding:10px 16px 18px;border-top:.5px solid var(--border-strong)}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--border-strong);margin:0 auto 12px}
+.sheet h2{font-size:16px;font-weight:500;margin:0 0 2px}
+label{display:block;font-size:12px;color:var(--text-secondary);margin:12px 0 4px}
+.input{width:100%;padding:10px 12px;font:inherit;font-size:20px;border:1px solid var(--border-strong);
+border-radius:8px;background:var(--surface-0);color:var(--text-primary)}
+.diff{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg-danger);color:var(--text-danger)}
+.diff.pos{background:var(--bg-success);color:var(--text-success)}
+.diff.zero{background:var(--surface-1);color:var(--text-secondary)}
+.diff small{display:block;opacity:.85}
+.btns{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;padding:11px;border-radius:8px;font:inherit;border:1px solid var(--border-strong);
+background:transparent;color:var(--text-primary);cursor:pointer}
+.btn.primary{background:var(--fill-accent);color:var(--on-accent);border-color:transparent}
+.toast{position:absolute;left:14px;right:14px;bottom:18px;background:var(--text-primary);color:var(--surface-0);
+padding:11px 14px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+.toast u{cursor:pointer;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}
+.grid>div{padding:0 8px;border-left:.5px solid var(--border)}
+.grid>div:first-child{padding-left:0;border-left:0}
+.grid small{display:block;color:var(--text-muted);font-size:12px;min-height:32px}
+.grid b{font-weight:500;font-size:15px;white-space:nowrap}
+.neg{color:var(--text-danger)}
+.tlink{background:none;border:0;padding:0;margin-top:8px;font:inherit;font-size:12px;color:var(--text-accent);text-decoration:underline;cursor:pointer}
+.hint{font-size:12px;color:var(--text-muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="intro">
+<h1>Ajuste de saldo — maqueta</h1>
+Cuatro pasos en la pestaña <b>Presupuesto</b>, sobre la tarjeta real de hoy. El paso 2 es interactivo: escribe tu saldo real y mira cómo cambia la diferencia.
+</div>
+
+<div class="stage">
+
+<!-- 1 -->
+<div class="col">
+<p class="step">1 · Pestaña Presupuesto</p>
+<div class="phone">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+
+<div class="card">
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Recibido</small><b class="ok">Q 5,000.00</b></div>
+<div><small>Pagado</small><b class="neg">Q 3,800.00</b></div>
+<div><small>Saldo actual</small><b class="ok">Q 1,200.00</b></div>
+</div>
+<hr>
+<div class="grid">
+<div><small>Falta pagar</small><b class="neg">−Q 900.00</b></div>
+<div><small>Falta recibir</small><b class="ok">+Q 500.00</b></div>
+<div><small>Saldo proyectado</small><b class="ok">Q 800.00</b></div>
+</div>
+<hr>
+<div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,400.00</span></div>
+<button class="link" type="button">
+<span>↻</span><span><b>¿No coincide con tu cuenta?</b><br>Ajustar balance al saldo real</span>
+</button>
+</div>
+
+<div class="card">
+<div class="row"><b>Comida</b><span class="muted">Q 900 / Q 1,200</span></div>
+<div class="row"><b>Servicios</b><span class="muted">Q 650 / Q 700</span></div>
+<div class="row"><b>Transporte</b><span class="muted">Q 300 / Q 400</span></div>
+</div>
+</div>
+<p class="caption">Tarjeta real de hoy. El enlace va justo bajo “Balance general”, la cifra que no incluye saldo inicial.</p>
+</div>
+
+<!-- 2 -->
+<div class="col">
+<p class="step">2 · Hoja “Ajustar saldo”</p>
+<div class="phone">
+<div class="dim">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card"><div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,400.00</span></div></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet">
+<div class="grab"></div>
+<h2>Ajustar saldo</h2>
+<div class="muted">Balance general de la app: <b>Q 2,400.00</b><br>(todo lo recibido menos todo lo pagado).</div>
+<label for="real">¿Cuánto hay realmente en tu cuenta?</label>
+<input id="real" class="input" inputmode="decimal" value="2150">
+<div id="diff" class="diff"></div>
+<div class="hint">Se guarda como un gasto en “Sin registrar”: baja el Balance general y el Saldo actual de este mes, pero no cuenta contra ningún presupuesto de categoría.</div>
+<div class="btns">
+<button class="btn" type="button">Cancelar</button>
+<button class="btn primary" type="button">Guardar ajuste</button>
+</div>
+</div>
+</div>
+<p class="caption">Cambia el monto: si tienes más de lo calculado, el ajuste se guarda como ingreso.</p>
+</div>
+
+<!-- 3 -->
+<div class="col">
+<p class="step">3 · Después de guardar</p>
+<div class="phone">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card">
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Recibido</small><b class="ok">Q 5,000.00</b></div>
+<div><small>Pagado</small><b class="neg">Q 4,050.00</b></div>
+<div><small>Saldo actual</small><b class="ok">Q 950.00</b></div>
+</div>
+<hr>
+<div class="grid">
+<div><small>Falta pagar</small><b class="neg">−Q 900.00</b></div>
+<div><small>Falta recibir</small><b class="ok">+Q 500.00</b></div>
+<div><small>Saldo proyectado</small><b class="ok">Q 550.00</b></div>
+</div>
+<hr>
+<div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,150.00</span></div>
+<button class="tlink" type="button">Último ajuste: hoy, − Q 250.00 · Editar</button>
+</div>
+<div class="card">
+<b>Movimientos de este mes</b>
+<div class="mv"><div>Sin registrar<small>Ajuste de saldo · hoy</small></div><div><span class="chip">ajuste</span> − Q 250.00</div></div>
+<div class="mv"><div>Supermercado<small>3 oct</small></div><div>− Q 180.00</div></div>
+<div class="mv"><div>Electricidad ↻<small>1 oct</small></div><div>− Q 420.00</div></div>
+</div>
+<div class="toast"><span>Balance ajustado: − Q 250.00</span><u>Deshacer</u></div>
+</div>
+<p class="caption">El texto del último ajuste es un enlace que abre la edición (también se puede tocar la fila en Movimientos). Queda visible y reversible. Los ajustes no entran en sugerencias de presupuesto ni en el promedio de 6 meses.</p>
+</div>
+
+<!-- 4 -->
+<div class="col">
+<p class="step">4 · Editar un ajuste</p>
+<div class="phone">
+<div class="dim">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card"><div class="row"><span class="muted">Balance general</span><span class="big ok">Q 2,150.00</span></div></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet">
+<div class="grab"></div>
+<h2>Editar ajuste</h2>
+<div class="muted">Registrado hoy · “Sin registrar”</div>
+<label for="adj">Monto del ajuste</label>
+<input id="adj" class="input" inputmode="decimal" value="-250">
+<div id="adjDiff" class="diff zero"></div>
+<div class="hint">Negativo = gastos que no registraste. Positivo = ingreso no registrado.</div>
+<div class="btns">
+<button class="btn" type="button" style="color:var(--text-danger)">Eliminar ajuste</button>
+<button class="btn primary" type="button">Guardar</button>
+</div>
+</div>
+</div>
+<p class="caption">Editas el monto del ajuste (no “lo que hay en la cuenta”), así sigue siendo correcto aunque hayas registrado otros movimientos después. Eliminar lo deshace por completo.</p>
+</div>
+
+</div>
+
+<script>
+const calculated = 2400;
+const fmt = n => 'Q ' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const input = document.getElementById('real');
+const diff = document.getElementById('diff');
+function update(){
+  const real = parseFloat(String(input.value).replace(',', '.'));
+  if (Number.isNaN(real)) { diff.className='diff zero'; diff.textContent='Escribe un monto'; return; }
+  const d = real - calculated;
+  if (d === 0) { diff.className='diff zero'; diff.innerHTML='Todo cuadra. No se guarda ningún ajuste.'; }
+  else if (d < 0) { diff.className='diff'; diff.innerHTML='Diferencia: − '+fmt(d)+'<small>Gastos que no registraste</small>'; }
+  else { diff.className='diff pos'; diff.innerHTML='Diferencia: + '+fmt(d)+'<small>Se registra como ingreso de ajuste</small>'; }
+}
+input.addEventListener('input', update); update();
+const adj=document.getElementById('adj'), adjDiff=document.getElementById('adjDiff');
+function updateAdj(){
+  const v=parseFloat(String(adj.value).replace(',', '.'));
+  if(Number.isNaN(v)){adjDiff.textContent='Escribe un monto';return;}
+  const overall=2400+v;
+  adjDiff.innerHTML='Balance general quedaría en <b>'+fmt(overall)+'</b>';
+}
+adj.addEventListener('input',updateAdj);updateAdj();
+</script>
+</body>
+</html>

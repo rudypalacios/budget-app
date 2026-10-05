@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Saldo actual con balance general (v1)</title>
+<style>
+:root{
+--surface-0:#faf9f5;--surface-1:#f0eee6;--surface-2:#ffffff;
+--text-primary:#141413;--text-secondary:#5e5d59;--text-muted:#87867f;
+--text-danger:#a32d2d;--text-success:#3b6d11;--text-accent:#185fa5;
+--bg-accent:#e6f1fb;--bg-success:#eaf3de;
+--border:rgba(20,20,19,.12);--border-strong:rgba(20,20,19,.25);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--surface-0:#1a1a19;--surface-1:#262624;--surface-2:#30302e;
+--text-primary:#faf9f5;--text-secondary:#b0aea5;--text-muted:#8a8880;
+--text-danger:#f09595;--text-success:#97c459;--text-accent:#85b7eb;
+--bg-accent:#0c447c;--bg-success:#27500a;
+--border:rgba(250,249,245,.14);--border-strong:rgba(250,249,245,.28);
+}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-1);color:var(--text-primary);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
+h1{font-size:18px;font-weight:500;margin:0 0 4px}
+.intro{max-width:1100px;margin:0 auto;padding:20px 16px 0;color:var(--text-secondary)}
+.stage{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:20px 16px 40px}
+.col{width:340px}
+.step{font-size:12px;color:var(--text-muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.caption{font-size:12px;color:var(--text-secondary);margin:8px 2px 0}
+.phone{height:430px;overflow:hidden;background:var(--surface-0);
+border:1px solid var(--border-strong);border-radius:28px;padding:16px 14px}
+.title{font-size:22px;font-weight:500;margin:6px 2px 2px}
+.sub{color:var(--text-muted);margin:0 2px 12px}
+.card{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.muted{color:var(--text-secondary)}
+.ok{color:var(--text-success)}
+.neg{color:var(--text-danger)}
+hr{border:0;border-top:.5px solid var(--border);margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}
+.grid>div{padding:0 8px;border-left:.5px solid var(--border)}
+.grid>div:first-child{padding-left:0;border-left:0}
+.grid small{display:block;color:var(--text-muted);font-size:12px;min-height:32px}
+.grid b{font-weight:500;font-size:15px;white-space:nowrap}
+.big{font-weight:500;font-size:20px}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}
+.note{margin-top:10px;font-size:12px;color:var(--text-secondary);padding:8px 10px;border-radius:8px;background:var(--surface-1)}
+.link{display:block;margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--bg-accent);
+color:var(--text-accent);font-size:13px}
+.hl{outline:1.5px dashed var(--text-accent);outline-offset:3px;border-radius:4px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--bg-success);color:var(--text-success);margin-left:6px}
+.math{max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--text-secondary)}
+.math code{background:var(--surface-2);border:.5px solid var(--border);padding:1px 6px;border-radius:6px}
+
+.eq{display:flex;justify-content:space-between;align-items:baseline;padding:2px 0}
+.eq .lbl{color:var(--text-secondary)}
+.eq .big{font-size:24px}
+.op{color:var(--text-muted);margin-right:3px}
+details{margin-top:12px;border-top:.5px solid var(--border)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+padding:10px 0 2px;color:var(--text-accent);font-size:13px}
+summary::-webkit-details-marker{display:none}
+summary .chev{display:inline-block;transition:transform .15s}
+details[open] summary .chev{transform:rotate(180deg)}
+details[open] summary .t-closed,details:not([open]) summary .t-open{display:none}
+.panel{padding-top:8px}
+.grid small i{display:block;font-style:normal;font-size:11px;color:var(--text-muted)}
+</style>
+</head>
+<body>
+<div class="intro">
+<h1>Saldo actual con saldo inicial — maqueta v2</h1>
+Fila superior: <b>Saldo inicial + Recibido − Pagado = Saldo actual</b>. La fila de abajo queda igual (con “Por pagar / Por cobrar”) pero ahora es un desplegable opcional. Los dos teléfonos son interactivos: toca “Ver proyección”.
+</div>
+
+<div class="stage">
+
+<div class="col">
+<p class="step">1 · Plegado (por defecto)</p>
+<div class="phone">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card">
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Saldo inicial</small><b>Q 11,928.29</b></div>
+<div><small><span class="op">+</span>Recibido</small><b class="ok">Q 0.00</b></div>
+<div><small><span class="op">−</span>Pagado</small><b class="neg">Q 1,000.00</b></div>
+</div>
+<hr>
+<div class="eq"><span class="lbl"><span class="op">=</span>Saldo actual</span><span class="big ok">Q 10,928.29</span></div>
+<details>
+<summary><span class="t-closed">Ver proyección del mes</span><span class="t-open">Ocultar proyección</span><span class="chev">⌄</span></summary>
+<div class="panel">
+<div class="grid">
+<div><small>Por pagar</small><b class="neg">−Q 23,766.40</b></div>
+<div><small>Por cobrar</small><b class="ok">+Q 20,974.67</b></div>
+<div><small>Saldo proyectado<i>al terminar el mes</i></small><b class="ok">Q 8,136.56</b></div>
+</div>
+</div>
+</details>
+<span class="link">Último ajuste: 4 oct, +Q 19,781.55 · Editar</span>
+</div>
+</div>
+<p class="caption">Solo lo esencial: de dónde partes, qué entró, qué salió y cuánto tienes hoy.</p>
+</div>
+
+<div class="col">
+<p class="step">2 · Desplegado</p>
+<div class="phone">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card">
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Saldo inicial</small><b>Q 11,928.29</b></div>
+<div><small><span class="op">+</span>Recibido</small><b class="ok">Q 0.00</b></div>
+<div><small><span class="op">−</span>Pagado</small><b class="neg">Q 1,000.00</b></div>
+</div>
+<hr>
+<div class="eq"><span class="lbl"><span class="op">=</span>Saldo actual</span><span class="big ok">Q 10,928.29</span></div>
+<details open>
+<summary><span class="t-closed">Ver proyección del mes</span><span class="t-open">Ocultar proyección</span><span class="chev">⌄</span></summary>
+<div class="panel">
+<div class="grid">
+<div><small>Por pagar</small><b class="neg">−Q 23,766.40</b></div>
+<div><small>Por cobrar</small><b class="ok">+Q 20,974.67</b></div>
+<div><small>Saldo proyectado<i>al terminar el mes</i></small><b class="ok">Q 8,136.56</b></div>
+</div>
+</div>
+</details>
+<span class="link">Último ajuste: 4 oct, +Q 19,781.55 · Editar</span>
+</div>
+</div>
+<p class="caption">Proyectado = Saldo actual − Por pagar + Por cobrar (10,928.29 − 23,766.40 + 20,974.67).</p>
+</div>
+
+</div>
+
+<div class="math">
+<b>Notas para implementar</b><br>
+• <b>Saldo inicial</b> = lo acumulado antes del día 1 del mes (todo lo recibido − todo lo pagado hasta el mes anterior). Hoy se puede derivar: <code>overall − recibido + pagado</code>. Los ajustes de saldo caen aquí si son de meses anteriores.<br>
+• <b>Saldo actual</b> = saldo inicial + recibido − pagado (igual al balance general de hoy). Se elimina la fila “Balance general”.<br>
+• <b>Por pagar / Por cobrar</b> reemplazan “Falta pagar / Falta recibir” (textos i18n es/en, hoja ⓘ).<br>
+• El desplegable se recordaría por dispositivo (estado plegado/desplegado); por defecto plegado. <i>Pregunta abierta:</i> ¿por defecto plegado o desplegado?
+</div>
+</body>
+</html>
