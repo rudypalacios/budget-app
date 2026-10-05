@@ -252,7 +252,13 @@ export type BudgetSummary = {
   stillToPay: number;
   incomePending: number;
   projected: number;
+  // Everything received minus everything paid since the account began,
+  // adjustments included. It is the card's "Current balance".
   overall: number;
+  // What the account held before this month: `overall` minus this month's net.
+  // Derived (not summed from history) so that opening + received - paid always
+  // equals `overall` exactly, whatever was paid outside the month's cycle.
+  opening: number;
 };
 
 // Same formulas as budget.tsx's summary card, extracted so they're testable
@@ -265,8 +271,8 @@ export function computeBudgetSummary({
   // A balance adjustment (FR-22) corrects the accumulated Overall balance, not
   // any one month: it usually stands for history the app never recorded, so
   // counting it as "received/paid this month" would make that month's figures
-  // wrong. Every monthly figure below leaves adjustments out; only `overall`
-  // keeps them.
+  // wrong. Every monthly figure below leaves adjustments out; `overall` (and so
+  // `opening` and `projected`, which build on it) keeps them.
   const expenses = allExpenses.filter((expense) => expense.categoryId !== ADJUSTMENT_CATEGORY_ID);
   const incomes = allIncomes.filter((income) => income.categoryId !== ADJUSTMENT_CATEGORY_ID);
 
@@ -299,8 +305,6 @@ export function computeBudgetSummary({
     )
     .reduce((sum, income) => sum + income.amountInDefaultCurrency, 0);
 
-  const projected = settled + incomePending - stillToPay;
-
   const allTimeIncomeReceived = allIncomes
     .filter((income) => income.paid && income.lifecycleState === 'active')
     .reduce((sum, income) => sum + income.amountInDefaultCurrency, 0);
@@ -309,5 +313,10 @@ export function computeBudgetSummary({
     .reduce((sum, expense) => sum + expense.amountInDefaultCurrency, 0);
   const overall = allTimeIncomeReceived - allTimeExpensesPaid;
 
-  return { received, paid, settled, stillToPay, incomePending, projected, overall };
+  // Projection starts from the whole current balance, not just this month's
+  // net: the money carried over from earlier months is still there at month end.
+  const projected = overall + incomePending - stillToPay;
+  const opening = overall - settled;
+
+  return { received, paid, settled, stillToPay, incomePending, projected, overall, opening };
 }

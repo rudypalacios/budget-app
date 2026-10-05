@@ -552,29 +552,27 @@
       "received": "Received",
       "paid": "Paid",
       "settledBalance": "Current balance",
-      "pending": "Left to pay",
-      "incomePending": "Left to receive",
+      "pending": "To pay",
+      "incomePending": "To receive",
       "projectedBalance": "Projected balance",
-      "overallBalance": "Overall balance",
-      "infoLabel": "How the summary is calculated"
+      "infoLabel": "How the summary is calculated",
+      "opening": "Opening balance",
+      "showMore": "Show projection and adjustment",
+      "hideMore": "Hide projection and adjustment"
     },
     "info": {
       "title": "How it's calculated",
       "settledBalance": {
         "title": "Current balance",
-        "body": "What you received minus what you paid this month."
+        "body": "Opening balance, plus what you received, minus what you paid this month."
       },
       "pending": {
-        "title": "Left to pay",
+        "title": "To pay",
         "body": "What is due this month and not yet paid. The Dashboard also counts overdue items from earlier months."
       },
       "projected": {
         "title": "Projected balance",
-        "body": "Current balance, minus what is left to pay, plus what is left to receive. It is what you would have at month end."
-      },
-      "overall": {
-        "title": "Overall balance",
-        "body": "Everything received minus everything paid since you started using the app. It has no starting balance, so it is not your bank balance."
+        "body": "Current balance, minus what is to pay, plus what is to receive. It is what you would have at month end."
       },
       "colors": {
         "title": "Bar colors",
@@ -584,7 +582,11 @@
         "ok": "Within budget"
       },
       "openPanel": "View in Dashboard",
-      "close": "Got it"
+      "close": "Got it",
+      "opening": {
+        "title": "Opening balance",
+        "body": "What you had before this month: everything received minus everything paid up to last month, plus balance adjustments. The app doesn't know what you had before you started using it; if it doesn't match your account, adjust it."
+      }
     },
     "categories": "Categories",
     "attention_one": "{{count}} needs attention",
@@ -638,15 +640,15 @@
       "categoryName": "Unrecorded",
       "sheet": {
         "title": "Adjust balance",
-        "appBalance": "The app's Overall balance: {{amount}} (everything received minus everything paid).",
+        "appBalance": "The app's current balance: {{amount}} (everything received minus everything paid).",
         "field": "How much is really in your account? ({{currency}})",
         "differenceExpense": "Difference: {{amount}}",
         "differenceExpenseHint": "Spending you didn't record",
         "differenceIncome": "Difference: {{amount}}",
         "differenceIncomeHint": "Saved as an adjustment income",
         "differenceNone": "Everything matches. No adjustment is saved.",
-        "explain": "Saved as an expense in “Unrecorded”. It only corrects the Overall balance: it doesn't change what you received or paid in any month, nor count against budgets.",
-        "explainIncome": "Saved as an income in “Unrecorded”. It only corrects the Overall balance: it doesn't change what you received or paid in any month, nor count against budgets.",
+        "explain": "Saved as an expense in “Unrecorded”. It corrects the current and projected balance: it doesn't change what you received or paid in any month, nor count against budgets.",
+        "explainIncome": "Saved as an income in “Unrecorded”. It corrects the current and projected balance: it doesn't change what you received or paid in any month, nor count against budgets.",
         "invalid": "Enter a valid amount.",
         "save": "Save adjustment",
         "saved": "Balance adjusted: {{amount}}",
@@ -657,7 +659,7 @@
         "subtitleExpense": "Spending you didn't record · {{date}}",
         "subtitleIncome": "Income you didn't record · {{date}}",
         "field": "Adjustment amount ({{currency}})",
-        "newBalance": "Overall balance would be {{amount}}",
+        "newBalance": "Current balance would be {{amount}}",
         "directionHint": "To change from expense to income, delete this adjustment and create another.",
         "invalid": "Enter an amount greater than zero.",
         "delete": "Delete adjustment",

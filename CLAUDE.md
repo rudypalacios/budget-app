@@ -573,6 +573,19 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Budget summary card — opening balance + collapsible projection (2026-10-05)** on
+branch `ccr-871ad464-7ovmsb`, mockup `.claude/design/prototypes/saldo-actual-v2.html`
+(owner-approved). The card now reads **Opening balance + Received − Paid =
+Current balance** (the old "Overall balance", whose footer row is gone).
+`computeBudgetSummary` gained `opening` (= `overall` − the month's net) and
+`projected` now starts from `overall`, not the month's net. Below it a toggle,
+collapsed by default, hides the projection row (renamed "To pay / To receive",
+"Projected balance · at month end") **and** the balance-adjustment link, which
+moved inside it. Balance adjustments now also move the opening, current and
+projected balance (never received/paid). Deviation from the mockup: the
+open/closed state is not remembered between visits (no per-device preference
+store exists yet). Unit-tested; not checked on a device or in a browser.
+
 **Balance adjustment (FR-22, Stage 19) — built (2026-10-04)** on branch
 `ccr-c853e9b1-ce33v1`, PR into `develop` pending the owner's review. The Budget
 tab's *Overall balance* has no opening balance, so unrecorded spending makes it
