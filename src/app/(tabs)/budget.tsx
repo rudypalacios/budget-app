@@ -242,7 +242,6 @@ export default function BudgetScreen() {
 
               <View style={styles.cell}>
                 <ThemedText type="caption">{t('budget.summary.projectedBalance')}</ThemedText>
-                <ThemedText type="caption">{t('budget.summary.projectedHint')}</ThemedText>
                 <ThemedText
                   type="default"
                   style={styles.resultValue}
@@ -264,6 +263,7 @@ export default function BudgetScreen() {
                 <Pressable
                   onPress={() => setIsAdjustOpen(true)}
                   accessibilityRole="button"
+                  hitSlop={Spacing.two}
                   style={styles.adjustAction}
                 >
                   <ThemedText type="smallBold" themeColor="tint">
@@ -515,9 +515,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: Spacing.two,
   },
+  // Tight under the question; hitSlop keeps the tap area at a comfortable size.
   adjustAction: {
-    minHeight: MinTouchTarget - Spacing.two,
-    justifyContent: 'center',
+    paddingTop: Spacing.half,
   },
   lastAdjustment: {
     marginTop: Spacing.two,

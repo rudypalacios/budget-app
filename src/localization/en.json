@@ -557,7 +557,6 @@
       "projectedBalance": "Projected balance",
       "infoLabel": "How the summary is calculated",
       "opening": "Opening balance",
-      "projectedHint": "at month end",
       "showMore": "Show projection and adjustment",
       "hideMore": "Hide projection and adjustment"
     },

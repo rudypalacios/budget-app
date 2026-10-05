@@ -557,7 +557,6 @@
       "projectedBalance": "Saldo proyectado",
       "infoLabel": "Cómo se calcula el resumen",
       "opening": "Saldo inicial",
-      "projectedHint": "al terminar el mes",
       "showMore": "Ver proyección y ajuste",
       "hideMore": "Ocultar proyección y ajuste"
     },
