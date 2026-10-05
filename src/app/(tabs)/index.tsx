@@ -12,12 +12,14 @@ import { ScreenScroll } from '@/components/screen-scroll';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Divider } from '@/components/ui/divider';
 import { Fab } from '@/components/ui/fab';
 import { GroupPickerDialog } from '@/components/ui/group-picker-dialog';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Spacing } from '@/constants/theme';
 import { GroupModeBar } from '@/features/payments/group-mode-bar';
 import { EditRowSheet } from '@/features/payments/edit-row-sheet';
+import { BucketHeader } from '@/features/payments/bucket-header';
 import { PaymentGroupCard } from '@/features/payments/payment-group-card';
 import { PaymentGroupMenu } from '@/features/payments/payment-group-menu';
 import { PaymentSummaryStrip } from '@/features/payments/payment-summary-strip';
@@ -458,7 +460,7 @@ export default function PaymentsScreen() {
       <PaymentRowItem
         key={row.id}
         row={row}
-        variant={inGroup ? 'member' : 'card'}
+        groupName={groupNameOf(row)}
         isEstimate={isEstimatedAmount(row, flow.infoFor(row))}
         categories={categories}
         defaultCurrency={defaultCurrency}
@@ -471,31 +473,23 @@ export default function PaymentsScreen() {
     );
   }
 
-  // Each loose row is its own card (panel-v4): outlined in danger when
-  // overdue, see-through once settled.
-  function renderLooseRow(row: PaymentRow, isOverdue: boolean) {
-    const isSettled = row.paid || row.skipped;
-    return (
-      <Card
-        key={row.id}
-        style={[
-          styles.rowCard,
-          isOverdue && { borderColor: theme.dangerBorder },
-          isSettled && styles.settledCard,
-        ]}
-      >
-        {renderPaymentRow(
-          row,
-          looseEntry(row),
-          false,
-          isGroupMode && isSelectableForGrouping(row, flow.isRemainder(row))
-            ? {
-                checked: selectedIds.has(row.id),
-                onChange: (checked) => toggleSelected(row.id, checked),
-              }
-            : undefined,
-        )}
-      </Card>
+  function groupNameOf(row: PaymentRow): string | null {
+    return groups.find((group) => group.id === row.recurringGroupId)?.name ?? null;
+  }
+
+  // Loose rows share one card per section, split by hairlines (v6 mockup) —
+  // overdue is told by the row's own red wording, not a red outline.
+  function renderLooseRow(row: PaymentRow) {
+    return renderPaymentRow(
+      row,
+      looseEntry(row),
+      false,
+      isGroupMode && isSelectableForGrouping(row, flow.isRemainder(row))
+        ? {
+            checked: selectedIds.has(row.id),
+            onChange: (checked) => toggleSelected(row.id, checked),
+          }
+        : undefined,
     );
   }
 
@@ -531,12 +525,21 @@ export default function PaymentsScreen() {
     });
   }
 
-  function renderBucket(bucket: DashboardBucket, emptyLabel: string, isOverdue = false) {
+  function renderBucket(bucket: DashboardBucket, emptyLabel: string) {
     const isEmpty = bucket.rows.length === 0 && bucket.groups.length === 0;
     if (isEmpty) return <ThemedText type="caption">{emptyLabel}</ThemedText>;
     return (
       <>
-        {bucket.rows.map((row) => renderLooseRow(row, isOverdue))}
+        {bucket.rows.length > 0 && (
+          <Card style={styles.looseCard}>
+            {bucket.rows.map((row, index) => (
+              <View key={row.id}>
+                {index > 0 && <Divider />}
+                {renderLooseRow(row)}
+              </View>
+            ))}
+          </Card>
+        )}
         {bucket.groups.map((section) => renderGroupSection(section))}
       </>
     );
@@ -583,18 +586,21 @@ export default function PaymentsScreen() {
 
         {summary.overdue.count > 0 && (
           <View style={styles.section}>
-            <SectionHeader
+            <BucketHeader
               title={t('payments.overdue')}
-              trailingText={figureText('overdue', summary.overdue)}
+              total={formatCurrency(summary.overdue.total, defaultCurrency)}
+              count={summary.overdue.count}
+              tone="danger"
             />
-            {renderBucket(overdue, t('payments.nothingOverdue'), true)}
+            {renderBucket(overdue, t('payments.nothingOverdue'))}
           </View>
         )}
 
         <View style={styles.section}>
-          <SectionHeader
+          <BucketHeader
             title={t('payments.upcoming')}
-            trailingText={figureText('upcoming', summary.upcoming)}
+            total={formatCurrency(summary.upcoming.total, defaultCurrency)}
+            count={summary.upcoming.count}
           />
           {renderBucket(upcoming, t('payments.nothingUpcoming'))}
         </View>
@@ -679,11 +685,8 @@ const styles = StyleSheet.create({
   section: {
     gap: Spacing.two,
   },
-  rowCard: {
-    paddingVertical: Spacing.three - Spacing.half * 2,
-  },
-  settledCard: {
-    backgroundColor: 'transparent',
+  looseCard: {
+    paddingVertical: Spacing.one,
   },
   completedHeader: {
     flexDirection: 'row',
