@@ -133,7 +133,10 @@ export function PaymentRowItem({
         accessibilityLabel={t('payments.detail.open', { name: row.name })}
         style={styles.content}
       >
-        <View style={styles.name}>
+        {/* A two-row, two-column grid: name and amount share the first row,
+            both pinned to the top so they line up; the second row (how late
+            or soon) spans the full width so a long wording can stretch. */}
+        <View style={styles.topLine}>
           {/* Long names wrap onto more lines rather than truncating
               (RN-PAN-F9). */}
           <View style={styles.nameRow}>
@@ -155,23 +158,24 @@ export function PaymentRowItem({
               </View>
             )}
           </View>
-          {isSkipped ? (
-            <ThemedText type="caption">{t('payments.status.skipped')}</ThemedText>
-          ) : (
-            !isSettled && <DueLine status={status} />
-          )}
+
+          <View style={styles.amount}>
+            <ThemedText
+              type="smallBold"
+              themeColor={isSettled ? 'textSecondary' : isIncome ? 'success' : 'text'}
+              style={isSettled && styles.regularWeight}
+            >
+              {amountLine}
+            </ThemedText>
+            {convertedLine !== null && <ThemedText type="caption">{convertedLine}</ThemedText>}
+          </View>
         </View>
 
-        <View style={styles.amount}>
-          <ThemedText
-            type="smallBold"
-            themeColor={isSettled ? 'textSecondary' : isIncome ? 'success' : 'text'}
-            style={isSettled && styles.regularWeight}
-          >
-            {amountLine}
-          </ThemedText>
-          {convertedLine !== null && <ThemedText type="caption">{convertedLine}</ThemedText>}
-        </View>
+        {isSkipped ? (
+          <ThemedText type="caption">{t('payments.status.skipped')}</ThemedText>
+        ) : (
+          !isSettled && <DueLine status={status} />
+        )}
       </Pressable>
 
       <PaymentRowMenu
@@ -299,22 +303,24 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     paddingVertical: Spacing.one,
   },
+  // The row's body: the name/amount line, then the status line under it.
   content: {
     flex: 1,
     minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
+    gap: Spacing.half,
+    justifyContent: 'center',
     minHeight: MinTouchTarget,
   },
-  name: {
-    flex: 1,
-    minWidth: 0,
-    gap: Spacing.half,
+  topLine: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
   },
   // No flexWrap: the name's own Text wraps inside the row, so the ↻ stays
   // beside the name instead of dropping onto a line of its own.
   nameRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: Spacing.one,
