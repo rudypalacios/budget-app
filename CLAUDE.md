@@ -573,6 +573,16 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Title + amount alignment everywhere (2026-10-05)** on branch
+`feat/title-amount-alignment` (off `develop` after #68). The two-row grid the
+Panel rows got in #68 — name and amount on the first row, both pinned to the
+top, the secondary lines under them spanning the full width — now also applies
+to the Panel group card, the Expenses tab's group header and "Recurrentes" rows,
+both Ingresos rows (recurring and one-time, whose "received" switch moves to the
+second row) and the Historial row. Not touched: the Budget tab's category cards
+and movement rows. Checked on the web build with a temporary preview page; not
+on a device.
+
 **Panel row alignment (2026-10-05)** on branch `feat/panel-row-alignment` (off
 `develop` after #67). In `PaymentRowItem` the name and the amount are now the
 first row of a two-row, two-column grid, both pinned to the top so they line up

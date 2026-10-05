@@ -80,27 +80,29 @@ export function PaymentGroupCard({
             )}
           </View>
 
-          <View style={styles.name}>
-            <ThemedText
-              type="smallBold"
-              themeColor={isCompleted ? 'textSecondary' : 'text'}
-              style={isCompleted && styles.regularWeight}
-            >
-              {section.name}
-            </ThemedText>
+          {/* Same two-row grid as a payment row: name, total and chevron on the
+              first row, pinned to the top so they line up; the status line
+              under them spans the full width. */}
+          <View style={styles.body}>
+            <View style={styles.topLine}>
+              <ThemedText
+                type="smallBold"
+                themeColor={isCompleted ? 'textSecondary' : 'text'}
+                style={[styles.nameText, isCompleted && styles.regularWeight]}
+              >
+                {section.name}
+              </ThemedText>
+              <ThemedText
+                type="smallBold"
+                themeColor={isCompleted ? 'textSecondary' : 'text'}
+                style={isCompleted && styles.regularWeight}
+              >
+                {`−${formatCurrency(summary.total, defaultCurrency)}`}
+              </ThemedText>
+              <ExpandChevron expanded={expanded} color={theme.textSecondary} />
+            </View>
             {!isCompleted && <GroupStatusLine summary={summary} />}
           </View>
-
-          <View style={styles.amount}>
-            <ThemedText
-              type="smallBold"
-              themeColor={isCompleted ? 'textSecondary' : 'text'}
-              style={isCompleted && styles.regularWeight}
-            >
-              {`−${formatCurrency(summary.total, defaultCurrency)}`}
-            </ThemedText>
-          </View>
-          <ExpandChevron expanded={expanded} color={theme.textSecondary} />
         </Pressable>
 
         <Pressable
@@ -261,16 +263,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: {
+  body: {
     flex: 1,
     minWidth: 0,
     gap: Spacing.half,
   },
+  topLine: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.two,
+  },
+  nameText: {
+    flex: 1,
+    minWidth: 0,
+  },
   regularWeight: {
     fontWeight: 400,
-  },
-  amount: {
-    alignItems: 'flex-end',
   },
   // 44px target; the negative margin keeps the glyph at the card's edge.
   kebab: {

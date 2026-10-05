@@ -64,40 +64,44 @@ export function HistoryRow({
         pressed && { backgroundColor: theme.backgroundSelected },
       ]}
     >
-      <View style={styles.main}>
+      {/* Name and amount on the first row, pinned to the top so they line up;
+          the date and category under them span the full width. */}
+      <View style={styles.topLine}>
         <ThemedText type="smallBold" style={styles.name}>
           {row.name}
         </ThemedText>
-        <ThemedText type="caption">{subtitle}</ThemedText>
-      </View>
-      <View style={styles.amount}>
-        <ThemedText type="smallBold" themeColor={amountColor} style={styles.amountText}>
-          {amount}
-        </ThemedText>
-        {isForeign && (
-          <ThemedText type="caption">
-            {formatCurrency(row.amountInDefaultCurrency, defaultCurrency)}
+        <View style={styles.amount}>
+          <ThemedText type="smallBold" themeColor={amountColor} style={styles.amountText}>
+            {amount}
           </ThemedText>
-        )}
+          {isForeign && (
+            <ThemedText type="caption">
+              {formatCurrency(row.amountInDefaultCurrency, defaultCurrency)}
+            </ThemedText>
+          )}
+        </View>
       </View>
+      <ThemedText type="caption">{subtitle}</ThemedText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    gap: 2,
+    justifyContent: 'center',
     minHeight: 64,
     paddingVertical: 12,
     paddingHorizontal: 14,
   },
-  main: {
-    flex: 1,
-    minWidth: 0,
+  topLine: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
   },
   name: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 15,
   },
   amount: {

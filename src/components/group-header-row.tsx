@@ -54,23 +54,27 @@ export function GroupHeaderRow<T extends GroupableItem>({
         )}
         style={styles.groupHeader}
       >
+        {/* Name and total on the first row, pinned to the top so they line
+            up; the member count under them spans the full width. */}
         <View style={styles.groupHeaderMain}>
-          <ThemedText type="smallBold">{section.name}</ThemedText>
+          <View style={styles.topLine}>
+            <ThemedText type="smallBold" style={styles.nameText}>
+              {section.name}
+            </ThemedText>
+            <ThemedText type="smallBold">
+              {`${isEstimate ? '≈ ' : ''}${formatCurrency(section.subtotal, defaultCurrency)}`}
+            </ThemedText>
+            <SymbolView
+              name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+              size={14}
+              weight="bold"
+              tintColor={theme.textSecondary}
+              style={[styles.chevron, { transform: [{ rotate: expanded ? '-90deg' : '90deg' }] }]}
+            />
+          </View>
           <ThemedText type="caption" themeColor="textSecondary">
             {t('recurringGroups.memberCount', { count: section.members.length })}
           </ThemedText>
-        </View>
-        <View style={styles.groupHeaderAside}>
-          <ThemedText type="smallBold">
-            {`${isEstimate ? '≈ ' : ''}${formatCurrency(section.subtotal, defaultCurrency)}`}
-          </ThemedText>
-          <SymbolView
-            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-            size={14}
-            weight="bold"
-            tintColor={theme.textSecondary}
-            style={{ transform: [{ rotate: expanded ? '-90deg' : '90deg' }] }}
-          />
         </View>
       </Pressable>
       {onOpenMenu && (
@@ -95,19 +99,24 @@ const styles = StyleSheet.create({
   groupHeader: {
     flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     borderRadius: Spacing.two,
   },
   groupHeaderMain: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
+    gap: Spacing.half,
   },
-  groupHeaderAside: {
+  topLine: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.two,
+  },
+  nameText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // The glyph is shorter than a text line: nudged down to sit on its middle.
+  chevron: {
+    marginTop: Spacing.one + Spacing.half,
   },
 });
