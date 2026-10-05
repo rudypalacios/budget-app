@@ -81,27 +81,31 @@ export function RecurringDefinitionRowItem({
           accessibilityLabel={`${t('common.edit')} ${definition.name}`}
           style={styles.body}
         >
-          <View style={styles.main}>
-            <ThemedText type="smallBold">{definition.name}</ThemedText>
-            <ThemedText type="caption" themeColor="textSecondary">
-              {`${t('expenses.row.dueOn', { day: definition.dueDay })} · ${kindLabel}`}
+          {/* Name and amount on the first row, pinned to the top so they line
+              up; the lines under them span the full width. */}
+          <View style={styles.topLine}>
+            <ThemedText type="smallBold" style={styles.nameText}>
+              {definition.name}
             </ThemedText>
-            <View style={styles.categoryLine}>
-              <CategoryLabel category={category} />
-              {endText && (
+            <View style={styles.amount}>
+              <ThemedText type="smallBold" themeColor="danger">
+                {`${isEstimate ? '≈ ' : ''}${formatCurrency(definition.amount, definition.currency)}`}
+              </ThemedText>
+              {definition.currency !== defaultCurrency && (
                 <ThemedText type="caption" themeColor="textSecondary">
-                  {`· ${endText}`}
+                  {`≈ ${formatCurrency(definition.amountInDefaultCurrency, defaultCurrency)}`}
                 </ThemedText>
               )}
             </View>
           </View>
-          <View style={styles.amount}>
-            <ThemedText type="smallBold" themeColor="danger">
-              {`${isEstimate ? '≈ ' : ''}${formatCurrency(definition.amount, definition.currency)}`}
-            </ThemedText>
-            {definition.currency !== defaultCurrency && (
+          <ThemedText type="caption" themeColor="textSecondary">
+            {`${t('expenses.row.dueOn', { day: definition.dueDay })} · ${kindLabel}`}
+          </ThemedText>
+          <View style={styles.categoryLine}>
+            <CategoryLabel category={category} />
+            {endText && (
               <ThemedText type="caption" themeColor="textSecondary">
-                {`≈ ${formatCurrency(definition.amountInDefaultCurrency, defaultCurrency)}`}
+                {`· ${endText}`}
               </ThemedText>
             )}
           </View>
@@ -125,13 +129,17 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+    minWidth: 0,
+    gap: Spacing.half,
+  },
+  topLine: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.two,
   },
-  main: {
+  nameText: {
     flex: 1,
-    gap: Spacing.half,
+    minWidth: 0,
   },
   categoryLine: {
     flexDirection: 'row',

@@ -105,27 +105,31 @@ export function RecurringIncomeRow({
         accessibilityLabel={t('common.edit') + ' ' + definition.name}
         style={styles.body}
       >
-        <View style={styles.main}>
-          <ThemedText type="smallBold">{definition.name}</ThemedText>
-          <ThemedText type="caption" themeColor="textSecondary">
-            {`${frequencyText} · ${t(isFixed ? 'income.row.fixed' : 'income.row.variable')}`}
+        {/* Name and amount on the first row, pinned to the top so they line
+            up; the lines under them span the full width. */}
+        <View style={styles.topLine}>
+          <ThemedText type="smallBold" style={styles.nameText}>
+            {definition.name}
           </ThemedText>
-          <View style={styles.categoryLine}>
-            <CategoryLabel category={category} />
-            {endText && (
-              <ThemedText type="caption" themeColor="textSecondary">
-                {`· ${endText}`}
-              </ThemedText>
-            )}
-          </View>
+          <IncomeAmount
+            amount={definition.amount}
+            currency={definition.currency}
+            amountInDefaultCurrency={definition.amount * definition.exchangeRateToDefault}
+            defaultCurrency={defaultCurrency}
+            approximate={!isFixed}
+          />
         </View>
-        <IncomeAmount
-          amount={definition.amount}
-          currency={definition.currency}
-          amountInDefaultCurrency={definition.amount * definition.exchangeRateToDefault}
-          defaultCurrency={defaultCurrency}
-          approximate={!isFixed}
-        />
+        <ThemedText type="caption" themeColor="textSecondary">
+          {`${frequencyText} · ${t(isFixed ? 'income.row.fixed' : 'income.row.variable')}`}
+        </ThemedText>
+        <View style={styles.categoryLine}>
+          <CategoryLabel category={category} />
+          {endText && (
+            <ThemedText type="caption" themeColor="textSecondary">
+              {`· ${endText}`}
+            </ThemedText>
+          )}
+        </View>
       </Pressable>
       <OverflowMenu
         accessibilityLabel={t('common.actionsFor', { name: definition.name })}
@@ -162,20 +166,24 @@ export function OneTimeIncomeRow({
         accessibilityLabel={t('common.edit') + ' ' + income.name}
         style={styles.body}
       >
-        <View style={styles.main}>
-          <ThemedText type="smallBold">{income.name}</ThemedText>
-          <ThemedText type="caption" themeColor="textSecondary">
-            {`${t('payments.status.expected')} · ${formatShortDate(income.date.toDate())}`}
+        <View style={styles.topLine}>
+          <ThemedText type="smallBold" style={styles.nameText}>
+            {income.name}
           </ThemedText>
-          <CategoryLabel category={category} />
-        </View>
-        <View style={styles.aside}>
           <IncomeAmount
             amount={income.amount}
             currency={income.currency}
             amountInDefaultCurrency={income.amountInDefaultCurrency}
             defaultCurrency={defaultCurrency}
           />
+        </View>
+        <View style={styles.bottomLine}>
+          <View style={styles.details}>
+            <ThemedText type="caption" themeColor="textSecondary">
+              {`${t('payments.status.expected')} · ${formatShortDate(income.date.toDate())}`}
+            </ThemedText>
+            <CategoryLabel category={category} />
+          </View>
           <Switch
             value={false}
             onValueChange={onMarkReceived}
@@ -204,13 +212,28 @@ const styles = StyleSheet.create({
   // row button; the ⋮ menu sits outside it.
   body: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
+    minWidth: 0,
+    gap: Spacing.half,
     minHeight: MinTouchTarget,
     paddingVertical: Spacing.two,
   },
-  main: {
+  topLine: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.two,
+  },
+  nameText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // One-time income: the expected date and category on the left, the
+  // "received" switch on the right.
+  bottomLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  details: {
     flex: 1,
     gap: Spacing.half,
   },
@@ -218,10 +241,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: Spacing.one,
-  },
-  aside: {
-    alignItems: 'flex-end',
     gap: Spacing.one,
   },
   amount: {
