@@ -573,6 +573,13 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Panel row alignment (2026-10-05)** on branch `feat/panel-row-alignment` (off
+`develop` after #67). In `PaymentRowItem` the name and the amount are now the
+first row of a two-row, two-column grid, both pinned to the top so they line up
+even when the name wraps or the amount has a converted line under it; the
+due-status line is the second row and spans the full width. Checked on the web
+build with a temporary preview page; not on a device.
+
 **Panel (Dashboard) — compact rows + detail sheet (2026-10-05)** on branch
 `ccr-871ad464-7ovmsb`, mockup `.claude/design/prototypes/panel-v6-compacto.html`
 (owner-approved; v5/v7 were tried and dropped). A row is now name + amount and,
