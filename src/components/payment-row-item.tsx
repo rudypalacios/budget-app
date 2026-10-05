@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CategoryIconCircle } from '@/components/category-icon';
 import { PaymentRowMenu, type PaymentRowMenuItem } from '@/components/payment-row-menu';
 import { ThemedText } from '@/components/themed-text';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -11,9 +12,8 @@ import { MinTouchTarget, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { categoryDisplayName } from '@/lib/category-display';
 import { formatCurrency } from '@/lib/format-currency';
-import { formatDayMonth } from '@/lib/format-date';
 import type { WithId } from '@/lib/firebase/firestore.types';
-import { buildPaymentDetail } from '@/lib/payment-detail';
+import { buildPaymentDetail, dueStatusText } from '@/lib/payment-detail';
 import { dueStatus, type DueStatus } from '@/lib/payment-summary';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { Category } from '@/types/firestore';
@@ -158,7 +158,7 @@ export function PaymentRowItem({
           {isSkipped ? (
             <ThemedText type="caption">{t('payments.status.skipped')}</ThemedText>
           ) : (
-            !isSettled && <DueLine date={row.date} status={status} />
+            !isSettled && <DueLine status={status} />
           )}
         </View>
 
@@ -178,6 +178,13 @@ export function PaymentRowItem({
         row={row}
         detail={detail}
         amountLine={amountLine}
+        leading={
+          <CategoryIconCircle
+            icon={category?.icon}
+            name={categoryName || row.name}
+            tone={isOverdue ? 'danger' : isIncome ? 'success' : 'neutral'}
+          />
+        }
         defaultCurrency={defaultCurrency}
         primary={primary}
         items={menuItems}
@@ -250,19 +257,11 @@ function StateControl({
 
 // "Overdue by 15 days" / "Due today" / "In 6 days · 25 sep". The icon and
 // the wording carry the state; the color only reinforces it (RN-PAN-F4).
-export function DueLine({ date, status }: { date: Date; status: DueStatus }) {
-  const { t, i18n } = useTranslation();
+export function DueLine({ status }: { status: DueStatus }) {
+  const { t } = useTranslation();
   const theme = useTheme();
 
-  const text =
-    status.kind === 'overdue'
-      ? t('payments.due.overdue', { count: status.days })
-      : status.kind === 'today'
-        ? t('payments.due.today')
-        : t('payments.due.upcoming', {
-            count: status.days,
-            date: formatDayMonth(date, i18n.language),
-          });
+  const text = dueStatusText(status, t);
   const color =
     status.kind === 'overdue'
       ? theme.danger

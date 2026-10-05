@@ -1,4 +1,4 @@
-import { type PropsWithChildren } from 'react';
+import { type PropsWithChildren, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -21,6 +21,10 @@ export type ActionSheetProps = PropsWithChildren<{
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  // Replaces the title row (and its ✕) with custom content, for a sheet that
+  // opens with its own header — a row's detail sheet. `title` still names the
+  // dialog for screen readers; the backdrop still closes it.
+  header?: ReactNode;
 }>;
 
 // Content never grows past this share of the window, so the scrim above the
@@ -37,7 +41,7 @@ const MAX_HEIGHT_RATIO = 0.88;
 // onRequestClose, the content gets role="dialog" + aria-modal, focus is
 // trapped inside and returned to the trigger on close — so none of that is
 // reimplemented here. Native back button also routes through onRequestClose.
-export function ActionSheet({ isOpen, onClose, title, children }: ActionSheetProps) {
+export function ActionSheet({ isOpen, onClose, title, header, children }: ActionSheetProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -79,16 +83,20 @@ export function ActionSheet({ isOpen, onClose, title, children }: ActionSheetPro
         >
           <View style={[styles.handle, { backgroundColor: theme.border }]} />
 
-          <View style={styles.header}>
-            <ThemedText type="smallBold" style={styles.title} accessibilityRole="header">
-              {title}
-            </ThemedText>
-            <IconButton
-              name={{ ios: 'xmark', android: 'close', web: 'close' }}
-              onPress={onClose}
-              accessibilityLabel={t('common.closeDialog')}
-            />
-          </View>
+          {header ? (
+            <View style={styles.header}>{header}</View>
+          ) : (
+            <View style={styles.header}>
+              <ThemedText type="smallBold" style={styles.title} accessibilityRole="header">
+                {title}
+              </ThemedText>
+              <IconButton
+                name={{ ios: 'xmark', android: 'close', web: 'close' }}
+                onPress={onClose}
+                accessibilityLabel={t('common.closeDialog')}
+              />
+            </View>
+          )}
 
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             {children}

@@ -900,7 +900,8 @@
       "editRecurringExpense": "Changes it from now on, in Expenses",
       "editRecurringIncome": "Changes it from now on, in Income",
       "payOther": "Pay another amount…",
-      "payOtherDescription": "Confirm an amount different from the usual one"
+      "payOtherDescription": "Confirm an amount different from the usual one",
+      "moveToGroup": "Move to group…"
     },
     "movedToCompleted": "\"{{name}}\" moved to Completed.",
     "backToPending": "\"{{name}}\" is pending again.",
@@ -988,7 +989,9 @@
       "converted": "Equivalent",
       "undoPaid": "Undo payment",
       "undoReceived": "Undo receipt",
-      "noDate": "No date"
+      "noDate": "No date",
+      "state": "Status",
+      "monthly": "monthly"
     }
   },
   "recurringGroups": {

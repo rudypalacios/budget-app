@@ -900,7 +900,8 @@
       "editRecurringExpense": "Cambia lo de aquí en adelante, en Gastos",
       "editRecurringIncome": "Cambia lo de aquí en adelante, en Ingresos",
       "payOther": "Pagar otro monto…",
-      "payOtherDescription": "Confirma un monto distinto al de siempre"
+      "payOtherDescription": "Confirma un monto distinto al de siempre",
+      "moveToGroup": "Mover a grupo…"
     },
     "movedToCompleted": "«{{name}}» pasó a Completados.",
     "backToPending": "«{{name}}» volvió a pendientes.",
@@ -988,7 +989,9 @@
       "converted": "Equivalente",
       "undoPaid": "Deshacer pago",
       "undoReceived": "Deshacer recepción",
-      "noDate": "Sin fecha"
+      "noDate": "Sin fecha",
+      "state": "Estado",
+      "monthly": "mensual"
     }
   },
   "recurringGroups": {

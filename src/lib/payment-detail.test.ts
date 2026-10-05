@@ -90,4 +90,17 @@ describe('buildPaymentDetail', () => {
       isEstimate: true,
     });
   });
+
+  it('names the frequency only for a recurring expense', () => {
+    expect(buildPaymentDetail(row({ kind: 'recurringInstance' }), context).frequency).toBe(
+      'monthly',
+    );
+    expect(buildPaymentDetail(row(), context).frequency).toBeNull();
+    const income = row({ kind: 'recurringInstance', direction: 'income' });
+    expect(buildPaymentDetail(income, context).frequency).toBeNull();
+  });
+
+  it('keeps how late or soon a row is', () => {
+    expect(buildPaymentDetail(row(), context).due).toEqual({ kind: 'overdue', days: 4 });
+  });
 });

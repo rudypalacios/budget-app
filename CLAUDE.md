@@ -580,8 +580,10 @@ only while pending, the relative time ("Venció hace N días" / "Vence hoy" /
 "En N días" — the date is gone from the list). A round control on the left pays,
 undoes or reactivates for **every** row (it replaces the category icon, the wide
 "Marcar como pagado" button and the ✓ on paid rows); tapping the rest of the
-row opens `PaymentRowMenu`, now a detail sheet: amount, date (due, or paid on),
-category, kind (recurring/one-time, variable), group, the foreign-currency
+row opens `PaymentRowMenu`, now a detail sheet laid out like the mockup (category
+icon + name + amount header with no title bar, hairline-separated facts, the main
+button, then plain text actions with ›): due or paid date, status, category, kind
+(recurring/one-time, monthly for expenses, variable), group, the foreign-currency
 equivalent, the main pay/undo button and the **same actions the old ⋮ menu had**
 (unchanged, each still only where it applied — "Pagar otro monto…" only for a
 fixed recurring in the default currency). The ⋮ is gone from rows (the group
