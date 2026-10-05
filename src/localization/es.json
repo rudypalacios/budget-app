@@ -552,29 +552,28 @@
       "received": "Recibido",
       "paid": "Pagado",
       "settledBalance": "Saldo actual",
-      "pending": "Falta pagar",
-      "incomePending": "Falta recibir",
+      "pending": "Por pagar",
+      "incomePending": "Por cobrar",
       "projectedBalance": "Saldo proyectado",
-      "overallBalance": "Balance general",
-      "infoLabel": "Cómo se calcula el resumen"
+      "infoLabel": "Cómo se calcula el resumen",
+      "opening": "Saldo inicial",
+      "projectedHint": "al terminar el mes",
+      "showMore": "Ver proyección y ajuste",
+      "hideMore": "Ocultar proyección y ajuste"
     },
     "info": {
       "title": "Cómo se calcula",
       "settledBalance": {
         "title": "Saldo actual",
-        "body": "Lo recibido menos lo pagado este mes."
+        "body": "Saldo inicial, más lo recibido, menos lo pagado este mes."
       },
       "pending": {
-        "title": "Falta pagar",
+        "title": "Por pagar",
         "body": "Lo que vence este mes y aún no pagas. El Panel también cuenta vencidos de meses anteriores."
       },
       "projected": {
         "title": "Saldo proyectado",
-        "body": "Saldo actual, menos lo que falta pagar, más lo que falta recibir. Es lo que te quedaría a fin de mes."
-      },
-      "overall": {
-        "title": "Balance general",
-        "body": "Todo lo recibido menos todo lo pagado desde que usas la app. No incluye un saldo inicial, así que no es el saldo de tu cuenta."
+        "body": "Saldo actual, menos lo que está por pagar, más lo que está por cobrar. Es lo que te quedaría al terminar el mes."
       },
       "colors": {
         "title": "Colores de las barras",
@@ -584,7 +583,11 @@
         "ok": "Dentro del presupuesto"
       },
       "openPanel": "Ver en el Panel",
-      "close": "Entendido"
+      "close": "Entendido",
+      "opening": {
+        "title": "Saldo inicial",
+        "body": "Lo que tenías antes de este mes: todo lo recibido menos todo lo pagado hasta el mes anterior, más los ajustes de saldo. La app no conoce tu saldo previo a usarla; si no coincide con tu cuenta, ajústalo."
+      }
     },
     "categories": "Categorías",
     "attention_one": "{{count}} requiere atención",
@@ -638,15 +641,15 @@
       "categoryName": "Sin registrar",
       "sheet": {
         "title": "Ajustar saldo",
-        "appBalance": "Balance general de la app: {{amount}} (todo lo recibido menos todo lo pagado).",
+        "appBalance": "Saldo actual de la app: {{amount}} (todo lo recibido menos todo lo pagado).",
         "field": "¿Cuánto hay realmente en tu cuenta? ({{currency}})",
         "differenceExpense": "Diferencia: {{amount}}",
         "differenceExpenseHint": "Gastos que no registraste",
         "differenceIncome": "Diferencia: {{amount}}",
         "differenceIncomeHint": "Se registra como ingreso de ajuste",
         "differenceNone": "Todo cuadra. No se guarda ningún ajuste.",
-        "explain": "Se guarda como un gasto en “Sin registrar”. Corrige solo el Balance general: no cambia lo recibido ni lo pagado de ningún mes, ni cuenta contra los presupuestos.",
-        "explainIncome": "Se guarda como un ingreso en “Sin registrar”. Corrige solo el Balance general: no cambia lo recibido ni lo pagado de ningún mes, ni cuenta contra los presupuestos.",
+        "explain": "Se guarda como un gasto en “Sin registrar”. Corrige el saldo actual y el proyectado: no cambia lo recibido ni lo pagado de ningún mes, ni cuenta contra los presupuestos.",
+        "explainIncome": "Se guarda como un ingreso en “Sin registrar”. Corrige el saldo actual y el proyectado: no cambia lo recibido ni lo pagado de ningún mes, ni cuenta contra los presupuestos.",
         "invalid": "Escribe un monto válido.",
         "save": "Guardar ajuste",
         "saved": "Balance ajustado: {{amount}}",
@@ -657,7 +660,7 @@
         "subtitleExpense": "Gastos que no registraste · {{date}}",
         "subtitleIncome": "Ingreso que no registraste · {{date}}",
         "field": "Monto del ajuste ({{currency}})",
-        "newBalance": "Balance general quedaría en {{amount}}",
+        "newBalance": "El saldo actual quedaría en {{amount}}",
         "directionHint": "Para pasar de gasto a ingreso, elimina este ajuste y crea otro.",
         "invalid": "Escribe un monto mayor que cero.",
         "delete": "Eliminar ajuste",

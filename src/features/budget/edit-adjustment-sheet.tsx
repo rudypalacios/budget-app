@@ -24,7 +24,7 @@ export type EditAdjustmentSheetProps = {
   isOpen: boolean;
   onClose: () => void;
   last: LastAdjustment;
-  // The Overall balance the app shows today (BudgetSummary.overall).
+  // The current balance the app shows today (BudgetSummary.overall).
   appBalance: number;
   defaultCurrency: CurrencyCode;
 };

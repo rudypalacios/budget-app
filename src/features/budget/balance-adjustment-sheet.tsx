@@ -19,14 +19,14 @@ import type { CurrencyCode } from '@/types/firestore';
 export type BalanceAdjustmentSheetProps = {
   isOpen: boolean;
   onClose: () => void;
-  // The Overall balance the app shows today (BudgetSummary.overall).
+  // The current balance the app shows today (BudgetSummary.overall).
   appBalance: number;
   defaultCurrency: CurrencyCode;
 };
 
 // Lets the user say what is really in their account; the difference with the
 // app's Overall balance is saved as an adjustment (src/store/balance-adjustment.ts).
-// The Overall balance has no opening balance (see the budget.info.overall help
+// The balance has no known starting point (see the budget.info.opening help
 // text), so unrecorded spending makes it drift — this is the way to re-anchor it.
 export function BalanceAdjustmentSheet({
   isOpen,

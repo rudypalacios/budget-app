@@ -52,7 +52,7 @@ export default function BudgetScreen() {
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isNoBudgetOpen, setIsNoBudgetOpen] = useState(false);
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
-  const [isAdjustHintOpen, setIsAdjustHintOpen] = useState(false);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isEditAdjustmentOpen, setIsEditAdjustmentOpen] = useState(false);
   const theme = useTheme();
 
@@ -156,70 +156,31 @@ export default function BudgetScreen() {
           />
         </View>
 
+        {/* Opening + received - paid = current balance, read left to right. The
+            operators ride on the labels so the three columns stay amounts only. */}
         <View style={styles.gridRow}>
           <View style={styles.cell}>
-            <ThemedText type="caption">{t('budget.summary.received')}</ThemedText>
-            <ThemedText type="smallBold" style={styles.figure} themeColor="success">
-              {formatSignedCurrency(summary.received, defaultCurrency, { showPlus: true })}
+            <ThemedText type="caption">{t('budget.summary.opening')}</ThemedText>
+            <ThemedText type="smallBold" style={styles.figure}>
+              {formatSignedCurrency(summary.opening, defaultCurrency)}
             </ThemedText>
           </View>
 
           <Divider style={styles.verticalDivider} />
 
           <View style={styles.cell}>
-            <ThemedText type="caption">{t('budget.summary.paid')}</ThemedText>
+            <ThemedText type="caption">+ {t('budget.summary.received')}</ThemedText>
+            <ThemedText type="smallBold" style={styles.figure} themeColor="success">
+              {formatSignedCurrency(summary.received, defaultCurrency)}
+            </ThemedText>
+          </View>
+
+          <Divider style={styles.verticalDivider} />
+
+          <View style={styles.cell}>
+            <ThemedText type="caption">− {t('budget.summary.paid')}</ThemedText>
             <ThemedText type="smallBold" style={styles.figure} themeColor="danger">
-              {formatSignedCurrency(-summary.paid, defaultCurrency)}
-            </ThemedText>
-          </View>
-
-          <Divider style={styles.verticalDivider} />
-
-          <View style={styles.cell}>
-            <ThemedText type="caption">{t('budget.summary.settledBalance')}</ThemedText>
-            <ThemedText
-              type="default"
-              style={styles.resultValue}
-              themeColor={summary.settled >= 0 ? 'success' : 'danger'}
-            >
-              {formatSignedCurrency(summary.settled, defaultCurrency)}
-            </ThemedText>
-          </View>
-        </View>
-
-        <Divider style={styles.rowDivider} />
-
-        <View style={styles.gridRow}>
-          <View style={styles.cell}>
-            <ThemedText type="caption">{t('budget.summary.pending')}</ThemedText>
-            <ThemedText
-              type="smallBold"
-              style={styles.figure}
-              themeColor={summary.stillToPay > 0 ? 'danger' : 'success'}
-            >
-              {formatSignedCurrency(-summary.stillToPay, defaultCurrency)}
-            </ThemedText>
-          </View>
-
-          <Divider style={styles.verticalDivider} />
-
-          <View style={styles.cell}>
-            <ThemedText type="caption">{t('budget.summary.incomePending')}</ThemedText>
-            <ThemedText type="smallBold" style={styles.figure} themeColor="success">
-              {formatSignedCurrency(summary.incomePending, defaultCurrency, { showPlus: true })}
-            </ThemedText>
-          </View>
-
-          <Divider style={styles.verticalDivider} />
-
-          <View style={styles.cell}>
-            <ThemedText type="caption">{t('budget.summary.projectedBalance')}</ThemedText>
-            <ThemedText
-              type="default"
-              style={styles.resultValue}
-              themeColor={summary.projected >= 0 ? 'success' : 'danger'}
-            >
-              {formatSignedCurrency(summary.projected, defaultCurrency)}
+              {formatSignedCurrency(summary.paid, defaultCurrency)}
             </ThemedText>
           </View>
         </View>
@@ -227,7 +188,7 @@ export default function BudgetScreen() {
         <Divider style={styles.rowDivider} />
 
         <View style={styles.footerRow}>
-          <ThemedText type="caption">{t('budget.summary.overallBalance')}</ThemedText>
+          <ThemedText type="caption">= {t('budget.summary.settledBalance')}</ThemedText>
           <ThemedText
             type="default"
             style={styles.footerValue}
@@ -237,60 +198,105 @@ export default function BudgetScreen() {
           </ThemedText>
         </View>
 
-        {/* The blue call to action only shows while there is no adjustment:
-            once one exists, the "Last adjustment · Edit" link below takes its
-            place, and deleting the adjustment brings this back. */}
-        {!lastAdjustment && (
-          <View style={[styles.adjustBox, { backgroundColor: theme.tintSurface }]}>
-            {/* Collapsed: only the question, to keep the card short. Tapping
-                it reveals the action line, which is what opens the sheet. */}
-            <Pressable
-              onPress={() => setIsAdjustHintOpen((value) => !value)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isAdjustHintOpen }}
-              style={styles.adjustHeader}
-            >
-              <ThemedText type="small" themeColor="tint">
-                {t('budget.adjustment.linkHint')}
-              </ThemedText>
-              <ExpandChevron expanded={isAdjustHintOpen} color={theme.tint} />
-            </Pressable>
-            {isAdjustHintOpen && (
+        {/* The projection and the balance adjustment are optional detail: the
+            projection can confuse some people, and the adjustment is rarely
+            needed, so both stay behind one toggle. Collapsed by default. */}
+        <Pressable
+          onPress={() => setIsDetailOpen((value) => !value)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isDetailOpen }}
+          style={styles.detailToggle}
+        >
+          <ThemedText type="small" themeColor="tint">
+            {t(isDetailOpen ? 'budget.summary.hideMore' : 'budget.summary.showMore')}
+          </ThemedText>
+          <ExpandChevron expanded={isDetailOpen} color={theme.tint} />
+        </Pressable>
+
+        {isDetailOpen && (
+          <>
+            <View style={styles.gridRow}>
+              <View style={styles.cell}>
+                <ThemedText type="caption">{t('budget.summary.pending')}</ThemedText>
+                <ThemedText
+                  type="smallBold"
+                  style={styles.figure}
+                  themeColor={summary.stillToPay > 0 ? 'danger' : 'success'}
+                >
+                  {formatSignedCurrency(-summary.stillToPay, defaultCurrency)}
+                </ThemedText>
+              </View>
+
+              <Divider style={styles.verticalDivider} />
+
+              <View style={styles.cell}>
+                <ThemedText type="caption">{t('budget.summary.incomePending')}</ThemedText>
+                <ThemedText type="smallBold" style={styles.figure} themeColor="success">
+                  {formatSignedCurrency(summary.incomePending, defaultCurrency, {
+                    showPlus: true,
+                  })}
+                </ThemedText>
+              </View>
+
+              <Divider style={styles.verticalDivider} />
+
+              <View style={styles.cell}>
+                <ThemedText type="caption">{t('budget.summary.projectedBalance')}</ThemedText>
+                <ThemedText type="caption">{t('budget.summary.projectedHint')}</ThemedText>
+                <ThemedText
+                  type="default"
+                  style={styles.resultValue}
+                  themeColor={summary.projected >= 0 ? 'success' : 'danger'}
+                >
+                  {formatSignedCurrency(summary.projected, defaultCurrency)}
+                </ThemedText>
+              </View>
+            </View>
+
+            {/* The blue call to action only shows while there is no adjustment:
+                once one exists, the "Last adjustment · Edit" link takes its
+                place, and deleting the adjustment brings this back. */}
+            {!lastAdjustment && (
+              <View style={[styles.adjustBox, { backgroundColor: theme.tintSurface }]}>
+                <ThemedText type="small" themeColor="tint">
+                  {t('budget.adjustment.linkHint')}
+                </ThemedText>
+                <Pressable
+                  onPress={() => setIsAdjustOpen(true)}
+                  accessibilityRole="button"
+                  style={styles.adjustAction}
+                >
+                  <ThemedText type="smallBold" themeColor="tint">
+                    {t('budget.adjustment.link')}
+                  </ThemedText>
+                </Pressable>
+              </View>
+            )}
+
+            {lastAdjustment && (
               <Pressable
-                onPress={() => setIsAdjustOpen(true)}
+                onPress={() => setIsEditAdjustmentOpen(true)}
                 accessibilityRole="button"
-                style={styles.adjustAction}
+                style={styles.lastAdjustment}
               >
-                <ThemedText type="smallBold" themeColor="tint">
-                  {t('budget.adjustment.link')}
+                <ThemedText type="caption" themeColor="tint" style={styles.underline}>
+                  {t('budget.adjustment.lastLink', {
+                    date: formatDayMonth(
+                      lastAdjustment.record.paidDate?.toDate() ?? new Date(),
+                      i18n.language,
+                    ),
+                    amount: formatSignedCurrency(
+                      lastAdjustment.kind === 'expense'
+                        ? -lastAdjustment.record.amountInDefaultCurrency
+                        : lastAdjustment.record.amountInDefaultCurrency,
+                      defaultCurrency,
+                      { showPlus: true },
+                    ),
+                  })}
                 </ThemedText>
               </Pressable>
             )}
-          </View>
-        )}
-
-        {lastAdjustment && (
-          <Pressable
-            onPress={() => setIsEditAdjustmentOpen(true)}
-            accessibilityRole="button"
-            style={styles.lastAdjustment}
-          >
-            <ThemedText type="caption" themeColor="tint" style={styles.underline}>
-              {t('budget.adjustment.lastLink', {
-                date: formatDayMonth(
-                  lastAdjustment.record.paidDate?.toDate() ?? new Date(),
-                  i18n.language,
-                ),
-                amount: formatSignedCurrency(
-                  lastAdjustment.kind === 'expense'
-                    ? -lastAdjustment.record.amountInDefaultCurrency
-                    : lastAdjustment.record.amountInDefaultCurrency,
-                  defaultCurrency,
-                  { showPlus: true },
-                ),
-              })}
-            </ThemedText>
-          </Pressable>
+          </>
         )}
       </Card>
 
@@ -365,7 +371,7 @@ const LEGEND_ITEMS: { key: 'over' | 'mayExceed' | 'exact' | 'ok'; color: ThemeCo
   { key: 'ok', color: 'tint' },
 ];
 
-const INFO_BLOCKS = ['settledBalance', 'pending', 'projected', 'overall'] as const;
+const INFO_BLOCKS = ['opening', 'settledBalance', 'pending', 'projected'] as const;
 
 // Explains the summary card's formulas. "Left to pay" deliberately differs
 // from the Dashboard's (this month only vs. everything overdue), which is
@@ -499,21 +505,17 @@ const styles = StyleSheet.create({
   rowDivider: {
     marginVertical: Spacing.one,
   },
-  adjustBox: {
-    marginTop: Spacing.two,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  adjustHeader: {
+  detailToggle: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.two,
     minHeight: MinTouchTarget,
   },
+  adjustBox: {
+    borderRadius: 8,
+    padding: Spacing.two,
+  },
   adjustAction: {
-    paddingHorizontal: Spacing.two,
-    paddingBottom: Spacing.two,
     minHeight: MinTouchTarget - Spacing.two,
     justifyContent: 'center',
   },

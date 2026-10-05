@@ -672,14 +672,21 @@ describe('computeBudgetSummary', () => {
     expect(summary.settled).toBeCloseTo(-8761.83, 2);
     expect(summary.stillToPay).toBeCloseTo(592.85, 2);
     expect(summary.incomePending).toBeCloseTo(6755.48, 2);
-    expect(summary.projected).toBeCloseTo(-2599.2, 2);
     expect(summary.overall).toBeCloseTo(-14500.89, 2);
+    // Projection starts from the current (overall) balance, not the month's net.
+    expect(summary.projected).toBeCloseTo(-14500.89 + 6755.48 - 592.85, 2);
+    expect(summary.opening).toBeCloseTo(-14500.89 + 8761.83, 2);
+  });
+
+  it('opening + received - paid always equals the current balance', () => {
+    const summary = computeBudgetSummary({ expenses, incomes, cycleRange: CYCLE_RANGE });
+    expect(summary.opening + summary.received - summary.paid).toBeCloseTo(summary.overall, 2);
   });
 
   describe('balance adjustments (FR-22)', () => {
     const base = computeBudgetSummary({ expenses, incomes, cycleRange: CYCLE_RANGE });
 
-    it('an income adjustment moves only the overall balance', () => {
+    it('an income adjustment moves the overall balance, not the month\'s figures', () => {
       const adjustment = oneTimeIncome({
         id: 'adj-income',
         categoryId: ADJUSTMENT_CATEGORY_ID,
@@ -695,11 +702,12 @@ describe('computeBudgetSummary', () => {
 
       expect(summary.received).toBe(base.received);
       expect(summary.settled).toBe(base.settled);
-      expect(summary.projected).toBe(base.projected);
       expect(summary.overall).toBeCloseTo(base.overall + 19816.5, 2);
+      expect(summary.projected).toBeCloseTo(base.projected + 19816.5, 2);
+      expect(summary.opening).toBeCloseTo(base.opening + 19816.5, 2);
     });
 
-    it('an expense adjustment moves only the overall balance', () => {
+    it('an expense adjustment moves the overall balance, not the month\'s figures', () => {
       const adjustment = oneTimeExpense({
         id: 'adj-expense',
         categoryId: ADJUSTMENT_CATEGORY_ID,
@@ -715,8 +723,9 @@ describe('computeBudgetSummary', () => {
 
       expect(summary.paid).toBe(base.paid);
       expect(summary.settled).toBe(base.settled);
-      expect(summary.projected).toBe(base.projected);
       expect(summary.overall).toBeCloseTo(base.overall - 250, 2);
+      expect(summary.projected).toBeCloseTo(base.projected - 250, 2);
+      expect(summary.opening).toBeCloseTo(base.opening - 250, 2);
     });
   });
 
