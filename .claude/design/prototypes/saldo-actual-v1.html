@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Saldo actual con balance general (v1)</title>
+<style>
+:root{
+--surface-0:#faf9f5;--surface-1:#f0eee6;--surface-2:#ffffff;
+--text-primary:#141413;--text-secondary:#5e5d59;--text-muted:#87867f;
+--text-danger:#a32d2d;--text-success:#3b6d11;--text-accent:#185fa5;
+--bg-accent:#e6f1fb;--bg-success:#eaf3de;
+--border:rgba(20,20,19,.12);--border-strong:rgba(20,20,19,.25);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--surface-0:#1a1a19;--surface-1:#262624;--surface-2:#30302e;
+--text-primary:#faf9f5;--text-secondary:#b0aea5;--text-muted:#8a8880;
+--text-danger:#f09595;--text-success:#97c459;--text-accent:#85b7eb;
+--bg-accent:#0c447c;--bg-success:#27500a;
+--border:rgba(250,249,245,.14);--border-strong:rgba(250,249,245,.28);
+}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-1);color:var(--text-primary);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
+h1{font-size:18px;font-weight:500;margin:0 0 4px}
+.intro{max-width:1100px;margin:0 auto;padding:20px 16px 0;color:var(--text-secondary)}
+.stage{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:20px 16px 40px}
+.col{width:340px}
+.step{font-size:12px;color:var(--text-muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.caption{font-size:12px;color:var(--text-secondary);margin:8px 2px 0}
+.phone{height:430px;overflow:hidden;background:var(--surface-0);
+border:1px solid var(--border-strong);border-radius:28px;padding:16px 14px}
+.title{font-size:22px;font-weight:500;margin:6px 2px 2px}
+.sub{color:var(--text-muted);margin:0 2px 12px}
+.card{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.muted{color:var(--text-secondary)}
+.ok{color:var(--text-success)}
+.neg{color:var(--text-danger)}
+hr{border:0;border-top:.5px solid var(--border);margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}
+.grid>div{padding:0 8px;border-left:.5px solid var(--border)}
+.grid>div:first-child{padding-left:0;border-left:0}
+.grid small{display:block;color:var(--text-muted);font-size:12px;min-height:32px}
+.grid b{font-weight:500;font-size:15px;white-space:nowrap}
+.big{font-weight:500;font-size:20px}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}
+.note{margin-top:10px;font-size:12px;color:var(--text-secondary);padding:8px 10px;border-radius:8px;background:var(--surface-1)}
+.link{display:block;margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--bg-accent);
+color:var(--text-accent);font-size:13px}
+.hl{outline:1.5px dashed var(--text-accent);outline-offset:3px;border-radius:4px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--bg-success);color:var(--text-success);margin-left:6px}
+.math{max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--text-secondary)}
+.math code{background:var(--surface-2);border:.5px solid var(--border);padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="intro">
+<h1>Saldo actual con el balance general — maqueta</h1>
+El balance general pasa a ser el <b>Saldo actual</b> (solo la cifra, sin la fila de abajo) y el <b>Saldo proyectado</b> parte de ese saldo. Con tus cifras de hoy.
+</div>
+
+<div class="stage">
+
+<!-- Antes -->
+<div class="col">
+<p class="step">Hoy</p>
+<div class="phone">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card">
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Recibido</small><b class="ok">Q 0.00</b></div>
+<div><small>Pagado</small><b class="neg">−Q 1,000.00</b></div>
+<div><small>Saldo actual</small><b class="neg">−Q 1,000.00</b></div>
+</div>
+<hr>
+<div class="grid">
+<div><small>Falta pagar</small><b class="neg">−Q 23,766.40</b></div>
+<div><small>Falta recibir</small><b class="ok">+Q 20,974.67</b></div>
+<div><small>Saldo proyectado</small><b class="neg">−Q 3,791.73</b></div>
+</div>
+<hr>
+<div class="row"><span class="muted">Balance general</span><span class="big ok">Q 10,928.29</span></div>
+<span class="link">Último ajuste: 4 oct, +Q 19,781.55 · Editar</span>
+</div>
+</div>
+<p class="caption">Dos “saldos” distintos: el del mes (−Q 1,000) y el general (Q 10,928). El proyectado ignora el general y sale negativo aunque tengas dinero.</p>
+</div>
+
+<!-- A -->
+<div class="col">
+<p class="step">Propuesta A · tal como la pediste</p>
+<div class="phone">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card">
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Recibido</small><b class="ok">Q 0.00</b></div>
+<div><small>Pagado</small><b class="neg">−Q 1,000.00</b></div>
+<div><small>Saldo actual</small><b class="ok hl">Q 10,928.29</b></div>
+</div>
+<hr>
+<div class="grid">
+<div><small>Falta pagar</small><b class="neg">−Q 23,766.40</b></div>
+<div><small>Falta recibir</small><b class="ok">+Q 20,974.67</b></div>
+<div><small>Saldo proyectado</small><b class="ok hl">Q 8,136.56</b></div>
+</div>
+<span class="link">Último ajuste: 4 oct, +Q 19,781.55 · Editar</span>
+</div>
+</div>
+<p class="caption">Sin la fila “Balance general”. Proyectado = 10,928.29 + 20,974.67 − 23,766.40. Limitación: Recibido − Pagado (−1,000) ya no es igual al Saldo actual.</p>
+</div>
+
+<!-- B -->
+<div class="col">
+<p class="step">Propuesta B · A + una línea que cuadra<span class="tag">recomendada</span></p>
+<div class="phone">
+<div class="title">Presupuesto</div>
+<div class="sub">octubre 2026</div>
+<div class="card">
+<div class="muted" style="margin-bottom:6px">Este mes</div>
+<div class="grid">
+<div><small>Recibido</small><b class="ok">Q 0.00</b></div>
+<div><small>Pagado</small><b class="neg">−Q 1,000.00</b></div>
+<div><small>Saldo actual</small><b class="ok hl">Q 10,928.29</b></div>
+</div>
+<div class="note">Incluye Q 11,928.29 de meses anteriores</div>
+<hr>
+<div class="grid">
+<div><small>Falta pagar</small><b class="neg">−Q 23,766.40</b></div>
+<div><small>Falta recibir</small><b class="ok">+Q 20,974.67</b></div>
+<div><small>Saldo proyectado</small><b class="ok hl">Q 8,136.56</b></div>
+</div>
+<span class="link">Último ajuste: 4 oct, +Q 19,781.55 · Editar</span>
+</div>
+</div>
+<p class="caption">Igual que A, con una nota pequeña bajo el saldo: 11,928.29 − 1,000 = 10,928.29, así la cuenta se puede verificar de un vistazo.</p>
+</div>
+
+</div>
+
+<div class="math">
+<b>Qué cambiaría en el cálculo</b> (<code>computeBudgetSummary</code>, <code>src/lib/budget-status.ts</code>):
+<code>Saldo actual = overall</code> (todo lo recibido − todo lo pagado, ya existe) y
+<code>Saldo proyectado = overall + falta recibir − falta pagar</code>. Los ajustes de saldo siguen
+afectando solo al total general, por lo que ahora también se reflejan en el saldo actual y el proyectado.
+Recibido, Pagado, Falta pagar y Falta recibir se quedan como cifras del mes. Hay que actualizar el texto de la hoja ⓘ.
+</div>
+</body>
+</html>
