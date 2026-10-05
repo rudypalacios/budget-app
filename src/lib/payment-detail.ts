@@ -1,3 +1,4 @@
+import { formatDueDate } from '@/lib/format-date';
 import { dueStatus, type DueStatus } from '@/lib/payment-summary';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 
@@ -56,13 +57,16 @@ export function buildPaymentDetail(row: PaymentRow, context: PaymentDetailContex
   };
 }
 
-// "Venció hace 4 días" / "Vence hoy" / "En 5 días" — the wording the row and
-// the detail sheet share.
+// "Venció hace 4 días" / "Vence hoy" / "Vence: 01-ene-26" — the wording the
+// row and the detail sheet share. An upcoming row shows its date, not a
+// countdown, so it can be weighed against payday.
 export function dueStatusText(
   status: DueStatus,
   t: (key: string, options?: Record<string, unknown>) => string,
+  dueDate: Date,
+  language: string,
 ): string {
   if (status.kind === 'overdue') return t('payments.due.overdue', { count: status.days });
   if (status.kind === 'today') return t('payments.due.today');
-  return t('payments.due.upcoming', { count: status.days });
+  return t('payments.due.upcoming', { date: formatDueDate(dueDate, language) });
 }

@@ -112,7 +112,9 @@ export function PaymentRowMenu({
       ? t('payments.status.skipped')
       : detail.state === 'paid'
         ? null
-        : dueStatusText(detail.due, t);
+        : detail.state === 'upcoming'
+          ? null // the "Vence" line above already says it
+          : dueStatusText(detail.due, t, detail.date ?? new Date(), i18n.language);
   const statusColor =
     detail.state === 'overdue'
       ? theme.danger

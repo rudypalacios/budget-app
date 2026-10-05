@@ -875,8 +875,7 @@
       "overdue_one": "Overdue by {{count}} day",
       "overdue_other": "Overdue by {{count}} days",
       "today": "Due today",
-      "upcoming_one": "In {{count}} day",
-      "upcoming_other": "In {{count}} days"
+      "upcoming": "Due: {{date}}"
     },
     "markPaid": "Mark as paid",
     "markReceived": "Mark as received",

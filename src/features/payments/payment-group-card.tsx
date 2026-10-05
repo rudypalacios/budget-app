@@ -207,7 +207,7 @@ function GroupStatusLine({ summary }: { summary: GroupSummary }) {
   const theme = useTheme();
   const { status } = summary;
   if (status === null) return null;
-  if (status.kind === 'nearest') return <DueLine status={status.status} />;
+  if (status.kind === 'nearest') return <DueLine status={status.status} date={status.date} />;
 
   return (
     <View style={styles.statusLine}>
