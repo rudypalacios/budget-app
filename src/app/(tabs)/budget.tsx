@@ -215,42 +215,20 @@ export default function BudgetScreen() {
 
         {isDetailOpen && (
           <>
-            <View style={styles.gridRow}>
-              <View style={styles.cell}>
-                <ThemedText type="caption">{t('budget.summary.pending')}</ThemedText>
-                <ThemedText
-                  type="smallBold"
-                  style={styles.figure}
-                  themeColor={summary.stillToPay > 0 ? 'danger' : 'success'}
-                >
-                  {formatSignedCurrency(-summary.stillToPay, defaultCurrency)}
-                </ThemedText>
-              </View>
-
-              <Divider style={styles.verticalDivider} />
-
-              <View style={styles.cell}>
-                <ThemedText type="caption">{t('budget.summary.incomePending')}</ThemedText>
-                <ThemedText type="smallBold" style={styles.figure} themeColor="success">
-                  {formatSignedCurrency(summary.incomePending, defaultCurrency, {
-                    showPlus: true,
-                  })}
-                </ThemedText>
-              </View>
-
-              <Divider style={styles.verticalDivider} />
-
-              <View style={styles.cell}>
+            {/* Only the projected figure: the ⓘ sheet already explains how it is
+                built from what is still to pay and to receive. */}
+            <View style={styles.footerRow}>
+              <View>
                 <ThemedText type="caption">{t('budget.summary.projectedBalance')}</ThemedText>
                 <ThemedText type="caption">{t('budget.summary.projectedHint')}</ThemedText>
-                <ThemedText
-                  type="default"
-                  style={styles.resultValue}
-                  themeColor={summary.projected >= 0 ? 'success' : 'danger'}
-                >
-                  {formatSignedCurrency(summary.projected, defaultCurrency)}
-                </ThemedText>
               </View>
+              <ThemedText
+                type="default"
+                style={styles.footerValue}
+                themeColor={summary.projected >= 0 ? 'success' : 'danger'}
+              >
+                {formatSignedCurrency(summary.projected, defaultCurrency)}
+              </ThemedText>
             </View>
 
             {/* The blue call to action only shows while there is no adjustment:
@@ -264,6 +242,7 @@ export default function BudgetScreen() {
                 <Pressable
                   onPress={() => setIsAdjustOpen(true)}
                   accessibilityRole="button"
+                  hitSlop={Spacing.two}
                   style={styles.adjustAction}
                 >
                   <ThemedText type="smallBold" themeColor="tint">
@@ -515,9 +494,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: Spacing.two,
   },
+  // Tight under the question; hitSlop keeps the tap area at a comfortable size.
   adjustAction: {
-    minHeight: MinTouchTarget - Spacing.two,
-    justifyContent: 'center',
+    paddingTop: Spacing.half,
   },
   lastAdjustment: {
     marginTop: Spacing.two,
