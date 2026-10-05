@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Panel con más aire (v5)</title>
+<style>
+:root{
+--surface-0:#faf9f5;--surface-1:#f0eee6;--surface-2:#ffffff;
+--text-primary:#141413;--text-secondary:#5e5d59;--text-muted:#87867f;
+--text-danger:#a32d2d;--text-success:#3b6d11;--text-accent:#185fa5;
+--bg-danger:#fcebeb;--bg-success:#eaf3de;--bg-accent:#e6f1fb;
+--border:rgba(20,20,19,.12);--border-strong:rgba(20,20,19,.25);--border-danger:#f09595;
+--fill-success:#97c459;--fill-accent:#185fa5;--on-accent:#fff;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--surface-0:#1a1a19;--surface-1:#262624;--surface-2:#30302e;
+--text-primary:#faf9f5;--text-secondary:#b0aea5;--text-muted:#8a8880;
+--text-danger:#f09595;--text-success:#97c459;--text-accent:#85b7eb;
+--bg-danger:#501313;--bg-success:#27500a;--bg-accent:#0c447c;
+--border:rgba(250,249,245,.14);--border-strong:rgba(250,249,245,.28);--border-danger:#a32d2d;
+--fill-accent:#85b7eb;--on-accent:#042c53;
+}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-1);color:var(--text-primary);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4}
+h1{font-size:18px;font-weight:500;margin:0 0 4px}
+.intro{max-width:1100px;margin:0 auto;padding:20px 16px 0;color:var(--text-secondary)}
+.stage{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:20px 16px 20px}
+.col{width:360px}
+.step{font-size:12px;color:var(--text-muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.caption{font-size:12px;color:var(--text-secondary);margin:8px 2px 0}
+.phone{height:760px;overflow-y:auto;background:var(--surface-0);border:1px solid var(--border-strong);border-radius:28px;padding:18px 14px}
+.muted{color:var(--text-secondary)}
+.dim{color:var(--text-muted)}
+.danger{color:var(--text-danger)}
+.ok{color:var(--text-success)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--bg-danger);font-size:16px}
+.ico.neutral{background:var(--surface-1)}
+.dots{width:32px;height:32px;display:grid;place-items:center;color:var(--text-muted);font-size:18px;flex:none}
+.chk{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border-strong);flex:none;display:grid;place-items:center;font-size:14px}
+.chk.late{border-color:var(--text-danger)}
+.chk.done{background:var(--fill-success);border-color:var(--fill-success);color:#173404}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg-danger);color:var(--text-danger);white-space:nowrap}
+
+/* ---------- HOY ---------- */
+.old .sec{display:flex;justify-content:space-between;align-items:baseline;margin:6px 4px 8px}
+.old .sec b{font-size:17px;font-weight:500}
+.old .card{background:var(--surface-2);border:1px solid var(--border-danger);border-radius:14px;padding:12px;margin-bottom:10px}
+.old .r{display:flex;gap:10px;align-items:center}
+.old .r .mid{flex:1;min-width:0}
+.old .r .nm{font-weight:500;font-size:15px}
+.old .r .amt{font-weight:500;white-space:nowrap}
+.old .big{margin-top:8px;border:1px solid var(--border-strong);border-radius:10px;padding:10px;text-align:center;width:100%}
+.old .bar{height:5px;border-radius:3px;background:var(--surface-1);margin:8px 0}
+.old .bar i{display:block;height:100%;width:25%;background:var(--fill-success);border-radius:3px}
+.old .m{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.old .m .chk{width:24px;height:24px}
+
+/* ---------- PROPUESTA ---------- */
+.new .sec{display:flex;justify-content:space-between;align-items:flex-end;margin:10px 6px 12px}
+.new .sec h2{font-size:13px;font-weight:500;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--text-danger)}
+.new .sec .tot{font-size:22px;font-weight:500;line-height:1.1;text-align:right;font-variant-numeric:tabular-nums}
+.new .sec .tot small{display:block;font-size:12px;font-weight:400;color:var(--text-muted);letter-spacing:0}
+.new .list{background:var(--surface-2);border:.5px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:28px}
+.new .row{display:flex;gap:14px;align-items:center;padding:16px 8px 16px 16px;border-top:.5px solid var(--border)}
+.new .row:first-child{border-top:0}
+.new .mid{flex:1;min-width:0}
+.new .l1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.new .nm{font-size:16px;font-weight:500}
+.new .rec{color:var(--text-muted);font-size:13px;margin-left:4px}
+.new .amt{font-size:16px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.new .l2{display:flex;gap:6px;align-items:center;margin-top:3px;font-size:13px;color:var(--text-muted)}
+.new .l2 .st{color:var(--text-danger)}
+.new .l2 .st.soon{color:var(--text-secondary)}
+.new .l2 .sep{opacity:.5}
+/* group */
+.new details{border-top:.5px solid var(--border)}
+.new details:first-child{border-top:0}
+.new summary{list-style:none;cursor:pointer;display:block;padding:16px 8px 14px 16px}
+.new summary::-webkit-details-marker{display:none}
+.new .ghead{display:flex;gap:14px;align-items:center}
+.new .chev{color:var(--text-muted);display:inline-block;transition:transform .15s}
+details[open] .chev{transform:rotate(180deg)}
+.new .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px;font-size:13px;color:var(--text-muted)}
+.new .bar{height:4px;border-radius:2px;background:var(--surface-1);margin:12px 8px 0 50px}
+.new .bar i{display:block;height:100%;width:25%;background:var(--fill-success);border-radius:2px}
+.new .left{margin:6px 8px 0 50px;font-size:13px;color:var(--text-secondary)}
+.new .members{background:var(--surface-0);border-top:.5px solid var(--border)}
+.new .members .row{padding-left:30px}
+.new .members .row .chk{width:24px;height:24px}
+.new .allbtn{display:flex;justify-content:center;gap:6px;width:100%;padding:14px;color:var(--text-accent);font-size:14px;font-weight:500;border-top:.5px solid var(--border)}
+.new .row.paid .nm,.new .row.paid .amt{color:var(--text-muted);font-weight:400}
+.notes{max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--text-secondary)}
+.notes li{margin:4px 0}
+.notes code{background:var(--surface-2);border:.5px solid var(--border);padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="intro">
+<h1>Panel con más aire — maqueta v5</h1>
+Misma información que hoy, reordenada por prioridad de lectura: <b>1)</b> qué es y cuánto, <b>2)</b> cuándo vence, <b>3)</b> categoría. Pagar pasa a ser un círculo a la izquierda (igual que dentro de un grupo) y desaparece el botón ancho en cada fila. El grupo del teléfono 2 es desplegable.
+</div>
+
+<div class="stage">
+
+<!-- HOY -->
+<div class="col old">
+<p class="step">Hoy</p>
+<div class="phone">
+<div class="sec"><b>Vencidos</b><span class="muted">5 · Q 15,200.31 vencido</span></div>
+
+<div class="card">
+<div class="r"><div class="ico">🛠</div>
+<div class="mid"><div class="nm">Luz ⟲</div><div class="danger">⚠ Venció hace 4 días</div><div class="muted">🛠 Servicios</div></div>
+<div class="amt">≈ −Q 324.80</div><div class="dots">⋮</div></div>
+<button class="big">✓ Marcar como pagado</button>
+</div>
+
+<div class="card">
+<div class="r"><div class="ico">📁</div>
+<div class="mid"><div class="nm">Gastos de casa</div><div class="danger">⚠ 1 vencido</div><div class="muted">2 próximos<br>1 de 4 pagados</div></div>
+<div class="amt">−Q 9,267.05<div class="muted" style="font-weight:400;font-size:12px">Faltan Q 8,267.05</div></div><div class="dots">⋮</div></div>
+<div class="bar"><i></i></div>
+<button class="big">✓✓ Marcar los 3 restantes</button>
+<div class="m"><div class="chk late"></div><div style="flex:1"><div class="nm" style="font-weight:500">Vivienda ⟲</div><div class="danger">⚠ Venció hace 3 días</div><div class="muted">🏠 Vivienda</div></div><div class="amt">≈ −Q 7,077.05</div><div class="dots">⋮</div></div>
+<div class="m"><div class="chk done">✓</div><div style="flex:1;opacity:.7"><div class="nm" style="font-weight:500">Mensualidad Patty ⟲</div><div class="muted">Pagado 4 oct · Familia</div></div><div class="amt muted">−Q 1,000.00</div><div class="dots">⋮</div></div>
+<div class="m"><div class="chk"></div><div style="flex:1"><div class="nm" style="font-weight:500">Mantenimiento ⟲</div><div class="muted">En 5 días · 10 oct</div><div class="muted">🏠 Vivienda</div></div><div class="amt">≈ −Q 690.00</div><div class="dots">⋮</div></div>
+</div>
+</div>
+<p class="caption">Cada fila es una tarjeta con borde rojo y botón ancho; 3–4 líneas de texto del mismo peso; el total de la sección y el del grupo compiten con los nombres.</p>
+</div>
+
+<!-- PROPUESTA: grupo plegado -->
+<div class="col new">
+<p class="step">Propuesta · grupo plegado</p>
+<div class="phone">
+<div class="sec"><h2>Vencidos</h2><div class="tot">Q 15,200.31<small>5 pendientes</small></div></div>
+
+<div class="list">
+<div class="row">
+<div class="chk late"></div>
+<div class="mid">
+<div class="l1"><span class="nm">Luz<span class="rec">⟲</span></span><span class="amt">≈ −Q 324.80</span></div>
+<div class="l2"><span class="st">Venció hace 4 días</span><span class="sep">·</span><span>Servicios</span></div>
+</div>
+<div class="dots">⋮</div>
+</div>
+
+<details>
+<summary>
+<div class="ghead">
+<div class="ico">📁</div>
+<div class="mid">
+<div class="l1"><span class="nm">Gastos de casa</span><span class="amt">−Q 9,267.05</span></div>
+<div class="meta"><span class="danger">1 vencido</span><span class="sep">·</span><span>2 próximos</span></div>
+</div>
+<span class="chev dots">⌄</span>
+</div>
+<div class="bar"><i></i></div>
+<div class="left">1 de 4 pagados · faltan Q 8,267.05</div>
+</summary>
+<div class="members">
+<div class="row"><div class="chk late"></div><div class="mid"><div class="l1"><span class="nm">Vivienda<span class="rec">⟲</span></span><span class="amt">≈ −Q 7,077.05</span></div><div class="l2"><span class="st">Venció hace 3 días</span><span class="sep">·</span><span>Vivienda</span></div></div><div class="dots">⋮</div></div>
+<div class="row paid"><div class="chk done">✓</div><div class="mid"><div class="l1"><span class="nm">Mensualidad Patty<span class="rec">⟲</span></span><span class="amt">−Q 1,000.00</span></div><div class="l2"><span>Pagado 4 oct</span><span class="sep">·</span><span>Familia</span></div></div><div class="dots">⋮</div></div>
+<div class="row"><div class="chk"></div><div class="mid"><div class="l1"><span class="nm">Mantenimiento<span class="rec">⟲</span></span><span class="amt">≈ −Q 690.00</span></div><div class="l2"><span class="st soon">En 5 días · 10 oct</span><span class="sep">·</span><span>Vivienda</span></div></div><div class="dots">⋮</div></div>
+<div class="row"><div class="chk"></div><div class="mid"><div class="l1"><span class="nm">Doña Julia<span class="rec">⟲</span></span><span class="amt">≈ −Q 500.00</span></div><div class="l2"><span class="st soon">En 25 días · 30 oct</span><span class="sep">·</span><span>Servicios</span></div></div><div class="dots">⋮</div></div>
+<button class="allbtn">✓✓ Marcar los 3 restantes</button>
+</div>
+</details>
+</div>
+
+<div class="sec"><h2 style="color:var(--text-secondary)">Próximos</h2><div class="tot" style="font-size:18px">Q 350.00<small>1 pendiente</small></div></div>
+<div class="list">
+<div class="row"><div class="chk"></div><div class="mid"><div class="l1"><span class="nm">Internet<span class="rec">⟲</span></span><span class="amt">−Q 350.00</span></div><div class="l2"><span class="st soon">En 8 días · 13 oct</span><span class="sep">·</span><span>Servicios</span></div></div><div class="dots">⋮</div></div>
+</div>
+</div>
+<p class="caption">Un solo bloque por sección, filas separadas por una línea fina. Rojo solo en el texto de “Venció…”. Tocar el grupo lo despliega.</p>
+</div>
+
+<!-- PROPUESTA: grupo abierto -->
+<div class="col new">
+<p class="step">Propuesta · grupo desplegado</p>
+<div class="phone">
+<div class="sec"><h2>Vencidos</h2><div class="tot">Q 15,200.31<small>5 pendientes</small></div></div>
+<div class="list">
+<details open>
+<summary>
+<div class="ghead">
+<div class="ico">📁</div>
+<div class="mid">
+<div class="l1"><span class="nm">Gastos de casa</span><span class="amt">−Q 9,267.05</span></div>
+<div class="meta"><span class="danger">1 vencido</span><span class="sep">·</span><span>2 próximos</span></div>
+</div>
+<span class="chev dots">⌄</span>
+</div>
+<div class="bar"><i></i></div>
+<div class="left">1 de 4 pagados · faltan Q 8,267.05</div>
+</summary>
+<div class="members">
+<div class="row"><div class="chk late"></div><div class="mid"><div class="l1"><span class="nm">Vivienda<span class="rec">⟲</span></span><span class="amt">≈ −Q 7,077.05</span></div><div class="l2"><span class="st">Venció hace 3 días</span><span class="sep">·</span><span>Vivienda</span></div></div><div class="dots">⋮</div></div>
+<div class="row paid"><div class="chk done">✓</div><div class="mid"><div class="l1"><span class="nm">Mensualidad Patty<span class="rec">⟲</span></span><span class="amt">−Q 1,000.00</span></div><div class="l2"><span>Pagado 4 oct</span><span class="sep">·</span><span>Familia</span></div></div><div class="dots">⋮</div></div>
+<div class="row"><div class="chk"></div><div class="mid"><div class="l1"><span class="nm">Mantenimiento<span class="rec">⟲</span></span><span class="amt">≈ −Q 690.00</span></div><div class="l2"><span class="st soon">En 5 días · 10 oct</span><span class="sep">·</span><span>Vivienda</span></div></div><div class="dots">⋮</div></div>
+<div class="row"><div class="chk"></div><div class="mid"><div class="l1"><span class="nm">Doña Julia<span class="rec">⟲</span></span><span class="amt">≈ −Q 500.00</span></div><div class="l2"><span class="st soon">En 25 días · 30 oct</span><span class="sep">·</span><span>Servicios</span></div></div><div class="dots">⋮</div></div>
+<button class="allbtn">✓✓ Marcar los 3 restantes</button>
+</div>
+</details>
+<div class="row">
+<div class="chk late"></div>
+<div class="mid">
+<div class="l1"><span class="nm">Luz<span class="rec">⟲</span></span><span class="amt">≈ −Q 324.80</span></div>
+<div class="l2"><span class="st">Venció hace 4 días</span><span class="sep">·</span><span>Servicios</span></div>
+</div>
+<div class="dots">⋮</div>
+</div>
+</div>
+</div>
+<p class="caption">Dentro del grupo, los miembros van sangrados sobre un fondo un poco distinto. “Marcar los 3 restantes” baja a un enlace al pie, ya no es un botón ancho arriba.</p>
+</div>
+
+</div>
+
+<div class="notes">
+<b>Qué cambia y por qué</b>
+<ul>
+<li><b>Jerarquía en 3 niveles:</b> nombre y monto (16 px, medio) → estado de vencimiento (13 px, rojo solo si venció) → categoría (13 px, gris). Hoy los tres pesan casi igual.</li>
+<li><b>Una acción de pago, un solo gesto:</b> el círculo de la izquierda (ya existe en los miembros de un grupo) sirve para todas las filas. Se quita el botón “Marcar como pagado” de cada fila, que es lo que más altura ocupa.</li>
+<li><b>Menos bordes:</b> un bloque por sección con líneas finas, en vez de una tarjeta con borde rojo por fila. El rojo queda para el texto “Venció…” y el total de la sección.</li>
+<li><b>Más espacio:</b> 16 px de relleno vertical por fila (hoy ~10), 14 px entre círculo y texto, 28 px entre secciones.</li>
+<li><b>Grupo:</b> arriba nombre + total, debajo una sola línea de estado (“1 vencido · 2 próximos”), luego la barra y “1 de 4 pagados · faltan Q …”. Hoy esa información está repartida en 4 líneas de tamaños distintos.</li>
+<li><b>Sin cambios de datos ni de reglas:</b> todo lo que se ve hoy sigue ahí (≈ en montos variables, ⟲ de recurrente, “Pagado 4 oct”, menú ⋮, progreso del grupo). Solo se reubica.</li>
+</ul>
+<b>Por decidir:</b> (1) si el grupo arranca plegado o desplegado cuando tiene algo vencido; (2) si “Pagar otro monto…” y “Editar” siguen solo en el menú ⋮ (en la maqueta sí); (3) si la franja de resumen de arriba se mantiene como está (no aparece aquí porque no está en tu captura).
+</div>
+</body>
+</html>
