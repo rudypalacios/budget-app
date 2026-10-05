@@ -579,7 +579,7 @@ branch `ccr-871ad464-7ovmsb`, mockup `.claude/design/prototypes/saldo-actual-v2.
 Current balance** (the old "Overall balance", whose footer row is gone).
 `computeBudgetSummary` gained `opening` (= `overall` − the month's net) and
 `projected` now starts from `overall`, not the month's net. Below it a toggle,
-collapsed by default, hides the projection (just the "Projected balance · at month end" figure; "To pay / To receive" live only in the ⓘ sheet,
+collapsed by default, hides the projection row (renamed "To pay / To receive",
 "Projected balance · at month end") **and** the balance-adjustment link, which
 moved inside it. Balance adjustments now also move the opening, current and
 projected balance (never received/paid). Deviation from the mockup: the
