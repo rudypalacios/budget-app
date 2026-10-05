@@ -1,6 +1,6 @@
 import IconRepeat from '@tabler/icons-react-native/IconRepeat';
 import { SymbolView } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -12,8 +12,8 @@ import { MinTouchTarget, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { categoryDisplayName } from '@/lib/category-display';
 import { formatCurrency } from '@/lib/format-currency';
-import { formatDayMonth } from '@/lib/format-date';
 import type { WithId } from '@/lib/firebase/firestore.types';
+import { buildPaymentDetail, dueStatusText } from '@/lib/payment-detail';
 import { dueStatus, type DueStatus } from '@/lib/payment-summary';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { Category } from '@/types/firestore';
@@ -27,26 +27,27 @@ type PaymentRowItemProps = {
   onTogglePaid: (row: PaymentRow) => void;
   // Reactivates a skipped row. Only the Dashboard ever shows skipped rows.
   onUnskip?: (row: PaymentRow) => void;
+  // The row's actions, shown in its detail sheet (they used to be a ⋮ menu).
   menuItems: PaymentRowMenuItem[];
-  // Fired as the ⋮ menu opens, so the screen can clear its message line.
+  // Fired as the detail sheet opens, so the screen can clear its message line.
   onMenuOpen?: () => void;
-  // 'member' is a row inside a group's card: a round state control on the left
-  // (pay / undo / reactivate) instead of the category icon, and no pay button.
-  variant?: 'card' | 'member';
   // The amount is still only an estimate (a variable recurring, or the
   // statement remainder): shown with a leading "≈" (RN-PAN-F2).
   isEstimate?: boolean;
+  // The row's group, named in the detail sheet; null/undefined when loose.
+  groupName?: string | null;
   // "Agrupar" mode (fase 4): a checkbox before the row to pick it for the new
   // group. Only passed for the rows that can be grouped.
   selection?: { checked: boolean; onChange: (checked: boolean) => void };
 };
 
-// Panel redesign (fase 1, panel-v4 prototype §9): one row anatomy for a
-// pending row and a settled one, shared by the Dashboard and the Expenses
-// tab's "Una vez" rows (so they can't drift apart). Renders content only —
-// the card around it (border, danger outline, transparent when settled) is
-// the caller's, since the Dashboard gives each row its own card while the
-// Expenses tab stacks rows inside one.
+// Panel redesign (v6 mockup): one compact row anatomy for a pending row and a
+// settled one, shared by the Dashboard and the Expenses tab's "Una vez" rows
+// (so they can't drift apart). A round control on the left pays / undoes /
+// reactivates; the rest of the row opens a detail sheet with the date,
+// category and actions, so the list itself only carries the name, the amount
+// and — for a pending row — how late or soon it is. Renders content only: the
+// card around it is the caller's.
 export function PaymentRowItem({
   row,
   categories,
@@ -55,13 +56,12 @@ export function PaymentRowItem({
   onUnskip,
   menuItems,
   onMenuOpen,
-  variant = 'card',
   isEstimate = false,
+  groupName = null,
   selection,
 }: PaymentRowItemProps) {
-  const { t, i18n } = useTranslation();
-  const theme = useTheme();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { t } = useTranslation();
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const category = categories.find((candidate) => candidate.id === row.categoryId);
   const categoryName = category ? categoryDisplayName(category) : '';
@@ -69,13 +69,9 @@ export function PaymentRowItem({
   const isSkipped = row.skipped && !row.paid;
   const isSettled = row.paid || row.skipped;
   const isForeign = row.currency !== defaultCurrency;
-  const status = dueStatus(row.date, new Date());
+  const now = new Date();
+  const status = dueStatus(row.date, now);
   const isOverdue = !isSettled && status.kind === 'overdue';
-
-  function openMenu() {
-    onMenuOpen?.();
-    setIsMenuOpen(true);
-  }
 
   // A settled row's amount is muted and exact; a pending foreign-currency
   // one shows its equivalent as an estimate (RN-PAN-F1).
@@ -84,73 +80,59 @@ export function PaymentRowItem({
     ? `${isSettled ? '' : '≈ '}${formatCurrency(row.amountInDefaultCurrency, defaultCurrency)}`
     : null;
 
-  const statusText = isIncome ? t('payments.status.received') : t('payments.status.paid');
-  const settledLine = isSkipped
-    ? t('payments.skippedLine', { category: categoryName })
-    : row.paidDate
-      ? t('payments.doneLine', {
-          status: statusText,
-          date: formatDayMonth(row.paidDate, i18n.language),
-          category: categoryName,
-        })
-      : t('payments.doneLineNoDate', { status: statusText, category: categoryName });
+  const detail = buildPaymentDetail(row, {
+    categoryName,
+    groupName,
+    isEstimate,
+    defaultCurrency,
+    now,
+  });
 
-  const circleTone = isOverdue ? 'danger' : isIncome ? 'success' : 'neutral';
+  const toggleLabel = isSkipped
+    ? t('payments.reactivateLabel', { name: row.name })
+    : row.paid
+      ? t('payments.undoLabel', { name: row.name })
+      : `${t(isIncome ? 'payments.markReceived' : 'payments.markPaid')}: ${row.name}`;
 
-  let leading: ReactNode;
-  if (variant === 'member') {
-    leading = (
-      <MemberControl
-        state={isSkipped ? 'skipped' : row.paid ? 'paid' : 'open'}
-        accessibilityLabel={
-          isSkipped
-            ? t('payments.reactivateLabel', { name: row.name })
-            : row.paid
-              ? t('payments.undoLabel', { name: row.name })
-              : `${t(isIncome ? 'payments.markReceived' : 'payments.markPaid')}: ${row.name}`
-        }
-        onPress={() => (isSkipped ? onUnskip?.(row) : onTogglePaid(row))}
-      />
-    );
-  } else if (isSettled) {
-    leading = (
-      <Pressable
-        onPress={() => (isSkipped ? onUnskip?.(row) : onTogglePaid(row))}
-        accessibilityRole="button"
-        accessibilityLabel={t(isSkipped ? 'payments.reactivateLabel' : 'payments.undoLabel', {
-          name: row.name,
-        })}
-        style={styles.settledControl}
-      >
-        <SymbolView
-          name={
-            isSkipped
-              ? { ios: 'forward.end', android: 'skip_next', web: 'skip_next' }
-              : { ios: 'checkmark', android: 'check', web: 'check' }
-          }
-          size={20}
-          tintColor={theme.textSecondary}
-        />
-      </Pressable>
-    );
-  } else {
-    leading = (
-      <CategoryIconCircle icon={category?.icon} name={categoryName || row.name} tone={circleTone} />
-    );
+  const primary = isSkipped
+    ? null
+    : {
+        label: row.paid
+          ? t(isIncome ? 'payments.detail.undoReceived' : 'payments.detail.undoPaid')
+          : t(isIncome ? 'payments.markReceived' : 'payments.markPaid'),
+        onPress: () => onTogglePaid(row),
+      };
+
+  function openSheet() {
+    onMenuOpen?.();
+    setIsSheetOpen(true);
   }
 
   return (
-    <View>
-      <View style={styles.top}>
-        {selection && (
-          <Checkbox
-            checked={selection.checked}
-            onValueChange={selection.onChange}
-            accessibilityLabel={t('payments.groupMode.select', { name: row.name })}
-          />
-        )}
-        {leading}
+    <View style={styles.row}>
+      {selection && (
+        <Checkbox
+          checked={selection.checked}
+          onValueChange={selection.onChange}
+          accessibilityLabel={t('payments.groupMode.select', { name: row.name })}
+        />
+      )}
 
+      <StateControl
+        state={isSkipped ? 'skipped' : row.paid ? 'paid' : 'open'}
+        isOverdue={isOverdue}
+        accessibilityLabel={toggleLabel}
+        onPress={() => (isSkipped ? onUnskip?.(row) : onTogglePaid(row))}
+      />
+
+      {/* The control and the rest of the row are siblings, so paying never
+          opens the sheet and opening the sheet never pays. */}
+      <Pressable
+        onPress={openSheet}
+        accessibilityRole="button"
+        accessibilityLabel={t('payments.detail.open', { name: row.name })}
+        style={styles.content}
+      >
         <View style={styles.name}>
           {/* Long names wrap onto more lines rather than truncating
               (RN-PAN-F9). */}
@@ -169,17 +151,14 @@ export function PaymentRowItem({
                 accessibilityLabel={t('payments.recurringChip')}
                 style={styles.recurringIcon}
               >
-                <IconRepeat size={14} color={theme.textSecondary} strokeWidth={2} />
+                <RecurringGlyph />
               </View>
             )}
           </View>
-          {isSettled ? (
-            <ThemedText type="caption">{settledLine}</ThemedText>
+          {isSkipped ? (
+            <ThemedText type="caption">{t('payments.status.skipped')}</ThemedText>
           ) : (
-            <>
-              <DueLine date={row.date} status={status} />
-              <ThemedText type="caption">{categoryName}</ThemedText>
-            </>
+            !isSettled && <DueLine status={status} />
           )}
         </View>
 
@@ -193,64 +172,48 @@ export function PaymentRowItem({
           </ThemedText>
           {convertedLine !== null && <ThemedText type="caption">{convertedLine}</ThemedText>}
         </View>
-
-        <Pressable
-          onPress={openMenu}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.actionsFor', { name: row.name })}
-          style={styles.kebab}
-        >
-          <SymbolView
-            name={{ ios: 'ellipsis', android: 'more_vert', web: 'more_vert' }}
-            size={20}
-            tintColor={theme.textSecondary}
-          />
-        </Pressable>
-      </View>
-
-      {!isSettled && variant === 'card' && (
-        <Pressable
-          onPress={() => onTogglePaid(row)}
-          accessibilityRole="button"
-          accessibilityLabel={`${t(isIncome ? 'payments.markReceived' : 'payments.markPaid')}: ${row.name}`}
-          style={({ pressed }) => [
-            styles.payButton,
-            { borderColor: theme.border },
-            pressed && { backgroundColor: theme.backgroundSelected },
-          ]}
-        >
-          <SymbolView
-            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-            size={16}
-            tintColor={theme.text}
-          />
-          <ThemedText type="small">
-            {t(isIncome ? 'payments.markReceived' : 'payments.markPaid')}
-          </ThemedText>
-        </Pressable>
-      )}
+      </Pressable>
 
       <PaymentRowMenu
         row={row}
+        detail={detail}
+        amountLine={amountLine}
+        leading={
+          <CategoryIconCircle
+            icon={category?.icon}
+            name={categoryName || row.name}
+            tone={isOverdue ? 'danger' : isIncome ? 'success' : 'neutral'}
+          />
+        }
+        defaultCurrency={defaultCurrency}
+        primary={primary}
         items={menuItems}
-        isOpen={isMenuOpen}
-        onClose={() => setIsMenuOpen(false)}
+        isOpen={isSheetOpen}
+        onClose={() => setIsSheetOpen(false)}
       />
     </View>
   );
 }
 
-// The round control on a group member's row (panel-v4 `.chk`/`.dot`): empty
-// = pending (tap to pay), green ✓ = paid (tap to undo), dashed ▶ = skipped
-// (tap to reactivate). The icon, not just the color, tells them apart.
+function RecurringGlyph() {
+  const theme = useTheme();
+  return <IconRepeat size={14} color={theme.textSecondary} strokeWidth={2} />;
+}
+
+// The round control on the left of every row (panel-v4 `.chk`/`.dot`): empty
+// = pending (tap to pay; red ring when overdue), green ✓ = paid (tap to undo),
+// dashed ▶ = skipped (tap to reactivate). The icon, not just the color, tells
+// them apart.
 const ON_SUCCESS = '#173404';
 
-function MemberControl({
+function StateControl({
   state,
+  isOverdue,
   accessibilityLabel,
   onPress,
 }: {
   state: 'open' | 'paid' | 'skipped';
+  isOverdue: boolean;
   accessibilityLabel: string;
   onPress: () => void;
 }) {
@@ -260,12 +223,12 @@ function MemberControl({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={styles.memberHit}
+      style={styles.controlHit}
     >
       <View
         style={[
-          styles.memberDot,
-          { borderColor: theme.textSecondary },
+          styles.controlDot,
+          { borderColor: isOverdue ? theme.danger : theme.textSecondary },
           state === 'paid' && {
             backgroundColor: theme.successFill,
             borderColor: theme.successFill,
@@ -294,19 +257,11 @@ function MemberControl({
 
 // "Overdue by 15 days" / "Due today" / "In 6 days · 25 sep". The icon and
 // the wording carry the state; the color only reinforces it (RN-PAN-F4).
-export function DueLine({ date, status }: { date: Date; status: DueStatus }) {
-  const { t, i18n } = useTranslation();
+export function DueLine({ status }: { status: DueStatus }) {
+  const { t } = useTranslation();
   const theme = useTheme();
 
-  const text =
-    status.kind === 'overdue'
-      ? t('payments.due.overdue', { count: status.days })
-      : status.kind === 'today'
-        ? t('payments.due.today')
-        : t('payments.due.upcoming', {
-            count: status.days,
-            date: formatDayMonth(date, i18n.language),
-          });
+  const text = dueStatusText(status, t);
   const color =
     status.kind === 'overdue'
       ? theme.danger
@@ -338,10 +293,19 @@ export function DueLine({ date, status }: { date: Date; status: DueStatus }) {
 }
 
 const styles = StyleSheet.create({
-  top: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: Spacing.one,
+    paddingVertical: Spacing.one,
+  },
+  content: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    minHeight: MinTouchTarget,
   },
   name: {
     flex: 1,
@@ -373,48 +337,21 @@ const styles = StyleSheet.create({
   amount: {
     alignItems: 'flex-end',
   },
-  // 44px targets (a11y checklist) — the negative margin pulls the glyph back
+  // 44px target around the 26px dot; the negative margin pulls the dot back
   // to the card's edge so the larger hit area doesn't push the layout.
-  kebab: {
-    width: MinTouchTarget,
-    height: MinTouchTarget,
-    marginRight: -Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: MinTouchTarget / 2,
-  },
-  settledControl: {
-    width: MinTouchTarget,
-    height: MinTouchTarget,
-    marginLeft: -Spacing.two,
-    marginVertical: -Spacing.one,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: MinTouchTarget / 2,
-  },
-  memberHit: {
+  controlHit: {
     width: MinTouchTarget,
     height: MinTouchTarget,
     marginLeft: -Spacing.two,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  memberDot: {
+  controlDot: {
     width: 26,
     height: 26,
     borderRadius: 13,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  payButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.one,
-    minHeight: MinTouchTarget,
-    marginTop: Spacing.two,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Spacing.two,
   },
 });

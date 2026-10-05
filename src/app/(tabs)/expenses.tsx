@@ -354,6 +354,10 @@ export default function ExpensesScreen() {
     });
   }
 
+  function groupNameOf(groupId: string | null): string | null {
+    return recurringGroups.find((group) => group.id === groupId)?.name ?? null;
+  }
+
   function oneTimeMenuItems(row: PaymentRow): PaymentRowMenuItem[] {
     return [
       {
@@ -494,6 +498,7 @@ export default function ExpensesScreen() {
                         defaultCurrency={defaultCurrency}
                         onTogglePaid={handleMarkExpensePaid}
                         menuItems={oneTimeMenuItems(row)}
+                        groupName={groupNameOf(row.recurringGroupId)}
                       />
                       {index < oneTimeSections.rows.length - 1 && (
                         <Divider style={styles.divider} />
@@ -509,6 +514,7 @@ export default function ExpensesScreen() {
                   defaultCurrency={defaultCurrency}
                   onTogglePaid={handleMarkExpensePaid}
                   menuItems={oneTimeMenuItems(row)}
+                  groupName={groupNameOf(row.recurringGroupId)}
                 />
               ))}
             </>

@@ -848,7 +848,8 @@
     "status": {
       "received": "Recibido",
       "expected": "Esperado",
-      "paid": "Pagado"
+      "paid": "Pagado",
+      "skipped": "Omitido"
     },
     "recurringChip": "Recurrente",
     "markAs": "Marcar {{name}} como {{state}}",
@@ -858,7 +859,9 @@
     "summary": {
       "overdue": "{{count}} · {{amount}} vencido",
       "upcoming": "{{count}} · {{amount}} por pagar",
-      "completed": "{{count}} · {{amount}} pagado"
+      "completed": "{{count}} · {{amount}} pagado",
+      "pendingCount_one": "{{count}} pendiente",
+      "pendingCount_other": "{{count}} pendientes"
     },
     "strip": {
       "toPay": "Por pagar",
@@ -872,14 +875,11 @@
       "overdue_one": "Venció hace {{count}} día",
       "overdue_other": "Venció hace {{count}} días",
       "today": "Vence hoy",
-      "upcoming_one": "En {{count}} día · {{date}}",
-      "upcoming_other": "En {{count}} días · {{date}}"
+      "upcoming_one": "En {{count}} día",
+      "upcoming_other": "En {{count}} días"
     },
     "markPaid": "Marcar como pagado",
     "markReceived": "Marcar como recibido",
-    "doneLine": "{{status}} {{date}} · {{category}}",
-    "doneLineNoDate": "{{status}} · {{category}}",
-    "skippedLine": "Omitido · {{category}}",
     "undoLabel": "Deshacer: {{name}}",
     "reactivateLabel": "Reactivar: {{name}}",
     "menu": {
@@ -900,7 +900,8 @@
       "editRecurringExpense": "Cambia lo de aquí en adelante, en Gastos",
       "editRecurringIncome": "Cambia lo de aquí en adelante, en Ingresos",
       "payOther": "Pagar otro monto…",
-      "payOtherDescription": "Confirma un monto distinto al de siempre"
+      "payOtherDescription": "Confirma un monto distinto al de siempre",
+      "moveToGroup": "Mover a grupo…"
     },
     "movedToCompleted": "«{{name}}» pasó a Completados.",
     "backToPending": "«{{name}}» volvió a pendientes.",
@@ -973,6 +974,24 @@
       "created_one": "Grupo «{{name}}» creado con {{count}} fila este mes.",
       "created_other": "Grupo «{{name}}» creado con {{count}} filas este mes.",
       "kept": "Las filas recurrentes seguirán en «{{name}}» los próximos meses."
+    },
+    "detail": {
+      "open": "Detalles de {{name}}",
+      "dueOn": "Vence",
+      "paidOn": "Pagado el",
+      "receivedOn": "Recibido el",
+      "category": "Categoría",
+      "type": "Tipo",
+      "group": "Grupo",
+      "recurring": "Recurrente",
+      "oneTime": "Una vez",
+      "variable": "monto variable",
+      "converted": "Equivalente",
+      "undoPaid": "Deshacer pago",
+      "undoReceived": "Deshacer recepción",
+      "noDate": "Sin fecha",
+      "state": "Estado",
+      "monthly": "mensual"
     }
   },
   "recurringGroups": {

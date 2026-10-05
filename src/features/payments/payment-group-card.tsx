@@ -55,13 +55,7 @@ export function PaymentGroupCard({
       : { background: theme.tintSurface, glyph: theme.tint };
 
   return (
-    <Card
-      style={[
-        styles.card,
-        isOverdue && { borderColor: theme.dangerBorder },
-        isCompleted && styles.completed,
-      ]}
-    >
+    <Card style={[styles.card, isCompleted && styles.completed]}>
       <View style={styles.headerRow}>
         {/* The expand button and the ⋮ are siblings, so tapping ⋮ never
             toggles the group. */}
@@ -95,7 +89,6 @@ export function PaymentGroupCard({
               {section.name}
             </ThemedText>
             {!isCompleted && <GroupStatusLine summary={summary} />}
-            <ProgressText summary={summary} />
           </View>
 
           <View style={styles.amount}>
@@ -106,13 +99,6 @@ export function PaymentGroupCard({
             >
               {`−${formatCurrency(summary.total, defaultCurrency)}`}
             </ThemedText>
-            {summary.progressPercent !== null && (
-              <ThemedText type="caption">
-                {t('payments.groupLeft', {
-                  amount: formatCurrency(summary.pending, defaultCurrency),
-                })}
-              </ThemedText>
-            )}
           </View>
           <ExpandChevron expanded={expanded} color={theme.textSecondary} />
         </Pressable>
@@ -145,31 +131,14 @@ export function PaymentGroupCard({
           />
         </View>
       )}
-
-      {expanded && summary.openCount > 0 && (
-        <Pressable
-          onPress={onPayAll}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.payAll,
-            { borderColor: theme.border },
-            pressed && { backgroundColor: theme.backgroundSelected },
-          ]}
-        >
-          <SymbolView
-            name={{ ios: 'checkmark.circle', android: 'done_all', web: 'done_all' }}
-            size={16}
-            tintColor={theme.text}
-          />
-          <ThemedText type="small">
-            {summary.openCount === summary.countedMembers
-              ? t('payments.groupPayAll')
-              : summary.openCount === 1
-                ? t('payments.groupPayRest')
-                : t('payments.groupPayN', { count: summary.openCount })}
-          </ThemedText>
-        </Pressable>
-      )}
+      <ProgressText
+        summary={summary}
+        left={
+          summary.progressPercent !== null
+            ? t('payments.groupLeft', { amount: formatCurrency(summary.pending, defaultCurrency) })
+            : null
+        }
+      />
 
       {expanded &&
         members.map((member) => (
@@ -178,25 +147,55 @@ export function PaymentGroupCard({
             {renderMember(member)}
           </View>
         ))}
+
+      {/* A text link at the foot, not a wide button above the members: paying
+          the rest is occasional, reading the members is the point. */}
+      {expanded && summary.openCount > 0 && (
+        <>
+          <Divider style={styles.divider} />
+          <Pressable
+            onPress={onPayAll}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.payAll,
+              pressed && { backgroundColor: theme.backgroundSelected },
+            ]}
+          >
+            <SymbolView
+              name={{ ios: 'checkmark.circle', android: 'done_all', web: 'done_all' }}
+              size={16}
+              tintColor={theme.tint}
+            />
+            <ThemedText type="smallBold" themeColor="tint">
+              {summary.openCount === summary.countedMembers
+                ? t('payments.groupPayAll')
+                : summary.openCount === 1
+                  ? t('payments.groupPayRest')
+                  : t('payments.groupPayN', { count: summary.openCount })}
+            </ThemedText>
+          </Pressable>
+        </>
+      )}
     </Card>
   );
 }
 
-// "3 of 4 paid · 1 skipped" — M leaves out the skipped ones, which are
-// counted on their own.
-function ProgressText({ summary }: { summary: GroupSummary }) {
+// "3 of 4 paid · 1 skipped · 1,000 left" — M leaves out the skipped ones,
+// which are counted on their own.
+function ProgressText({ summary, left }: { summary: GroupSummary; left: string | null }) {
   const { t } = useTranslation();
   const paid = t('payments.groupProgress', {
     paid: summary.paidCount,
     total: summary.countedMembers,
   });
-  return (
-    <ThemedText type="caption">
-      {summary.skippedCount > 0
-        ? `${paid} · ${t('payments.groupSkipped', { count: summary.skippedCount })}`
-        : paid}
-    </ThemedText>
-  );
+  const parts = [
+    paid,
+    ...(summary.skippedCount > 0
+      ? [t('payments.groupSkipped', { count: summary.skippedCount })]
+      : []),
+    ...(left !== null ? [left] : []),
+  ];
+  return <ThemedText type="caption">{parts.join(' · ')}</ThemedText>;
 }
 
 // RN-PAN-F5: the nearest date worded like a loose row's, or — with several
@@ -206,7 +205,7 @@ function GroupStatusLine({ summary }: { summary: GroupSummary }) {
   const theme = useTheme();
   const { status } = summary;
   if (status === null) return null;
-  if (status.kind === 'nearest') return <DueLine date={status.date} status={status.status} />;
+  if (status.kind === 'nearest') return <DueLine status={status.status} />;
 
   return (
     <View style={styles.statusLine}>
@@ -295,8 +294,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.one,
     minHeight: MinTouchTarget,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Spacing.two,
   },
   divider: {
     marginVertical: Spacing.one,

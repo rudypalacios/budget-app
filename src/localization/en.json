@@ -848,7 +848,8 @@
     "status": {
       "received": "Received",
       "expected": "Expected",
-      "paid": "Paid"
+      "paid": "Paid",
+      "skipped": "Skipped"
     },
     "recurringChip": "Recurring",
     "markAs": "Mark {{name}} as {{state}}",
@@ -858,7 +859,9 @@
     "summary": {
       "overdue": "{{count}} · {{amount}} overdue",
       "upcoming": "{{count}} · {{amount}} to pay",
-      "completed": "{{count}} · {{amount}} paid"
+      "completed": "{{count}} · {{amount}} paid",
+      "pendingCount_one": "{{count}} pending",
+      "pendingCount_other": "{{count}} pending"
     },
     "strip": {
       "toPay": "To pay",
@@ -872,14 +875,11 @@
       "overdue_one": "Overdue by {{count}} day",
       "overdue_other": "Overdue by {{count}} days",
       "today": "Due today",
-      "upcoming_one": "In {{count}} day · {{date}}",
-      "upcoming_other": "In {{count}} days · {{date}}"
+      "upcoming_one": "In {{count}} day",
+      "upcoming_other": "In {{count}} days"
     },
     "markPaid": "Mark as paid",
     "markReceived": "Mark as received",
-    "doneLine": "{{status}} {{date}} · {{category}}",
-    "doneLineNoDate": "{{status}} · {{category}}",
-    "skippedLine": "Skipped · {{category}}",
     "undoLabel": "Undo: {{name}}",
     "reactivateLabel": "Reactivate: {{name}}",
     "menu": {
@@ -900,7 +900,8 @@
       "editRecurringExpense": "Changes it from now on, in Expenses",
       "editRecurringIncome": "Changes it from now on, in Income",
       "payOther": "Pay another amount…",
-      "payOtherDescription": "Confirm an amount different from the usual one"
+      "payOtherDescription": "Confirm an amount different from the usual one",
+      "moveToGroup": "Move to group…"
     },
     "movedToCompleted": "\"{{name}}\" moved to Completed.",
     "backToPending": "\"{{name}}\" is pending again.",
@@ -973,6 +974,24 @@
       "created_one": "Group \"{{name}}\" created with {{count}} row this month.",
       "created_other": "Group \"{{name}}\" created with {{count}} rows this month.",
       "kept": "Recurring rows will stay in \"{{name}}\" in future months."
+    },
+    "detail": {
+      "open": "Details of {{name}}",
+      "dueOn": "Due",
+      "paidOn": "Paid on",
+      "receivedOn": "Received on",
+      "category": "Category",
+      "type": "Type",
+      "group": "Group",
+      "recurring": "Recurring",
+      "oneTime": "One-time",
+      "variable": "variable amount",
+      "converted": "Equivalent",
+      "undoPaid": "Undo payment",
+      "undoReceived": "Undo receipt",
+      "noDate": "No date",
+      "state": "Status",
+      "monthly": "monthly"
     }
   },
   "recurringGroups": {

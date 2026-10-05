@@ -573,6 +573,31 @@ actually resolved.)_
 _(Update this line as work progresses — tells Claude Code where we are without
 re-explaining context each session.)_
 
+**Panel (Dashboard) — compact rows + detail sheet (2026-10-05)** on branch
+`ccr-871ad464-7ovmsb`, mockup `.claude/design/prototypes/panel-v6-compacto.html`
+(owner-approved; v5/v7 were tried and dropped). A row is now name + amount and,
+only while pending, the relative time ("Venció hace N días" / "Vence hoy" /
+"En N días" — the date is gone from the list). A round control on the left pays,
+undoes or reactivates for **every** row (it replaces the category icon, the wide
+"Marcar como pagado" button and the ✓ on paid rows); tapping the rest of the
+row opens `PaymentRowMenu`, now a detail sheet laid out like the mockup (category
+icon + name + amount header with no title bar, hairline-separated facts, the main
+button, then plain text actions with ›): due or paid date, status, category, kind
+(recurring/one-time, monthly for expenses, variable), group, the foreign-currency
+equivalent, the main pay/undo button and the **same actions the old ⋮ menu had**
+(unchanged, each still only where it applied — "Pagar otro monto…" only for a
+fixed recurring in the default currency). The ⋮ is gone from rows (the group
+header keeps its own). Loose rows share one card per section with hairlines,
+no red outlines; `BucketHeader` shows the section total large. The group card
+moved "N of M paid · left Q…" under its bar and "Marcar los N restantes" to a
+text link at the foot. `PaymentRowItem` is shared, so the Expenses tab's
+"Una vez" rows changed the same way (owner chose that, option A). Pure logic in
+`src/lib/payment-detail.ts` (unit tested). Deviations from the mockup: groups
+stay their own card under the loose-rows card rather than inside the same block;
+the section's count caption counts entries, as the old text did. No data-model,
+rules or index changes. Checked on the web build with a temporary preview page
+(row list + sheet) with Firebase blocked; not with real data, nor on iOS/Android.
+
 **Budget summary card — opening balance + collapsible projection (2026-10-05)** on
 branch `ccr-871ad464-7ovmsb`, mockup `.claude/design/prototypes/saldo-actual-v2.html`
 (owner-approved). The card now reads **Opening balance + Received − Paid =
