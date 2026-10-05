@@ -1,4 +1,4 @@
-import { formatDayMonth, formatMonthAbbreviation, formatShortDate } from './format-date';
+import { formatDayMonth, formatDueDate, formatMonthAbbreviation, formatShortDate } from './format-date';
 
 describe('formatShortDate', () => {
   it('formats as dd-Mon-yy', () => {
@@ -24,5 +24,12 @@ describe('formatDayMonth', () => {
 
   it('puts the month first in English', () => {
     expect(formatDayMonth(new Date(2026, 8, 19), 'en')).toBe('Sep 19');
+  });
+});
+
+describe('formatDueDate', () => {
+  it('formats lowercase dd-mon-yy in the given language', () => {
+    expect(formatDueDate(new Date(2026, 0, 1), 'en')).toBe('01-jan-26');
+    expect(formatDueDate(new Date(2026, 0, 1), 'es')).toBe('01-ene-26');
   });
 });

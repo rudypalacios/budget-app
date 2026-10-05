@@ -590,6 +590,12 @@ even when the name wraps or the amount has a converted line under it; the
 due-status line is the second row and spans the full width. Checked on the web
 build with a temporary preview page; not on a device.
 
+**Due date instead of countdown (2026-10-05)** on branch `feat/due-date-text`: a
+pending row that is not yet due now reads "Due: 01-jan-26" / "Vence: 01-ene-26"
+(`formatDueDate`) instead of "In N days", so a bill can be weighed against payday.
+Overdue and "due today" wording is unchanged; the detail sheet drops its
+redundant status line for upcoming rows.
+
 **Panel (Dashboard) — compact rows + detail sheet (2026-10-05)** on branch
 `ccr-871ad464-7ovmsb`, mockup `.claude/design/prototypes/panel-v6-compacto.html`
 (owner-approved; v5/v7 were tried and dropped). A row is now name + amount and,

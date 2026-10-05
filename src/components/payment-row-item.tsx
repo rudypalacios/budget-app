@@ -174,7 +174,7 @@ export function PaymentRowItem({
         {isSkipped ? (
           <ThemedText type="caption">{t('payments.status.skipped')}</ThemedText>
         ) : (
-          !isSettled && <DueLine status={status} />
+          !isSettled && <DueLine status={status} date={row.date} />
         )}
       </Pressable>
 
@@ -259,13 +259,13 @@ function StateControl({
   );
 }
 
-// "Overdue by 15 days" / "Due today" / "In 6 days · 25 sep". The icon and
+// "Overdue by 15 days" / "Due today" / "Due: 25-sep-26". The icon and
 // the wording carry the state; the color only reinforces it (RN-PAN-F4).
-export function DueLine({ status }: { status: DueStatus }) {
-  const { t } = useTranslation();
+export function DueLine({ status, date }: { status: DueStatus; date: Date }) {
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
 
-  const text = dueStatusText(status, t);
+  const text = dueStatusText(status, t, date, i18n.language);
   const color =
     status.kind === 'overdue'
       ? theme.danger

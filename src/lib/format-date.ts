@@ -59,6 +59,14 @@ export function formatMonthYear(date: Date, language: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(date);
 }
 
+// "01-jan-26" / "01-ene-26" — a pending row's due date, lowercase and with
+// the year so a bill can be compared against payday at a glance.
+export function formatDueDate(date: Date, language: string): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = formatMonthAbbreviation(date, language).toLowerCase();
+  return `${day}-${month}-${String(date.getFullYear()).slice(-2)}`;
+}
+
 // "19 sep" / "Sep 19" — a History row's paid date and its detail sheet's
 // dates. No year: History rows always sit under a "month year" header.
 export function formatDayMonth(date: Date, language: string): string {

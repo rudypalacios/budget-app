@@ -875,8 +875,7 @@
       "overdue_one": "Venció hace {{count}} día",
       "overdue_other": "Venció hace {{count}} días",
       "today": "Vence hoy",
-      "upcoming_one": "En {{count}} día",
-      "upcoming_other": "En {{count}} días"
+      "upcoming": "Vence: {{date}}"
     },
     "markPaid": "Marcar como pagado",
     "markReceived": "Marcar como recibido",
