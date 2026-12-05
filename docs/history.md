@@ -50,6 +50,7 @@ reversal is recorded in a later entry).
 31. Due date instead of countdown (2026-10-05)
 32. Panel row alignment (2026-10-05)
 33. Title + amount alignment everywhere (2026-10-05)
+34. Tech-debt pass: history split and Panel row actions (2026-12-05)
 
 ## Stage 9b audit — LoginScenarios.txt (2026-07-28)
 
@@ -1360,4 +1361,30 @@ to the Panel group card, the Expenses tab's group header and "Recurrentes" rows,
 both Ingresos rows (recurring and one-time, whose "received" switch moves to the
 second row) and the Historial row. Not touched: the Budget tab's category cards
 and movement rows. Checked on the web build with a temporary preview page; not
+on a device.
+
+## Tech-debt pass: history split and Panel row actions (2026-12-05)
+
+On branch `claude/project-thread-yadwvg`, from the architecture review
+(owner-approved). Two changes, no data-model, rules or index change:
+
+- **`CLAUDE.md` slimmed from 1,841 to 588 lines.** Every stage summary and
+  "Current stage" log entry moved verbatim into this file, reordered oldest
+  first. `CLAUDE.md` keeps the rules for new work, Known Issues and a
+  one-paragraph Current stage. Code comments that pointed at the moved notes
+  now point here.
+- **Panel expense/income dispatch in one place.** `src/store/payment-row-actions.ts`
+  (`setRowPaid`, `setRowSkipped`, `settleRow`, `saveRowEdit`, `archiveRow`,
+  `unarchiveRow`, `trashRow`, `restoreRow`) replaces the six `if expense …
+  else income` wrappers in `(tabs)/index.tsx` and the three in
+  `use-payment-flow.tsx`. Each returns the store call's result unchanged, so
+  error handling at the call sites is exactly as before (several Panel writes
+  still have no `.catch`; centralizing that is a separate item from the
+  review). Skip/unskip now pass an explicit `true`/`false` instead of
+  `!row.skipped`, which gave the same value given when each action is offered.
+  Unit-tested (16 tests: each action reaches only its own direction's store).
+
+Verified: `npx tsc --noEmit` shows only the pre-existing `@/global.css`
+error; `npm run lint` clean; `npm test` 60/60 suites, 662/662 tests;
+`npx expo export --platform web` builds. Not clicked through in a browser or
 on a device.

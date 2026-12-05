@@ -13,18 +13,9 @@ import {
   type PaymentDefinitionInfo,
 } from '@/lib/payment-confirmation';
 import type { PaymentRow } from '@/lib/payments-dashboard';
-import {
-  settleExpense,
-  setExpensePaid,
-  setExpenseSkipped,
-  useExpensesStore,
-} from '@/store/expenses';
-import {
-  settleIncome,
-  setIncomeReceived,
-  setIncomeSkipped,
-  useIncomesStore,
-} from '@/store/incomes';
+import { useExpensesStore } from '@/store/expenses';
+import { useIncomesStore } from '@/store/incomes';
+import { setRowPaid, setRowSkipped, settleRow } from '@/store/payment-row-actions';
 import { updateRecurringExpense, useRecurringExpensesStore } from '@/store/recurring-expenses';
 import { updateRecurringIncome, useRecurringIncomesStore } from '@/store/recurring-incomes';
 import { showToast } from '@/store/toast';
@@ -153,13 +144,8 @@ export function usePaymentFlow({
   // definition, no longer one you're choosing not to pay this period
   // (data-model.md §12).
   function payDirect(row: PaymentRow) {
-    if (row.direction === 'expense') {
-      setExpensePaid(row.id, true);
-      if (row.skipped) setExpenseSkipped(row.id, false);
-    } else {
-      setIncomeReceived(row.id, true);
-      if (row.skipped) setIncomeSkipped(row.id, false);
-    }
+    setRowPaid(row, true);
+    if (row.skipped) setRowSkipped(row, false);
   }
 
   function requestPayment(rows: PaymentRow[], entry: Entry, force = false) {
@@ -190,13 +176,9 @@ export function usePaymentFlow({
     if (!request) return;
     for (const { row, settlement, markFixed } of results) {
       const isExpense = row.direction === 'expense';
-      (isExpense ? settleExpense(row.id, settlement) : settleIncome(row.id, settlement)).catch(
-        writeFailed,
-      );
+      settleRow(row, settlement).catch(writeFailed);
       if (row.skipped) {
-        (isExpense ? setExpenseSkipped(row.id, false) : setIncomeSkipped(row.id, false)).catch(
-          writeFailed,
-        );
+        setRowSkipped(row, false).catch(writeFailed);
       }
       // RN-PAN-B9: "it's fixed" is a property of the recurring, not of this
       // month's instance.
