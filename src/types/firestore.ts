@@ -138,7 +138,7 @@ export interface RecurringExpense extends TrashableLifecycle {
 // src/lib/recurring-groups.ts). This replaces the earlier "one expense
 // doubles as the group parent" design (parentExpenseId/
 // defaultParentRecurringExpenseId), abandoned after live review — see
-// CLAUDE.md's Known Issues / Current stage for why.
+// docs/history.md ("Stage 18 — first design abandoned") for why.
 export interface RecurringGroup extends TrashableLifecycle {
   name: string;
   createdAt: Timestamp;

@@ -42,7 +42,7 @@ function removeWhere(shouldRemove: (toast: ToastItem) => boolean) {
 
 // Confirmation banner (e.g. "Moved to Trash") for actions that have no other
 // visible feedback once their row disappears from the list it was in. A small
-// custom store rather than a toast library — see CLAUDE.md Stage 12 notes.
+// custom store rather than a toast library — see docs/history.md, Stage 12.
 //
 // Two kinds, by whether they carry actions:
 // - Informational: one at a time (a new one replaces the previous
