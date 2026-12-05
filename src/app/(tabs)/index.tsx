@@ -48,26 +48,17 @@ import type { RowEdit } from '@/lib/panel-edit';
 import type { PaymentRow } from '@/lib/payments-dashboard';
 import type { DashboardBucket, GroupSection } from '@/lib/recurring-groups';
 import { useCategoriesStore } from '@/store/categories';
-import {
-  archiveExpense,
-  editExpense,
-  restoreExpense,
-  setExpenseGroupId,
-  setExpensePaid,
-  setExpenseSkipped,
-  trashExpense,
-  unarchiveExpense,
-} from '@/store/expenses';
-import {
-  archiveIncome,
-  editIncome,
-  restoreIncome,
-  setIncomeReceived,
-  setIncomeSkipped,
-  trashIncome,
-  unarchiveIncome,
-} from '@/store/incomes';
+import { setExpenseGroupId } from '@/store/expenses';
 import { updateRecurringExpense, useRecurringExpensesStore } from '@/store/recurring-expenses';
+import {
+  archiveRow,
+  restoreRow,
+  saveRowEdit,
+  setRowPaid,
+  setRowSkipped,
+  trashRow,
+  unarchiveRow,
+} from '@/store/payment-row-actions';
 import { runRecurringGeneration } from '@/store/recurring-generation';
 import {
   createRecurringGroup,
@@ -82,63 +73,6 @@ function definitionHref(row: PaymentRow): Href {
   return row.direction === 'expense'
     ? ({ pathname: '/recurring-expenses/[id]/edit', params: { id: row.definitionId } } as Href)
     : ({ pathname: '/recurring-incomes/[id]/edit', params: { id: row.definitionId } } as Href);
-}
-
-// Undoes a payment: the row goes back to pending. Skipped is left alone,
-// as it always was. Paying lives in usePaymentFlow.
-function undoPayment(row: PaymentRow) {
-  if (row.direction === 'expense') {
-    setExpensePaid(row.id, false);
-  } else {
-    setIncomeReceived(row.id, false);
-  }
-}
-
-function toggleSkipped(row: PaymentRow) {
-  if (row.direction === 'expense') {
-    setExpenseSkipped(row.id, !row.skipped);
-  } else {
-    setIncomeSkipped(row.id, !row.skipped);
-  }
-}
-
-// FR-4a/4b (data-model.md §7) — a generated instance can be archived/
-// trashed independently of its parent recurring definition, same as a
-// one-time record. Applies to both kind values shown on this dashboard.
-// A grouped member is archived/trashed on its own too — the group it
-// belongs to holds no state of its own to cascade (Stage 18 redo).
-function archiveRow(row: PaymentRow) {
-  if (row.direction === 'expense') {
-    archiveExpense(row.id);
-  } else {
-    archiveIncome(row.id);
-  }
-}
-
-function trashRow(row: PaymentRow) {
-  if (row.direction === 'expense') {
-    trashExpense(row.id);
-  } else {
-    trashIncome(row.id);
-  }
-}
-
-// The Undo of the toasts above: archive comes back through unarchive, and
-// Trash through restore (both give the record back as it was).
-function unarchiveRow(row: PaymentRow) {
-  if (row.direction === 'expense') {
-    unarchiveExpense(row.id);
-  } else {
-    unarchiveIncome(row.id);
-  }
-}
-
-function restoreRow(row: PaymentRow) {
-  if (row.direction === 'expense') {
-    restoreExpense(row.id);
-  } else {
-    restoreIncome(row.id);
-  }
 }
 
 function looseEntry(row: PaymentRow): Entry {
@@ -225,7 +159,8 @@ export default function PaymentsScreen() {
 
   function handleTogglePaid(row: PaymentRow, entry: Entry) {
     if (row.paid) {
-      undoPayment(row);
+      // Undo goes back to pending; a skipped state is left as it was.
+      setRowPaid(row, false);
       announce(entry, row, false);
       return;
     }
@@ -233,15 +168,15 @@ export default function PaymentsScreen() {
   }
 
   function handleUnskip(row: PaymentRow, entry: Entry) {
-    toggleSkipped(row);
+    setRowSkipped(row, false);
     announce(entry, row, false);
   }
 
   function handleSkip(row: PaymentRow, entry: Entry) {
-    toggleSkipped(row);
+    setRowSkipped(row, true);
     announce(entry, row, true);
     showToast(t('payments.skippedToast', { name: row.name }), {
-      actions: [{ label: t('common.undo'), onPress: () => toggleSkipped(row) }],
+      actions: [{ label: t('common.undo'), onPress: () => setRowSkipped(row, false) }],
     });
   }
 
@@ -262,9 +197,7 @@ export default function PaymentsScreen() {
   // Panel fase 3b: saves what the edit sheet worked out. The store write is
   // not awaited (offline-first); a real rejection shows the error toast.
   function handleSaveEdit(row: PaymentRow, edit: RowEdit) {
-    const write =
-      row.direction === 'expense' ? editExpense(row.id, edit) : editIncome(row.id, edit);
-    write.catch(onWriteFailed);
+    saveRowEdit(row, edit).catch(onWriteFailed);
     setEditRow(null);
     showToast(t('payments.edit.saved', { name: edit.name ?? row.name }));
   }

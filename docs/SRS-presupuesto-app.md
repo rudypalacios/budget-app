@@ -114,7 +114,7 @@ The POC's visual style (dark + green) is not carried forward as a requirement. T
 
 ### 6.10 Recurring Groups
 _(Supersedes an earlier "one expense doubles as the group parent" design,
-built and then abandoned after live review — see CLAUDE.md's Current stage
+built and then abandoned after live review — see docs/history.md's Stage 18
 notes for what changed and why. That design's FR-21–FR-21g numbering below
 is reused for its replacement, not renumbered, since nothing shipped under
 the old numbering.)_

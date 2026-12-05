@@ -19,7 +19,7 @@ import { useUserSettingsStore } from '@/store/user-settings';
 
 // A fast path for logging something already spent, right from the Payments
 // dashboard — no recurring option (that's the Expenses tab's job, see
-// CLAUDE.md's Expenses/Income vs. Payments division of responsibility).
+// docs/history.md, fix/post-stage-13-review, on Expenses/Income vs. Payments).
 // Paid defaults on here (unlike the full Expenses form), since this shortcut
 // exists specifically for something already spent — but it's still an
 // editable switch, not hardcoded, in case the user is quick-logging a
